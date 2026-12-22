@@ -77,7 +77,7 @@ srsly==2.5.6
 sympy==1.14.0
 termcolor==3.4.0
 thinc==10.0.0
-tokenizers==0.23.3
+tokenizers==1.0.0
 tomlkit==0.15.3
 torch==2.16.0+cpu
 tqdm==4.66.5
