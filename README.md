@@ -11,7 +11,7 @@ It started as a way to narrate "O Idiota" (Dostoiévski), but it works for any b
 
 ## Copyright warning
 
-This repository does **not** contain books, PDFs, extracted text or audio of books. The `livros/` folder is ignored by git on purpose. Use only books you have the right to use and keep the result for personal use. Do not publish audio made from protected works.
+This repository does **not** contain books, PDFs, extracted text or audio of books. The `books/` folder is ignored by git on purpose. Use only books you have the right to use and keep the result for personal use. Do not publish audio made from protected works.
 
 ## Status
 
@@ -41,16 +41,15 @@ docker-compose.yml       services api, worker and db (PostgreSQL); port only on 
 api/                     FastAPI app and job worker (Python package audiobooks/, tests/)
 web/                     Angular page, built into the image
 requirements/            pinned Python packages (api, dev, image, engines)
-books/ or livros/        (git ignored, copyright) book folders; BOOKS_HOST_DIR in .env says which
+books/                   (git ignored, copyright) book folders (BOOKS_HOST_DIR in .env); layout in api/audiobooks/storage.py
 └── <book>/
-    ├── livro.json       title, author, source file, kind, pages
-    ├── capitulos.json   chapter map: part, chapter, first and last PDF page
-    ├── <book>.pdf       original PDF
-    ├── ocr/             raw OCR text
-    ├── texto/           clean text, one .txt per chapter (capitulo01.txt, capitulo02.txt...)
-    └── audio/
-        ├── capitulos/   one MP3 per chapter
-        └── <book>-completo.mp3
+    ├── book.json        title, author, kind, pages, source file name, chapter map
+    ├── source/          the original PDF or EPUB (never written by the app)
+    ├── text/            clean text, one file per chapter (chapter01.txt...), backups in text/backup/
+    ├── audio/
+    │   ├── chapters/    one MP3 per chapter (chapter01.mp3...)
+    │   └── <book>-full.mp3
+    └── ocr/             raw OCR text, only for scanned books
 
 scripts/                 text extraction, OCR, narration and joining scripts, documented in scripts/README.md
 specs/                   plans and record of what was done (start with specs/README.md)
@@ -60,9 +59,9 @@ specs/                   plans and record of what was done (start with specs/REA
 
 ## Basic run
 
-The app: `./run.sh` builds the image (the first time takes several minutes), starts the containers and prints the address, `http://127.0.0.1:8765/` (only this computer can reach it). For now the page is a mockup of the library and the book panels (spec 022); what already works for real is playing and downloading the finished MP3 files and the voice samples. Stop it with `./run.sh stop`.
+The app: `./run.sh` builds the image (the first time takes several minutes), starts the containers and prints the address, `http://127.0.0.1:8765/` (only this computer can reach it). From the page you can extract chapter texts from the PDF, review them beside the page, choose a voice, narrate chapters through a job queue with live progress, and play or download the result (spec 022). Stop it with `./run.sh stop`.
 
-Settings in `.env`: `BOOKS_HOST_DIR` is the folder with the book folders (`./livros` until the rename to English, then `./books`). Voice samples are made once, offline, with `docker compose run --rm worker python -m audiobooks.samples` (the Kokoro voices must already be in the `models` volume; the first download needs `docker run --network host`, see `specs/HANDOFF.md`).
+Settings in `.env`: `BOOKS_HOST_DIR` is the folder with the book folders (`./books`). Book folders made before spec 024 (`livros/`, Portuguese names) are moved with `python3 -I scripts/migrate_books_layout.py livros books` (shows the plan) and then `--apply` (moves; nothing is generated again). Voice samples are made once, offline, with `docker compose run --rm worker python -m audiobooks.samples` (the Kokoro voices must already be in the `models` volume; the first download needs `docker run --network host`, see `specs/HANDOFF.md`).
 
 From the terminal (the narration runs in the app container, so only Docker is needed):
 

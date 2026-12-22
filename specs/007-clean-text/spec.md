@@ -1,6 +1,6 @@
 # 007: Clean and review the text
 
-Status: IN PROGRESS (2026-12-21)
+Status: SUPERSEDED (2026-12-22). It cleaned the OCR text of the first, scanned translation, replaced by the digital PDF (spec 017). Name spelling and punctuation are now reviewed per chapter in the review panel of the app (spec 022).
 Depends on: 006
 Where to run: project root, output in `livros/o-idiota/texto/capitulo01.txt`
 
@@ -17,7 +17,7 @@ Generating audio (spec 008).
 
 ## Owner decisions
 - [x] D1. How to read the chapter title. Default: spoken line "Capítulo um." (recommended option). The owner can change it.
-- [ ] D2. Spelling of proper names (Míchkin, Nastácia Filíppovna...). The owner confirms the translation's spelling.
+- [x] D2. DROPPED (2026-12-22), old translation; reviewed per chapter in the app. Spelling of proper names (Míchkin, Nastácia Filíppovna...). The owner confirms the translation's spelling.
 
 ## Proposal
 `scripts/limpar_ocr.py` groups boxes into lines, drops page numbers and headers, splits paragraphs by indentation, joins lines, drops footnotes, and fixes common OCR errors ("0" to "o", "OS" to "os"). It stops at the marker of the next chapter.
@@ -29,7 +29,7 @@ Generating audio (spec 008).
 ## Tasks
 - [x] T1. Write `scripts/limpar_ocr.py`.
 - [x] T2. Run it on chapter 1: 118 paragraphs, 5004 words, ends correctly at "resolveu tomar um fiacre".
-- [ ] T3. Owner reviews names and commas/semicolons.
+- [x] T3. DROPPED (2026-12-22), old translation; reviewed per chapter in the app. Owner reviews names and commas/semicolons.
 
 ## Risks
 - Automatic cleanup deleting good text: compare before and after on a sample.

@@ -24,11 +24,11 @@ Project to make free audiobooks on the user's computer from PDFs (OCR + Kokoro).
 
 ## Copyright
 
-Books (PDF, extracted text, audio) live only in `livros/`, which git ignores. Never commit, send or publish them. Use is personal.
+Books (PDF, extracted text, audio) live only in `books/`, which git ignores. Never commit, send or publish them. Use is personal.
 
 ## Book folders
 
-Each book has `livros/<slug>/` with `livro.json` (title, author, source, kind, pages), `capitulos.json` (chapter map), `<slug>.pdf`, `ocr/` (raw OCR text), `texto/` (clean text, one `.txt` per chapter) and `audio/` (`capitulos/` and `<slug>-completo.mp3`). Work files (page images, logs, tests) go in `.tmp/<topic>/`.
+Each book has `books/<slug>/` with `book.json` (title, author, kind, pages, source file name, chapter map), `source/` (the original PDF or EPUB), `text/` (clean text, `chapterNN.txt`, backups in `text/backup/`), `audio/` (`chapters/chapterNN.mp3` and `<slug>-full.mp3`) and `ocr/` (raw OCR text, scanned books only). Only `api/audiobooks/storage.py` builds these paths (spec 024). Work files (page images, logs, tests) go in `.tmp/<topic>/`.
 
 ## Hand-off between agents
 

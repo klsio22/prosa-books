@@ -45,11 +45,11 @@ Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast 
 
 ## Tasks
 - [x] T1. Static mockup; owner review (D2, D3). Reviewed in PR 10; then replaced by real data. Mockup built on branch `feat/angular-mockup`; waiting for the owner's review.
-- [ ] T2. Angular project, routing, API client, SSE service. Done: project (Angular 22.3, CLI 22.3.2, zoneless, Vitest, no SSR), router, `HttpClient` with `withFetch()`, health service, strings in `src/app/strings.ts`, `ng serve` proxy to the API. Missing: SSE service and the API clients for books and jobs (with the backend).
-- [ ] T3. Library and upload.
-- [ ] T4. Panels 01 and 02.
-- [ ] T5. Panel 03 (review).
-- [ ] T6. Panels 04 and 05 and the player.
+- [x] T2. Angular project, routing, API client, SSE service (SSE and API clients done in PRs 11 to 13). Done: project (Angular 22.3, CLI 22.3.2, zoneless, Vitest, no SSR), router, `HttpClient` with `withFetch()`, health service, strings in `src/app/strings.ts`, `ng serve` proxy to the API. Missing: SSE service and the API clients for books and jobs (with the backend).
+- [ ] T3. Library and upload. Library done (PR 11); upload of a new book missing.
+- [x] T4. Panels 01 and 02 (PRs 11, 12).
+- [x] T5. Panel 03 (review, PR 12). "Marcar como revisado" is still missing.
+- [x] T6. Panels 04 and 05 and the player (PRs 13 to 15).
 - [ ] T7. Owner tries it in the browser.
 
 ## Log

@@ -1,6 +1,6 @@
 # 020: Audio check, sentence subtitles and pause marks
 
-Status: DEFERRED (2026-12-21). The owner postponed all of it (subtitles, pause marks and the Whisper check) to focus on the app architecture and the interface (016, 022).
+Status: DEFERRED (2026-12-22). Owner (2026-12-22): sentence subtitles (`.vtt`) are dropped; pause marks and the Whisper check stay and come after the usability work. Before: postponed on 2026-12-21 to focus on the architecture and the interface.
 Depends on: 016 (worker jobs), 019 (voice settings)
 Where to run: project root, in `scripts/`
 
@@ -39,7 +39,7 @@ Fixing the audio automatically. Emotion or voice switching tags.
 - The check on chapter 1 runs in a measured time (record it) and a deliberately broken test (a sentence whose text was changed after narration) is flagged.
 
 ## Tasks
-- [ ] T1. Sentence split and `.vtt` writing in the narration script.
+- [x] T1. DROPPED (2026-12-22, owner: subtitles are not useful). Sentence split and `.vtt` writing in the narration script.
 - [ ] T2. Pause marks.
 - [ ] T3. Measure Whisper `small` and `medium` on chapter 1 (speed and flags); owner answers D1.
 - [ ] T4. Check job and report; list in the interface (spec 022).

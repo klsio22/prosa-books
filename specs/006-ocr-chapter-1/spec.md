@@ -1,6 +1,6 @@
 # 006: OCR of chapter 1
 
-Status: DONE (2026-12-21), text still needs human review (spec 007)
+Status: SUPERSEDED (2026-12-22). It covered the first, scanned translation, replaced on 2026-12-21 by the digital PDF (spec 017); the open review task no longer applies.
 Depends on: 005
 Where to run: project root, output in `livros/o-idiota/ocr/`
 
@@ -30,7 +30,7 @@ Cleaning and reviewing the text (spec 007).
 - [x] T1. Find the chapter 1 pages.
 - [x] T2. Test OCR on one page.
 - [x] T3. Run OCR on pages 2 to 12.
-- [ ] T4. Check a sample against the page image (the assistant spotted dropped words, for example "O grupo barulhento" came out as "grupo barulhento").
+- [x] T4. DROPPED (2026-12-22), old translation. Check a sample against the page image (the assistant spotted dropped words, for example "O grupo barulhento" came out as "grupo barulhento").
 
 ## Risks
 - OCR errors in Russian names and accents. Reviewed in spec 007.

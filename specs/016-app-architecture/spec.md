@@ -1,6 +1,6 @@
 # 016: App architecture (Angular, FastAPI, PostgreSQL, Docker)
 
-Status: IN PROGRESS (2026-12-21). T2 done on branch `feat/docker-base-and-api`: image, Compose, `run.sh`, health check, Kokoro speed measured. Next: T3 (backend).
+Status: IN PROGRESS (2026-12-22). T2 and T3 done (PRs 3, 11 to 14: image, Compose, database, jobs, worker, SSE). Left: T1 (book folders in spec 024, script names later), T4 (NVIDIA, only with a GPU), T5 (docs, finished with spec 024).
 Depends on: nothing. The owner changed the order on 2026-12-21: Docker and API first, the rename to English (spec 013 D5) after the interface. The new code already uses `books/`; the old scripts keep `livros/` until the rename.
 Supersedes: 015 (local web interface v1, Python standard library server). Covers most of 014 (the Docker images become the installer).
 Where to run: project root
@@ -90,10 +90,10 @@ Use over the internet or by other computers, user accounts, mobile app, Java. Th
 - Generating audio needs no internet once the `models` volume is filled.
 
 ## Tasks
-- [ ] T1. PR: rename folders and scripts to English (spec 013 D5).
+- [ ] T1. PR: rename folders and scripts to English (spec 013 D5). Book folders and file names: spec 024. Script names and options: a later PR.
 - [x] T2. PR: Dockerfile, `docker-compose.yml`, `.dockerignore` (keeps `books/`, `.tmp/` and `.env` out of the image), `.env.example`, new `run.sh`; reproduce Kokoro, tesseract and pdftotext in the image; measure speed.
 - [x] T3. PR: FastAPI app, models, Alembic migration, worker loop, SSE, upload, tests. Done except upload (adding a new book from the page), which stays open for a later PR. (`scripts/interface.py` and `src/` already deleted in the T2 PR.)
-- [ ] T4. NVIDIA override file, documented, tested only if a GPU is available.
+- [ ] T4. NOT NOW (owner, 2026-12-22: no NVIDIA GPU use for now). NVIDIA override file, documented, tested only if a GPU is available.
 - [ ] T5. Docs (partly done in the T2 PR: `README.md`, `scripts/README.md`, `scripts/ENGINES.md`, `AGENTS.md`, `CONTRIBUTING.md`; finish with T3): `README.md`, `scripts/README.md`, `scripts/ENGINES.md` (Docker, FastAPI, PostgreSQL, Angular: links and licenses), `AGENTS.md` (code layout).
 
 ## Risks

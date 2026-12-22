@@ -19,7 +19,7 @@ Voice cloning, voices of other languages, other engines (Piper stays optional an
 
 ## Owner decisions
 - [ ] D1. Voice per book, with a per chapter override as a later improvement. Assumed (2026-12-21), owner to confirm.
-- [ ] D2. Sample sentence: a short text written for the project (not from a book), so the samples can be generated in the image or committed. Recommendation: generate them on the first run into the `models` volume (no audio files in git).
+- [x] D2. Done (2026-12-22): a neutral sentence, samples generated into the `models` volume (`api/audiobooks/samples.py`). Sample sentence: a short text written for the project (not from a book), so the samples can be generated in the image or committed. Recommendation: generate them on the first run into the `models` volume (no audio files in git).
 - [ ] D3. Mixing two voices (Kokoro can average voice tensors). Not promised: test first, later.
 
 ## Proposal
@@ -35,9 +35,9 @@ Voice cloning, voices of other languages, other engines (Piper stays optional an
 - An unknown voice name in the API gives 400.
 
 ## Tasks
-- [ ] T1. Sample sentence and `samples` job.
-- [ ] T2. Voice and speed in the book model and API, with validation.
-- [ ] T3. Voice cards in the interface (spec 022).
+- [x] T1. Sample sentence and `samples` job (`api/audiobooks/samples.py`, 2026-12-22).
+- [ ] T2. Voice and speed in the book model and API, with validation. Partly done (2026-12-22): voice and speed are validated and sent with each narration job; they are not saved per book yet.
+- [x] T3. Voice cards in the interface (spec 022), with sample playback and a speed control (2026-12-22).
 - [ ] T4. Test D3 (mixing) and record the result, later.
 
 ## Log
