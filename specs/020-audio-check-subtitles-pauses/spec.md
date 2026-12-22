@@ -39,7 +39,7 @@ Fixing the audio automatically. Emotion or voice switching tags.
 - The check on chapter 1 runs in a measured time (record it) and a deliberately broken test (a sentence whose text was changed after narration) is flagged.
 
 ## Tasks
-- [x] T1. DROPPED (2026-12-22, owner: subtitles are not useful). Sentence split and `.vtt` writing in the narration script.
+- [ ] T1. Sentence split and timing writing in the narration script. Dropped as subtitles (owner, 2026-12-22), back the same day as the timing file of read along (spec 027 T1b).
 - [ ] T2. Pause marks.
 - [ ] T3. Measure Whisper `small` and `medium` on chapter 1 (speed and flags); owner answers D1.
 - [ ] T4. Check job and report; list in the interface (spec 022).
