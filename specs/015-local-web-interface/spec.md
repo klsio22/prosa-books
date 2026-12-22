@@ -1,6 +1,6 @@
 # 015: Local web interface
 
-Status: IN PROGRESS (2026-12-21). Version 1 is built and tested through its API; it still needs the owner to use it in the browser.
+Status: SUPERSEDED (2026-12-21) by spec 016 (Angular, FastAPI, PostgreSQL, Docker). Version 1 stays in the repository until the backend PR of 016 replaces it.
 Depends on: 009 and 014 were planned as prerequisites, but the owner asked to start now (2026-12-21). It calls the scripts that exist today and the engines in `.tmp/`; paths will need an update when spec 014 moves the engines.
 Where to run: project root
 
@@ -19,7 +19,7 @@ Use over the internet, user accounts, other computers on the network, mobile app
 ## Owner decisions
 - [x] D1. ANSWER (default recommendation, owner said to go ahead): A, Python standard library. Options were: Backend language and technology. A web page cannot run OCR or the voice by itself, so a small backend is needed to start the scripts and report progress. A) Python standard library server plus plain HTML and JavaScript: no new dependencies, the engines and scripts are already Python. B) PHP (`php -S localhost`): needs PHP installed, harder to manage jobs that run for hours. C) Java (for example Spring Boot): needs a JDK, heavier, and it would only call the same Python scripts. D) Gradio or Streamlit: faster to build but heavy dependencies. Recommendation: A. B or C only if the owner wants to practice that language. The backend never does the heavy work itself; it starts the existing scripts. GitHub cannot host it (GitHub Pages is static only): people run it on their own computer.
 - [x] D1b. Front end: plain HTML, CSS and JavaScript, no framework, no Node, no build step (owner decision, 2026-12-21). React was considered and left out for version 1. If the interface grows a lot, a move to React can be a later spec, because the backend does not change.
-- [ ] D1c. CSS. Plain handwritten CSS in `src/style.css` (no dependency, recommended), or a CSS library. The owner mentioned adding something "also, the most updated version"; the exact name was not clear in the message. To confirm with the owner before writing the spec as final (possibly Tailwind CSS, which would need a build step or a CDN script, against the no build rule).
+- [x] D1c. Answered by spec 016/022 (Angular, own CSS). Original: CSS. Plain handwritten CSS in `src/style.css` (no dependency, recommended), or a CSS library. The owner mentioned adding something "also, the most updated version"; the exact name was not clear in the message. To confirm with the owner before writing the spec as final (possibly Tailwind CSS, which would need a build step or a CDN script, against the no build rule).
 - [x] D2. Scope of version 1 as recommended (done). Original text: First version scope. Recommendation: (1) list books and chapters, (2) OCR of a page range with progress, (3) side by side page image and editable text, (4) pick voice and speed, generate with progress, (5) audio player and download. Later: PDF upload from the page, chapter detection, queue.
 - [x] D3. A, the owner copies the PDF into `livros/<book>/` (done). Original text: How the PDF gets in. A) the owner copies it into `livros/<book>/`; B) upload in the page. Recommendation: A for version 1.
 
@@ -45,7 +45,7 @@ Use over the internet, user accounts, other computers on the network, mobile app
 - [x] T5. Generation form with progress, and the audio player with seeking.
 - [x] T6. Security checks tested (see Log).
 - [x] T7. Documented in `scripts/README.md`, `README.md` and `AGENTS.md`.
-- [ ] T8. The owner tries it in the browser and reports what is confusing or missing.
+- [x] T8. The owner tried it (2026-12-21): the page was poor and it opened straight into a book instead of a library. Led to spec 016.
 
 ## Risks
 - Long jobs and machine sleep: the job must be resumable (the scripts already skip finished chapters).
@@ -57,3 +57,4 @@ Use over the internet, user accounts, other computers on the network, mobile app
 - 2026-12-21: owner chose plain HTML, CSS and JavaScript for the front end (D1b). D1c (CSS library) waits for the owner to say what they meant. Spec only, nothing built.
 - 2026-12-21: version 1 built. Files: `scripts/interface.py`, `run.sh` (first created as `scripts/interface.sh`, moved to the root at the owner's request), `src/index.html`, `src/style.css`, `src/app.js`; `scripts/limpar_ocr.py` got `--inicio N`. Tested with curl: pages served from `src/`; page image (200, image/png); wrong Host gives 403; POST without `X-Interface` gives 403; non JSON gives 415; `../` in book, file or text name gives 400; unknown book 404; page out of range 400; invalid voice 400; PUT 405; server listens only on 127.0.0.1. Real OCR job from the API on page 12 (marker 2 to 3) made the expected text; a second job at the same time got 409; overwriting without the box got 409; save through the API wrote the file and a backup (test files deleted afterwards). Audio generation job through the API on a fake book made 2 chapter MP3s and a joined MP3; Range requests gave 206 and an invalid range 416. NOT tested: clicking in a real browser (the assistant cannot open one here), cancel button, very long jobs.
 - 2026-12-21: front end folder renamed from `interface/` to `src/` at the owner's request.
+- 2026-12-21: superseded. The owner asked for a better interface; after discussing Spring Boot, the decision was Angular, FastAPI and PostgreSQL in Docker (spec 016, 022).

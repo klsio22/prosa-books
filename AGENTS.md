@@ -34,3 +34,13 @@ This project uses `specs/` for plans and `specs/HANDOFF.md` for hand-off between
 1. Before any work, read `specs/HANDOFF.md` (section "Now") and `specs/README.md`.
 2. When you finish or stop a task, add an entry at the top of "Tasks" in `specs/HANDOFF.md`, in the format described in that file, and update "Now".
 3. Tick the task in the spec (`specs/NNN-slug/spec.md`) and update its `Status:` line and the index.
+
+## Skills
+
+Project skills live in `.claude/skills/` (plain Markdown, readable by any AI). Use them:
+- `owasp-security`: any code that touches input, files, paths, uploads, subprocesses, SQL, HTTP or dependencies.
+- `python-fastapi-best-practices`: the API, the worker, migrations and Python scripts.
+- `angular-best-practices`: the Angular front end in `web/` (official Angular guide plus project rules).
+- `docker-best-practices`: Dockerfile, compose files, `.dockerignore`, `run.sh`.
+- `dependency-versions-and-cves`: before adding or upgrading any image, runtime or package: latest stable version from the official source and a check for known vulnerabilities.
+- `spec` and `handoff`: plans in `specs/` and the hand-off file. This project writes specs in English (see "Language" above), which overrides the Portuguese default inside those skills.

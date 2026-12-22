@@ -1,0 +1,106 @@
+# 016: App architecture (Angular, FastAPI, PostgreSQL, Docker)
+
+Status: READY (2026-12-21). Plan approved by the owner; nothing built yet.
+Depends on: the rename to English (folders and scripts, spec 013 D5) should land first, so the new code uses `books/` from day one.
+Supersedes: 015 (local web interface v1, Python standard library server). Covers most of 014 (the Docker images become the installer).
+Where to run: project root
+
+## Context
+- Version 1 of the interface (spec 015: `scripts/interface.py`, `src/`) works through its API, but the owner found the page poor and it loads a book straight away instead of starting from a library.
+- Options discussed with the owner on 2026-12-21 (in order): Spring Boot 4.2 on Java 25 with a Python worker; then the owner noticed the Java layer would only sit between the page and the Python scripts. Decision: drop Java. The browser cannot run Kokoro, tesseract, ffmpeg or pdftotext, keep files on disk or keep a 15 hour job running after the tab closes, so a backend is still needed; it is Python, the language of the engines.
+- Docker on this machine (checked 2026-12-21): Docker Engine 29.10.2 (native, not Docker Desktop, no VM), Compose v5.8.1, owner in the `docker` group, so nothing needs `sudo`. Docker root is `/var/lib/docker` on the system disk (41 GB free at that date). CPU: 16 cores, 18 GB RAM, no GPU in use.
+- Running Kokoro inside a container on Linux costs no measurable speed (same kernel and CPU). The cost is disk: the image with CPU only PyTorch is expected at about 2.5 to 3 GB.
+- Projects studied for ideas (2026-12-21, read from their repositories, nothing copied): [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) (Apache-2.0: Python, Gradio on port 7860, one container, folders as volumes, no database; its `SECURITY.md`), [Vellichor](https://github.com/VinewZ/Vellichor) (MIT: React, Tailwind, Vite web front end that sends text to a Kokoro container; numbered panel layout). Credits in `README.md`.
+
+## Goal
+`./run.sh` starts the whole app with Docker Compose. The owner opens `http://127.0.0.1:8765/`, adds a book (PDF or EPUB), gets chapter texts, reviews them, picks a voice and gets the audiobook, without installing anything but Docker.
+
+## Out of scope
+Use over the internet or by other computers, user accounts, mobile app, Java. The screens themselves are spec 022; extractors 018; voices 019; audio checks 020; repository practices 021.
+
+## Owner decisions
+- [x] D1. Backend: Python with FastAPI (owner, 2026-12-21). Java/Spring Boot was considered and dropped.
+- [x] D2. Front end: Angular (owner, 2026-12-21). React and Vue were considered. Plain HTML/CSS/JS (old D1b of spec 015) is dropped. The exact Angular version is read from the official source when the project is created, not from memory.
+- [x] D3. Database: PostgreSQL (owner, 2026-12-21). Holds metadata and the job queue only; book files stay on disk.
+- [x] D4. Docker Compose started by `./run.sh` (owner, 2026-12-21).
+- [x] D5. Order (owner, 2026-12-21): Docker and backend first, then the interface (022), then the full book.
+- [ ] D6. Port on the host. Recommendation: keep `8765` (same as version 1).
+
+## Proposal
+
+### Services
+| Service | Image | Role |
+|---|---|---|
+| `api` | project image (Python 3.12) | FastAPI: upload, books, chapters, texts, voices, jobs, progress (Server-Sent Events), serves the built Angular files and the MP3 files (with Range requests) |
+| `worker` | same project image, other command | Takes the next job from PostgreSQL and runs the scripts in `scripts/` (text extraction, OCR, Kokoro, ffmpeg). One heavy job at a time |
+| `db` | official `postgres` image (current stable major, checked when written) | Books, chapters, chosen voice, jobs, progress |
+
+### Image (one Dockerfile, multi stage)
+1. Stage `web`: Node (official image), `npm ci`, `ng build`. Only used to build; no Node at run time.
+2. Stage `app`: `python:3.12-slim` (Kokoro does not install on Python 3.14). System packages: `ffmpeg`, `poppler-utils`, `tesseract-ocr`, `tesseract-ocr-por`, and what Kokoro needs for `lang_code="p"` (the current environment uses `misaki==0.9.4` and `espeakng-loader==0.2.4`, which bundles espeak-ng; check in the image whether the system `espeak-ng` package is still needed). Python packages pinned in `requirements/` (CPU only PyTorch wheel, to avoid several GB of CUDA). Copies `scripts/`, the app package and the `web` build output.
+3. Runs as UID 1000 (the owner), not root.
+4. Variant for NVIDIA GPUs (idea from ebook2audiobook): `docker-compose.nvidia.yml` override with the CUDA wheel and `gpus: all`. CPU stays the default.
+
+### Volumes
+| Volume | Kind | Content |
+|---|---|---|
+| `./books` → `/app/books` | bind mount | PDFs, EPUBs, texts, MP3s: visible on the host, git ignored |
+| `db-data` | named | PostgreSQL data |
+| `models` | named | Kokoro model and voices (and Whisper, spec 020), downloaded once (idea from ebook2audiobook `preload_models.py`); a `preload` command fills it so generation never needs the internet |
+| `./scripts` | bind mount in development only | edit scripts without rebuilding |
+
+### Job queue in PostgreSQL
+- Table `jobs`: id, kind (`extract`, `ocr`, `narrate`, `join`, `check`), book, chapter, payload (JSON, validated), status (`queued`, `running`, `done`, `failed`, `cancelled`), progress (0 to 100 and a message), timestamps, error, worker heartbeat.
+- The worker claims a job with `SELECT ... FOR UPDATE SKIP LOCKED`. A job left `running` with an old heartbeat (machine slept or the container stopped) goes back to `queued`; the scripts already skip finished chapters.
+- The API streams progress to the page with Server-Sent Events.
+- Python stack: FastAPI, Pydantic (validation), SQLAlchemy 2 with psycopg 3, Alembic (migrations), pytest.
+
+### Data model (first sketch, refined in the backend PR)
+`books` (slug, title, author, source file, source kind: `pdf-text`, `pdf-scan`, `epub`, voice, speed, created), `chapters` (book, number, name, page range or EPUB item, word count, text status: `none`, `extracted`, `reviewed`; audio status, duration), `jobs` (above).
+
+### API (first sketch)
+`GET /api/books`, `POST /api/books` (upload), `GET /api/books/{slug}`, `GET/PUT /api/books/{slug}/chapters/{n}/text`, `GET /api/books/{slug}/pages/{p}.png`, `POST /api/jobs`, `GET /api/jobs/{id}`, `GET /api/events` (SSE), `GET /api/voices`, `GET /api/books/{slug}/audio/{file}`.
+
+### Security (OWASP, plus the "Security considerations" of ebook2audiobook's `SECURITY.md`)
+- Published port only on `127.0.0.1` (`"127.0.0.1:8765:8000"`); `db` and `worker` publish nothing and live on an internal network.
+- `TrustedHostMiddleware` (only `127.0.0.1` and `localhost`), no open CORS, a header token on every request that changes something.
+- Upload: size limit, type checked by content (PDF magic bytes, EPUB zip with `mimetype` = `application/epub+zip`), never by file name; stored under a generated name.
+- EPUB is a zip: limit the number of entries and the total uncompressed size (zip bomb), reject absolute paths and `..` (zip slip), never extract to disk outside a temp folder.
+- Every path resolved and checked to stay inside `books/`.
+- Scripts run with argument lists, never `shell=True`; nothing from a book is executed.
+- No telemetry and no crash reports sent anywhere (ebook2audiobook sends them by default; with copyrighted books that is not acceptable here). Logs do not hold book text.
+- Models only from pinned sources (Kokoro, Whisper); the page cannot upload models (model files can hold pickled code).
+- Database password in `.env` (git ignored), with a `.env.example` in the repository.
+
+### Start
+- `./run.sh`: checks Docker and Compose, creates `.env` from `.env.example` on the first run (random password), runs `docker compose up --build -d`, waits for the health check and prints the address.
+- `./run.sh stop`, `./run.sh logs`.
+- The scripts also run in the container: `docker compose run --rm worker scripts/<script> ...` (documented in `scripts/README.md`).
+- `scripts/gerar_livro.sh` (after the rename, its English name) reads the Python path from an environment variable, so it works inside and outside the container.
+
+### What happens to version 1
+`scripts/interface.py` and `src/` (spec 015) are deleted in the backend PR, after the new API covers their routes. The old `.tmp/venv-*` environments stay until the owner says so (spec 014 D2).
+
+## Acceptance criteria
+- On a machine with only Docker, `./run.sh` brings the app up; nothing else needs installing.
+- The page and API answer on `127.0.0.1:8765` and not on the machine's network address; `db` has no published port.
+- A job survives closing the browser and `docker compose restart worker` (it resumes).
+- Kokoro speed in the container is within 5% of the speed measured outside (1.4x to 1.5x real time on chapter 1).
+- Files created in `books/` belong to the owner's user.
+- Generating audio needs no internet once the `models` volume is filled.
+
+## Tasks
+- [ ] T1. PR: rename folders and scripts to English (spec 013 D5).
+- [ ] T2. PR: Dockerfile, `docker-compose.yml`, `.dockerignore` (keeps `books/`, `.tmp/` and `.env` out of the image), `.env.example`, new `run.sh`; reproduce Kokoro, tesseract and pdftotext in the image; measure speed.
+- [ ] T3. PR: FastAPI app, models, Alembic migration, worker loop, SSE, upload, tests. Delete `scripts/interface.py` and `src/`.
+- [ ] T4. NVIDIA override file, documented, tested only if a GPU is available.
+- [ ] T5. Docs: `README.md`, `scripts/README.md`, `scripts/ENGINES.md` (Docker, FastAPI, PostgreSQL, Angular: links and licenses), `AGENTS.md` (code layout).
+
+## Risks
+- Image size and the system disk (41 GB free): prune old images; keep the CPU wheel.
+- Long jobs and sleep: heartbeat and requeue; scripts are resumable.
+- Two heavy jobs at once would slow both: one worker, one job at a time.
+- Angular adds Node to development: only on the owner's machine or in the build stage.
+
+## Log
+- 2026-12-21: spec created from the owner's decisions (D1 to D5). Spring Boot plan dropped the same day.

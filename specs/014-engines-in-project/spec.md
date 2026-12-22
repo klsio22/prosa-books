@@ -1,6 +1,6 @@
 # 014: Engines (Kokoro, OCR, Piper) as part of the project
 
-Status: READY (2026-12-21). Execute after chapter 1 finishes generating, because it uses the current environments.
+Status: MOSTLY COVERED by spec 016 (2026-12-21): the Docker image installs Kokoro, tesseract, ffmpeg and poppler. Still valid here: T7 (delete the old `.tmp/` environments, only with the owner's ok) and the decision on Piper outside Docker.
 Depends on: 002, 003, 011, 012
 Where to run: project root
 
@@ -65,3 +65,4 @@ scripts/ENGINES.md           what each engine is, required or optional, size, li
 ## Log
 - 2026-12-21: spec created, not executed.
 - 2026-12-21: T2 done: `requirements/{kokoro,ocr,piper}.txt` saved with exact versions (kokoro 0.9.4, easyocr 1.7.2, piper-tts 1.9.2). Rest waits for the chapter 1 generation to finish.
+- 2026-12-21: the owner chose Docker (spec 016). The image is the installer, so T3 (`instalar.sh`), T8 (`verificar.sh`) and T9 (clean install test) move into 016 as `run.sh` checks and the image build.

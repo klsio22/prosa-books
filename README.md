@@ -19,9 +19,11 @@ This repository does **not** contain books, PDFs, extracted text or audio of boo
 |---|---|
 | Text to speech (Kokoro, voice `pm_santa`) | working |
 | Chapter by chapter generation and joining into one MP3 | working, tested on a fake book |
-| OCR and text cleanup | working on chapter 1 of the first book, text still needs human review |
+| Text from a digital PDF (no OCR) | working, chapter 1 of the first book done and approved |
+| OCR and text cleanup (scanned PDFs) | working on one book, text needs human review |
+| EPUB input | planned (`specs/018-text-extractors-and-epub`) |
 | Piper as an optional alternative voice (`faber`) | installed, optional |
-| Local web interface (`./run.sh`) | first version working, tested through its API; not yet used by hand in a browser |
+| Local web interface (`./run.sh`) | version 1 works but is being replaced: Angular, FastAPI, PostgreSQL in Docker (`specs/016-app-architecture`) |
 | One command from PDF to audiobook | planned (`specs/009-reusable-script`) |
 
 ## Requirements
@@ -71,6 +73,17 @@ Finished chapters can be played while the next ones are being made. If it stops,
 ## Generation time
 
 Measured on a 16 core CPU without GPU: Kokoro makes audio about 1.4 times faster than real time. A book of 15 to 20 hours of audio takes 10 to 14 hours to generate.
+
+## Inspiration and related projects
+
+Free software projects that solve the same problem and inspired ideas here. Nothing was copied from them; if code is ever reused, its license notice will be kept and recorded in `scripts/ENGINES.md`.
+
+| Project | License | What inspired this project |
+|---|---|---|
+| [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) | Apache-2.0 | Checking the finished audio for misread sentences, sentence subtitles (`.vtt`), pause marks in the text, filtering text that should not be read, preloading models for offline use, CPU and GPU Docker variants, its `SECURITY.md` and repository practices |
+| [Vellichor](https://github.com/VinewZ/Vellichor) | MIT | The interface: numbered panels, format badges, estimated audio length, chapter tracks, light and dark themes |
+
+Other projects worth knowing, if you need a ready tool: [abogen](https://github.com/denizsafak/abogen) (MIT) and [audiblez](https://github.com/santinic/audiblez) (MIT), both with Kokoro.
 
 ## For whoever continues the work
 

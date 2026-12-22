@@ -1,6 +1,6 @@
 # 013: Prepare the project to be opened on GitHub
 
-Status: DRAFT (2026-12-21)
+Status: IN PROGRESS (2026-12-21). Repository created and pushed as PRIVATE (`klsio22/audios-books`). Still open: license (D1) and making it public.
 Depends on: nothing to plan; execute only when the owner asks
 Where to run: project root
 
@@ -21,10 +21,10 @@ Creating the GitHub repository, branch, commit and PR.
 
 ## Owner decisions
 - [ ] D1. Code license. Options: MIT, Apache 2.0, GPL 3. Recommendation: MIT. Check the Piper and Kokoro licenses first (the project only calls them as programs).
-- [ ] D2. README language. Now English; Portuguese version optional (`README.pt-BR.md`).
-- [ ] D3. Repository name and visibility. Recommendation: start private, review, then open.
-- [ ] D4. Keep `specs/` in the repository. Recommendation: yes (project record), after checking for personal data.
-- [ ] D5. Rename Portuguese folder and script names to English (`livros`, `texto`, `gerar_livro.sh`...)? Recommendation: yes before opening, so international readers and AIs follow them.
+- [x] D2. English (owner decision for all repository files, 2026-12-21). README language. Now English; Portuguese version optional (`README.pt-BR.md`).
+- [x] D3. `audios-books`, private (owner created it, 2026-12-21). Repository name and visibility. Recommendation: start private, review, then open.
+- [x] D4. Yes: specs are committed (2026-12-21). Keep `specs/` in the repository. Recommendation: yes (project record), after checking for personal data.
+- [x] D5. Yes (owner, 2026-12-21: `livros` to `books`; scripts too, assumed by the agent, confirmed by "as demais pode seguir"). Rename Portuguese folder and script names to English (`livros`, `texto`, `gerar_livro.sh`...)? Recommendation: yes before opening, so international readers and AIs follow them.
 
 ## Proposal (when the owner asks)
 1. Review `README.md`, `scripts/README.md` and `scripts/ENGINES.md`.
@@ -46,9 +46,16 @@ Creating the GitHub repository, branch, commit and PR.
 - [ ] T1. Owner answers D1 to D5.
 - [ ] T2. Review the README and docs.
 - [ ] T3. Create `LICENSE`.
-- [ ] T4. Scan for copyrighted material and personal data.
-- [ ] T5. `git init`, `main`, first commit (only when asked).
-- [ ] T6. Create the GitHub repository and publish (only when asked).
+- [x] T4. Scan for copyrighted material and personal data (2026-12-21: no book files in the index or history; no e-mail, home path or secret in tracked files).
+- [x] T5. `main` with 6 commits by the owner's identity, no AI trailer (2026-12-21, commits `468fc18` to `943c76e`).
+- [x] T6. Repository created by the owner and `main` pushed, private (2026-12-21, https://github.com/klsio22/audios-books). Making it public waits for D1, LICENSE and the clean install check (now `run.sh` with Docker, spec 016).
+
+## Before making the repository public (checklist, 2026-12-21)
+- [ ] Choose and add `LICENSE` (D1).
+- [ ] Turn on **Private vulnerability reporting**: Settings, "Security and quality", Advanced Security, "Private vulnerability reporting", Enable. GitHub offers it only for public repositories, which is why it is not available now (GitHub Docs, "Configuring private vulnerability reporting for a repository"). `SECURITY.md` already explains the private phase.
+- [ ] Turn on the features that are free for public repositories: code scanning (CodeQL), secret scanning, push protection, dependency review. See spec 021, section "GitHub security settings".
+- [ ] Run the clean install check (Docker, spec 016) and a last scan for books and personal data.
+- [ ] Review `README.md`, `SECURITY.md`, `CONTRIBUTING.md`.
 
 ## Risks
 - A book file committed by mistake: the scan and `git ls-files` exist for that.
@@ -56,3 +63,5 @@ Creating the GitHub repository, branch, commit and PR.
 
 ## Log
 - 2026-12-21: spec created, no execution. Root `README.md` created.
+- 2026-12-21: the agent made the first 6 commits at the owner's request (owner identity, no AI trailer); the owner created the private repository `klsio22/audios-books` and pushed `main`. Open: D1 (license, recommendation MIT), T2 (review docs before opening), T3 (LICENSE).
+- 2026-12-21: private vulnerability reporting is not available on a private repository (checked in the GitHub Docs); moved to the public checklist above.

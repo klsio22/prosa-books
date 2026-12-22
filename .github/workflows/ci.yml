@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: No book material is tracked
+        run: |
+          bad="$(git ls-files | grep -iE '\.(pdf|epub|mp3|wav|m4b)$|^(books|livros|\.tmp)/' || true)"
+          if [ -n "$bad" ]; then
+            echo "Book, audio or temporary files are tracked:" >&2
+            echo "$bad" >&2
+            exit 1
+          fi
+
+      - name: Shell syntax
+        run: |
+          for f in scripts/*.sh run.sh; do bash -n "$f"; done
+
+      - name: ShellCheck
+        run: shellcheck -S warning scripts/*.sh run.sh
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Python syntax
+        run: python3 -m py_compile scripts/*.py
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: JavaScript syntax
+        run: node --check src/app.js

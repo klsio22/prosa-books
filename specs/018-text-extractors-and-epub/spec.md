@@ -1,0 +1,57 @@
+# 018: Text extractors by format (digital PDF, scanned PDF, EPUB)
+
+Status: DRAFT (2026-12-21)
+Depends on: 017 (digital PDF, DONE), 016 (the worker runs the extractors)
+Where to run: project root, in `scripts/`
+
+## Context
+- Today there are two ways to get chapter text: `pdf_texto.py` for PDFs with a text layer (spec 017) and OCR (`ocr_paginas_tesseract.py` plus `limpar_ocr.py`) for scanned PDFs.
+- Owner request (2026-12-21): accept EPUB too, and later other formats.
+- An EPUB is a zip with XHTML files. The reading order is in the package file (`content.opf`, the "spine") and the chapter list is in the navigation file (`nav.xhtml` in EPUB 3, `toc.ncx` in EPUB 2). No OCR is needed and the text is exact.
+- A PDF may hold an outline (bookmarks) with the chapters. The new "O Idiota" PDF also has a printed table of contents on PDF pages 6 and 7 (printed page + 7 = PDF page in Part One).
+- Idea from ebook2audiobook (`lib/classes/non_text_filter.py`): drop content that is not prose before narrating (URLs, emoji, formulas, code). Here the cases that matter are footnote markers and notes, stray page numbers, URLs and references.
+- Library licenses matter: PyMuPDF is AGPL, so it is avoided. `pypdf` (BSD) can read a PDF outline. EPUB can be read with the Python standard library (`zipfile`, `xml.etree`, `html.parser`), no new dependency.
+
+## Goal
+One extractor per input kind, all with the same output (one paragraph per line, UTF-8, the format `texto_para_mp3_kokoro.py` reads), plus a chapter list suggestion, so the rest of the app does not care about the format.
+
+## Out of scope
+Narration, voices, the screens. TXT, DOCX and ODT input (listed below as later). M4B output (later idea, spec 020 or its own).
+
+## Owner decisions
+- [x] D1. EPUB support (owner, 2026-12-21).
+- [ ] D2. Later formats. Assumed (2026-12-21, owner to confirm): input TXT and DOCX later; output M4B with chapter marks as a future idea.
+- [ ] D3. Non narratable filter: remove footnote markers and notes by default, and show the removed lines in the review screen so nothing disappears silently. Recommendation: yes.
+
+## Proposal
+```
+detect kind ──► pdf-text  : pdf_texto.py           (exists)
+            ├─► pdf-scan  : ocr_paginas_tesseract.py + limpar_ocr.py (exist)
+            ├─► epub      : epub_texto.py          (new)
+            └─► later     : txt, docx
+every extractor ──► filter (non narratable) ──► chapter .txt
+```
+- Detection: EPUB by content (zip with `mimetype` `application/epub+zip`). PDF: run `pdftotext` on a few pages; enough readable letters per page means `pdf-text`, else `pdf-scan`.
+- `epub_texto.py`: reads the spine in order, maps chapters from the navigation file, turns XHTML into paragraphs (block elements `p`, `div`, headings), drops scripts, styles, images and footnote links. Security: entry count and total size limits, no absolute paths or `..`, read entries in memory, no extraction to disk; XML parsed without external entities.
+- Chapter suggestions: EPUB from the navigation file; PDF from the outline (`pypdf`) and, if absent, from lines that look like chapter titles (`C A P Í T U L O`, `Capítulo I`). The owner confirms or edits the list in the interface (spec 022).
+- Filter (in a shared module used by every extractor): footnote markers (superscript numbers, `[1]`, `*`), lines that are only a number, URLs, e-mail addresses, emoji. Each removal is logged in a side file `<chapter>.removed.txt` for the review screen.
+
+## Acceptance criteria
+- A public domain EPUB in Portuguese (for example from Project Gutenberg) gives the same chapters as its table of contents, with no HTML left in the text.
+- A malicious zip (too many entries, huge uncompressed size, `../` names) is refused with a clear message.
+- `pdf_texto.py` output for chapter 1 of "O Idiota" does not change (regression check: 87 paragraphs, 4258 words).
+- A scanned PDF is detected as `pdf-scan`.
+
+## Tasks
+- [ ] T1. Shared filter module and its tests.
+- [ ] T2. `scripts/epub_texto.py` with the security limits and tests (including malicious zip fixtures made in the test).
+- [ ] T3. Kind detection and chapter suggestions (EPUB navigation, PDF outline, title lines).
+- [ ] T4. Wire the extractors as worker jobs (spec 016).
+- [ ] T5. Document in `scripts/README.md`; `pypdf` in `scripts/ENGINES.md`.
+
+## Risks
+- EPUBs vary a lot (one file per chapter, or many chapters per file): chapter suggestions must be editable.
+- Filters can remove real text: never silent, always listed for review.
+
+## Log
+- 2026-12-21: spec created from the owner's request.

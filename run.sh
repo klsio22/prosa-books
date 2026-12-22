@@ -14,7 +14,9 @@ for tool in ffmpeg pdftoppm tesseract; do
     missing=1
   fi
 done
-if command -v tesseract >/dev/null 2>&1 && ! tesseract --list-langs 2>/dev/null | grep -qx "por"; then
+tesseract_langs=""
+command -v tesseract >/dev/null 2>&1 && tesseract_langs="$(tesseract --list-langs 2>/dev/null || true)"
+if command -v tesseract >/dev/null 2>&1 && ! grep -qx "por" <<<"$tesseract_langs"; then
   echo "Warning: tesseract has no Portuguese data. Install: sudo apt install tesseract-ocr-por" >&2
   missing=1
 fi
