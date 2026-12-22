@@ -19,6 +19,7 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { AudioFile, Book, BooksService, Chapter, CheckIssue, CheckReport, TimedSentence } from '../../core/books.service';
 import { JobsService, WhisperSize } from '../../core/jobs.service';
 import { ToastService } from '../../core/toast.service';
+import { ThemeService } from '../../core/theme.service';
 import { JobBar } from '../../shared/job-bar';
 import { ResumePlayback } from '../../shared/resume-playback.directive';
 import { ThemeToggle } from '../../shared/theme-toggle';
@@ -34,13 +35,15 @@ interface Loaded {
 type State = { status: 'loading' } | { status: 'notFound' } | { status: 'error' } | Loaded;
 
 /** Reading settings of the "Aa" menu, kept on this computer. */
+type Paper = 'auto' | 'light' | 'sepia' | 'dark';
 interface ReadingPrefs {
   size: number;
   serif: boolean;
   spacing: number;
+  paper: Paper;
 }
 const PREFS_KEY = 'audiobooks.readerPrefs';
-const DEFAULT_PREFS: ReadingPrefs = { size: 20, serif: true, spacing: 1.6 };
+const DEFAULT_PREFS: ReadingPrefs = { size: 20, serif: true, spacing: 1.6, paper: 'auto' };
 const SIZE_MIN = 16;
 const SIZE_MAX = 32;
 
@@ -194,6 +197,18 @@ export class Reader {
 
   // "Aa" menu.
   protected readonly prefs = signal<ReadingPrefs>(readPrefs());
+  protected readonly papers: Paper[] = ['auto', 'light', 'sepia', 'dark'];
+  private readonly themes = inject(ThemeService);
+  private readonly systemDark = signal(matchMedia('(prefers-color-scheme: dark)').matches);
+  /** Page color: "auto" follows the app theme, so the dark theme gets a dark page. */
+  protected readonly paperTone = computed(() => {
+    const paper = this.prefs().paper;
+    if (paper !== 'auto') {
+      return paper;
+    }
+    const theme = this.themes.theme();
+    return theme === 'dark' || (theme === 'system' && this.systemDark()) ? 'dark' : 'light';
+  });
 
   // Voice (saved in the book, spec 019 T2) and audio.
   protected readonly voice = signal('pm_santa');
@@ -224,6 +239,7 @@ export class Reader {
 
   constructor() {
     this.jobsApi.connect();
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => this.systemDark.set(e.matches));
     const media = matchMedia('(min-width: 64rem)');
     media.addEventListener('change', (e) => this.wide.set(e.matches));
     effect(() => {
@@ -335,6 +351,10 @@ export class Reader {
     this.listening.set(false);
     this.report.set(null);
     panel?.hidePopover?.();
+  }
+
+  protected paperLabel(paper: Paper): string {
+    return { auto: this.text.paperAuto, light: this.text.paperLight, sepia: this.text.paperSepia, dark: this.text.paperDark }[paper];
   }
 
   protected setPrefs(change: Partial<ReadingPrefs>): void {

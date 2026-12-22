@@ -155,6 +155,22 @@
         </button>
       }
     </div>
+    <div class="row" role="radiogroup" [attr.aria-label]="text.paper">
+      <span>{{ text.paper }}</span>
+      @for (paper of papers; track paper) {
+        <button
+          type="button"
+          class="btn small swatch"
+          role="radio"
+          [attr.data-paper]="paper"
+          [attr.aria-checked]="prefs().paper === paper"
+          [class.primary]="prefs().paper === paper"
+          (click)="setPrefs({ paper })"
+        >
+          {{ paperLabel(paper) }}
+        </button>
+      }
+    </div>
     <app-theme-toggle />
   </ng-template>
 
@@ -187,6 +203,7 @@
         <article
           class="book"
           [class.serif]="prefs().serif"
+          [attr.data-paper]="paperTone()"
           [style.--size.px]="prefs().size"
           [style.--spacing]="prefs().spacing"
           [attr.aria-label]="chapterLabel(c.part, c.chapter)"
@@ -343,100 +360,92 @@
     }
   </aside>
 
-  <!-- Audio of the open chapter, at the bottom (like the narration job bar). -->
+  <!-- Dock (spec 027): the chapter audio and its tools, below the book, never over it. -->
   @if (chapter(); as c) {
-    <div
-      class="audio-bar"
-      [class.playing]="listening()"
-      role="region"
-      [attr.aria-label]="text.audio"
-    >
-      @if (!listening()) {
-        <span class="wide-only"><ng-container *ngTemplateOutlet="voicePick" /></span>
+    <footer class="dock" role="region" [attr.aria-label]="text.audio">
+      @if (activeJob(); as job) {
+        <app-job-bar class="job" [job]="job" (cancel)="cancelJob($event)" />
       }
-      @if (c.audioUrl; as url) {
-        @if (listening()) {
-          <audio
-            #player
-            controls
-            autoplay
-            preload="metadata"
-            (loadedmetadata)="applySeek($event)"
-            (timeupdate)="onTime($event)"
-            [src]="url"
-            appResume
-            [book]="d.book.slug"
-            [file]="fileOf(url)"
-            (error)="audioFailed()"
-          ></audio>
-          @if (timing()) {
-            <label class="check follow">
-              <input type="checkbox" [checked]="follow()" (change)="follow.set(!follow())" />
-              {{ text.follow }}
-            </label>
+      <div class="audio-bar" [class.playing]="listening()">
+        @if (c.audioUrl; as url) {
+          @if (listening()) {
+            <audio
+              #player
+              controls
+              autoplay
+              preload="metadata"
+              (loadedmetadata)="applySeek($event)"
+              (timeupdate)="onTime($event)"
+              [src]="url"
+              appResume
+              [book]="d.book.slug"
+              [file]="fileOf(url)"
+              (error)="audioFailed()"
+            ></audio>
+            @if (timing()) {
+              <label class="follow">
+                <input type="checkbox" [checked]="follow()" (change)="follow.set(!follow())" />
+                {{ text.follow }}
+              </label>
+            } @else {
+              <span class="muted hint">{{ text.followHint }}</span>
+            }
+            <button type="button" class="btn small" (click)="listening.set(false)">
+              {{ bookText.closePlayer }}
+            </button>
           } @else {
-            <span class="muted hint">{{ text.followHint }}</span>
+            <button type="button" class="btn primary play" (click)="listening.set(true)">
+              ▶ {{ text.listenChapter }}
+              <span class="time">{{ formatSeconds(c.audioSeconds ?? 0) }}</span>
+            </button>
           }
-          <button type="button" class="btn small" (click)="listening.set(false)">
-            {{ bookText.closePlayer }}
-          </button>
-        } @else {
-          <button type="button" class="btn primary" (click)="listening.set(true)">
-            ▶ {{ text.listenChapter }} ({{ formatSeconds(c.audioSeconds ?? 0) }})
-          </button>
-        }
-        @if (c.checkIssues !== null) {
+          @if (c.checkIssues !== null) {
+            <button type="button" class="btn small" popovertarget="check-panel" (click)="loadReport(c)">
+              {{ text.seeCheck(c.checkIssues) }}
+            </button>
+          }
+        } @else if (c.hasText) {
           <button
             type="button"
-            class="btn small"
-            popovertarget="check-panel"
-            (click)="loadReport(c)"
+            class="btn primary"
+            [disabled]="busy() || !!activeJob()"
+            [attr.aria-describedby]="activeJob() ? 'narrate-reason' : null"
+            (click)="narrate(c)"
           >
-            {{ text.seeCheck(c.checkIssues) }}
+            {{ text.narrateThis }}
           </button>
+          @if (activeJob()) {
+            <span class="muted hint" id="narrate-reason">{{ bookText.reasonJobRunning }}</span>
+          }
         }
-        @if (readyModels().length) {
-          <span class="check-run">
-            <label class="sr-only" for="whisper-model">{{ text.whisperModel }}</label>
-            <select id="whisper-model" (change)="chooseModel($event)">
-              @for (m of whisperModels(); track m.size) {
-                <option
-                  [value]="m.size"
-                  [disabled]="!m.ready"
-                  [selected]="whisperModel() === m.size"
-                >
-                  {{ m.size === 'small' ? text.small : text.medium
-                  }}{{ m.ready ? '' : ' (' + text.notDownloaded + ')' }}
-                </option>
-              }
-            </select>
-            <button
-              type="button"
-              class="btn small"
-              [disabled]="busy() || !!activeJob()"
-              (click)="runCheck(c)"
-            >
-              {{ text.checkWith }}
-            </button>
-          </span>
-        }
-      } @else if (c.hasText) {
-        <button
-          type="button"
-          class="btn primary"
-          [disabled]="busy() || !!activeJob()"
-          (click)="narrate(c)"
-        >
-          {{ text.narrateThis }}
-        </button>
-        @if (activeJob()) {
-          <span class="muted">{{ bookText.reasonJobRunning }}</span>
-        }
-      }
-    </div>
-  }
-
-  @if (activeJob(); as job) {
-    <app-job-bar class="job" [job]="job" (cancel)="cancelJob($event)" />
+        <span class="spacer"></span>
+        <button type="button" class="btn small" popovertarget="audio-menu">{{ text.audioMenu }} ▾</button>
+        <div id="audio-menu" popover class="menu dock-menu" role="dialog" [attr.aria-label]="text.audioMenu">
+          <h2 class="menu-title">{{ text.audioMenu }}</h2>
+          <ng-container *ngTemplateOutlet="voicePick" />
+          @if (c.audioUrl) {
+            <hr />
+            @if (readyModels().length) {
+              <div class="check-run">
+                <label for="whisper-model">{{ text.whisperModel }}</label>
+                <select id="whisper-model" (change)="chooseModel($event)">
+                  @for (m of whisperModels(); track m.size) {
+                    <option [value]="m.size" [disabled]="!m.ready" [selected]="whisperModel() === m.size">
+                      {{ m.size === 'small' ? text.small : text.medium
+                      }}{{ m.ready ? '' : ' (' + text.notDownloaded + ')' }}
+                    </option>
+                  }
+                </select>
+                <button type="button" class="btn small" [disabled]="busy() || !!activeJob()" (click)="runCheck(c)">
+                  {{ text.checkWith }}
+                </button>
+              </div>
+            } @else {
+              <p class="muted">{{ text.noModels }}</p>
+            }
+          }
+        </div>
+      </div>
+    </footer>
   }
 }

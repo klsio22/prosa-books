@@ -41,7 +41,7 @@ Fixing the audio automatically. Emotion or voice switching tags.
 ## Tasks
 - [x] T1. Sentence split and timing: `scripts/check_audio.py` writes `chapterNN.timing.json` from the Whisper word times (for chapters narrated before and after; read along of spec 027 uses it).
 - [ ] T2. Pause marks.
-- [ ] T3. Measure Whisper `small` and `medium` on chapter 1 (speed and flags); owner answers D1.
+- [x] T3. Measure Whisper `small` and `medium` on chapter 1 (speed and flags). Done 2026-12-22, see the log; owner answers D1 (default model) with the numbers.
 - [x] T4. Check job and report; shown on the reader page (spec 027): "Conferir com o Whisper" with the model choice, "Conferência: N diferença(s)" panel with "Ouvir aqui" for each difference.
 - [ ] T5. Document in `scripts/README.md`; credit the idea to ebook2audiobook in `README.md`.
 
@@ -53,3 +53,10 @@ Fixing the audio automatically. Emotion or voice switching tags.
 - 2026-12-21: spec created from the ideas the owner chose from ebook2audiobook.
 - 2026-12-21: deferred by the owner. Nothing built. The `models` volume of spec 016 does not need Whisper yet.
 - 2026-12-22: built on `feat/reader-interface`: `faster-whisper` 1.2.1 in the image, `api/audiobooks/fetch_models.py` and `model_files.json` (pinned revisions and hashes; `./run.sh` and `./run.sh models`), job kind `check` in the worker (per chapter, progress, cancel, 4 h limit), `scripts/check_audio.py` (difflib alignment of the heard words with the text; report and sentence timing next to the MP3), routes `GET .../chapters/{n}/check`, `.../timing` and `/api/whisper-models`, chapter fields `checkIssues` and `hasTiming`; deleting a chapter's audio removes its results. Reader page: model choice, check button, report panel. pytest 166 and Vitest 45 passed. T3 (speed of small and medium on chapter 1) next, on the real models.
+- 2026-12-22: T3 measured on chapter 1 (22 min 42 s of audio, 4083 words; CPU, int8, beam 5; jobs 6 and 7):
+  - small: 10 min 37 s (about half the audio length); 3779 words match (92.6 %); 232 differences (200 changed, 23 missing, 9 extra).
+  - medium: 44 min 10 s (about twice the audio length, 4.2 times small); 3850 words match (94.3 %); 179 differences (149 changed, 20 missing, 10 extra).
+  - Most differences are Whisper's, not the narration's: Russian names spelled another way (Rogójin as "Rogógin", Filíppovna as "Filipovna", Míchkin as "Mishkin"), numbers heard as digits ("vinte e sete" as "27"), words that sound alike ("por que"/"porque", "há"/"a", "hum"/"um", "oh"/"ou", "A manhã"/"Amanhã", "nem um"/"nenhum") and short articles ("a", "o") not heard. Medium has fewer of these (names and words that sound alike), not more real findings.
+  - A likely real one, found by both models: around 6 min 20 s (380 s) the audio says only "gener" where the text reads "generala Iepántchina então a sua trouxa se torna de imediato um objeto de peso" (a part of a sentence Kokoro may have skipped). The owner listens with "Ouvir aqui".
+  - Next idea: filter the known kinds of false alarm (similar spelling of names, digits for numbers, words that sound alike, one short word) into a "probably Whisper" group, and show first the differences of several words.
+

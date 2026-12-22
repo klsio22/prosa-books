@@ -1,9 +1,9 @@
-/* Reader (spec 027): the book in the middle, tools in menus and panels around it. */
+/* Reader (spec 027): a reading app. Top bar, the book in the middle, the dock below; nothing on top of the book. */
 :host {
-  display: block;
-  min-height: 100vh;
-  padding-bottom: 6rem;
   --bar-h: 3.5rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
 }
 
 .center {
@@ -11,11 +11,12 @@
   text-align: center;
 }
 
-/* Top bar */
+.spacer {
+  flex: 1;
+}
+
+/* ---------- Top bar ---------- */
 .bar {
-  position: sticky;
-  top: 0;
-  z-index: 6;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -31,8 +32,8 @@
   flex-direction: column;
   align-items: center;
   min-width: 0;
-  text-align: center;
   line-height: 1.25;
+  text-align: center;
 }
 
 .title strong,
@@ -51,6 +52,7 @@
 .icon-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.375rem;
   min-width: 2.75rem;
   min-height: 2.75rem;
@@ -59,6 +61,7 @@
   font-weight: 600;
   color: var(--fg);
   text-decoration: none;
+  white-space: nowrap;
   background: none;
   border: 0;
   border-radius: 0.5rem;
@@ -69,22 +72,27 @@
   background: var(--accent-soft);
 }
 
-/* Menus */
+/* ---------- Menus and side panels (popover API) ---------- */
 .menu {
   position: fixed;
   inset: auto;
   top: calc(var(--bar-h) + 0.5rem);
   right: 1rem;
-  width: min(22rem, calc(100vw - 2rem));
-  max-height: calc(100vh - var(--bar-h) - 2rem);
+  width: min(23rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - var(--bar-h) - 2rem);
   overflow: auto;
   margin: 0;
   padding: 1rem 1.25rem;
   color: var(--fg);
   background: var(--panel);
-  border: 2px solid var(--fg);
+  border: 1px solid var(--line);
   border-radius: 0.75rem;
-  box-shadow: 5px 5px 0 var(--fg);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+
+.dock-menu {
+  top: auto;
+  bottom: 5rem;
 }
 
 .menu-title {
@@ -128,145 +136,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The book */
-.stage {
-  max-width: 96rem;
-  margin: 0 auto;
-  padding: clamp(0.75rem, 2vw, 2rem);
-}
-
-.book {
-  --size: 20px;
-  --spacing: 1.6;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.paper {
-  padding: 2.5rem 3rem;
-  /* Paper is light in both themes, so the text on it stays dark. A thin line marks the spine. */
-  color: #1d1d1b;
-  background:
-    linear-gradient(to right, transparent calc(50% - 1px), rgb(0 0 0 / 0.14) 50%, transparent calc(50% + 1px)),
-    var(--paper);
-  border: 2px solid var(--fg);
-  border-radius: 0.5rem;
-  box-shadow: 5px 5px 0 var(--fg);
-  font-size: var(--size);
-  line-height: var(--spacing);
-}
-
-.flow {
-  position: relative; /* offsetParent of the sentences: their column tells the spread */
-  --gap: 6rem;
-  height: clamp(20rem, calc(100vh - var(--bar-h) - 17rem), 52rem);
-  overflow: hidden;
-  /* Two pages: two columns per view; the text continues in columns to the right.
-     No padding here, so one spread is exactly the width plus the gap. */
-  column-count: 2;
-  column-gap: var(--gap);
-  column-fill: auto;
-}
-
-.serif .flow {
-  font-family: Georgia, 'Times New Roman', 'Noto Serif', serif;
-}
-
-.flow:focus-visible {
-  outline-offset: 4px;
-}
-
-.chapter-title {
-  margin: 0 0 1.5em;
-  font-size: 1.25em;
-  text-align: center;
-  break-after: avoid;
-}
-
-.flow p {
-  margin: 0;
-  text-align: justify;
-  text-indent: 1.5em;
-  hyphens: auto;
-}
-
-.turn {
-  width: 3rem;
-  height: 6rem;
-  font-size: 2rem;
-  color: var(--fg);
-  background: var(--panel);
-  border: 2px solid var(--fg);
-  border-radius: 0.5rem;
-  cursor: pointer;
-}
-
-.turn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.pager {
-  margin: 0.75rem 0 0;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.under {
-  display: flex;
-  justify-content: center;
-  margin-top: 1rem;
-}
-
-.voice-pick {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-}
-
-.voice-pick select {
-  min-height: 2.5rem;
-  padding: 0.25rem 0.5rem;
-  font: inherit;
-  color: var(--fg);
-  background: var(--bg);
-  border: 2px solid var(--fg);
-  border-radius: 0.375rem;
-}
-
-.empty {
-  max-width: 36rem;
-  margin: 4rem auto;
-  text-align: center;
-}
-
-/* Chapters: floating button and side panel */
-.fab {
-  position: fixed;
-  left: 1rem;
-  bottom: 1.25rem;
-  z-index: 5;
-  min-height: 3rem;
-  padding: 0 1.125rem;
-  font: inherit;
-  font-weight: 700;
-  color: var(--accent-fg);
-  background: var(--accent);
-  border: 2px solid var(--fg);
-  border-radius: 999px;
-  box-shadow: 3px 3px 0 var(--fg);
-  cursor: pointer;
-}
-
 .side {
   position: fixed;
   inset: 0 0 0 auto;
   width: min(26rem, 92vw);
-  height: 100vh;
+  height: 100dvh;
   max-height: none;
   margin: 0;
   padding: 1rem 1.25rem 2rem;
@@ -274,7 +148,8 @@
   color: var(--fg);
   background: var(--panel);
   border: 0;
-  border-left: 2px solid var(--fg);
+  border-left: 1px solid var(--line);
+  box-shadow: -12px 0 32px rgb(0 0 0 / 0.15);
 }
 
 .side::backdrop {
@@ -299,7 +174,7 @@
   font: inherit;
   color: var(--fg);
   background: var(--bg);
-  border: 2px solid var(--fg);
+  border: 1px solid var(--muted);
   border-radius: 0.5rem;
   box-sizing: border-box;
 }
@@ -348,121 +223,11 @@
   gap: 0.5rem;
 }
 
-/* Audio of the chapter, fixed at the bottom */
-.audio-bar {
-  position: fixed;
-  left: 50%;
-  bottom: 1rem;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  max-width: calc(100vw - 2rem);
-  min-height: 3.5rem;
-  padding: 0.5rem 1rem;
-  box-sizing: border-box;
-  transform: translateX(-50%);
-  background: var(--panel);
-  border: 2px solid var(--fg);
-  border-radius: 0.75rem;
-  box-shadow: 4px 4px 0 var(--fg);
-}
-
-.audio-bar.playing {
-  width: min(48rem, calc(100vw - 2rem));
-}
-
-.audio-bar:empty {
-  display: none;
-}
-
-.audio-bar audio {
-  flex: 1;
-  min-width: 0;
-}
-
-.job {
-  position: fixed;
-  left: 50%;
-  bottom: 5.5rem;
-  width: min(48rem, calc(100vw - 2rem));
-  margin: 0;
-  transform: translateX(-50%);
-}
-
-.phone-only {
-  display: none;
-}
-
-/* Phone and narrow windows: one page of text that scrolls, one menu with everything. */
-@media (max-width: 63.99rem) {
-  .wide-only {
-    display: none;
-  }
-
-  .phone-only {
-    display: inline-flex;
-  }
-
-  .book {
-    display: block;
-  }
-
-  .paper {
-    padding: 1.5rem 1.25rem;
-    background: var(--paper);
-    box-shadow: none;
-  }
-
-  .flow {
-    height: auto;
-    overflow: visible;
-    column-count: 1;
-  }
-
-  .fab {
-    bottom: 5.25rem;
-  }
-
-  .audio-bar {
-    left: auto;
-    right: 1rem;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .flow {
-    scroll-behavior: auto;
-  }
-}
-
-.audio-bar .btn {
-  white-space: nowrap;
-}
-
-.audio-bar .voice-pick {
-  flex-wrap: nowrap;
-}
-
-.check-run {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.check-run select {
-  min-height: 2rem;
-  font: inherit;
-  color: var(--fg);
-  background: var(--bg);
-  border: 2px solid var(--fg);
-  border-radius: 0.375rem;
-}
-
 .issues {
   display: grid;
   gap: 0.75rem;
+  padding: 0;
+  list-style: none;
 }
 
 .issues li {
@@ -474,7 +239,146 @@
   border-bottom: 1px solid var(--line);
 }
 
-/* Read along (spec 027): the paper is always light, so the marks use fixed colors. */
+/* ---------- The book ---------- */
+.stage {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: clamp(0.75rem, 2vw, 1.75rem) clamp(0.5rem, 2vw, 1.5rem) 0.5rem;
+}
+
+.book {
+  /* Page colors; "auto" is resolved to light or dark by the theme. Text and marks stay readable on each. */
+  --size: 20px;
+  --spacing: 1.6;
+  --page: #fbfaf6;
+  --ink: #1d1d1b;
+  --mark-now: #f6dfd2;
+  --mark-read: rgb(180 65 15 / 0.35);
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* One row as tall as the stage: the paper fills it, so the columns have a fixed height. */
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(0.25rem, 1vw, 0.75rem);
+  width: 100%;
+  max-width: 96rem;
+  min-height: 0;
+  margin: 0 auto;
+}
+
+.book[data-paper='sepia'] {
+  --page: #f4ecd8;
+  --ink: #3b2f20;
+  --mark-now: #ead7b0;
+  --mark-read: rgb(120 72 20 / 0.4);
+}
+
+.book[data-paper='dark'] {
+  --page: #23221f;
+  --ink: #e6e4dc;
+  --mark-now: #5a3a26;
+  --mark-read: rgb(255 138 80 / 0.45);
+}
+
+.paper {
+  height: 100%;
+  box-sizing: border-box;
+  padding: clamp(1.5rem, 3vw, 2.75rem) clamp(1.5rem, 3.5vw, 3.5rem);
+  color: var(--ink);
+  /* The spine: a soft shade where the two pages meet. */
+  background:
+    linear-gradient(
+      to right,
+      transparent 46%,
+      rgb(0 0 0 / 0.05) 49%,
+      rgb(0 0 0 / 0.14) 50%,
+      rgb(0 0 0 / 0.05) 51%,
+      transparent 54%
+    ),
+    var(--page);
+  border-radius: 0.375rem;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 10px 30px rgb(0 0 0 / 0.14);
+  font-size: var(--size);
+  line-height: var(--spacing);
+}
+
+.flow {
+  position: relative; /* offsetParent of the sentences: their column tells the spread */
+  --gap: clamp(3rem, 6vw, 7rem);
+  height: 100%;
+  overflow: hidden;
+  /* Two pages: two columns per view; the text continues in columns to the right.
+     No padding here, so one spread is exactly the width plus the gap. */
+  column-count: 2;
+  column-gap: var(--gap);
+  column-fill: auto;
+}
+
+.serif .flow {
+  font-family: Georgia, 'Times New Roman', 'Noto Serif', serif;
+}
+
+.flow:focus-visible {
+  outline-offset: 4px;
+}
+
+.chapter-title {
+  margin: 0 0 1.5em;
+  font-size: 1.25em;
+  text-align: center;
+  break-after: avoid;
+}
+
+.flow p {
+  margin: 0;
+  text-align: justify;
+  text-indent: 1.5em;
+  hyphens: auto;
+}
+
+.turn {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.turn:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.turn:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.pager {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  max-width: 36rem;
+  margin: 4rem auto;
+  text-align: center;
+}
+
+/* Read along: the marks use the colors of the page. */
 .sent {
   cursor: pointer;
   border-radius: 0.2em;
@@ -483,12 +387,68 @@
 
 .sent.read {
   /* A thin marker line under what was already read: the path so far. */
-  background-image: linear-gradient(transparent 88%, rgb(180 65 15 / 0.35) 88%);
+  background-image: linear-gradient(transparent 88%, var(--mark-read) 88%);
 }
 
 .sent.now {
-  background-color: #f6dfd2;
-  box-shadow: 0 0 0 0.15em #f6dfd2;
+  background-color: var(--mark-now);
+  box-shadow: 0 0 0 0.15em var(--mark-now);
+}
+
+/* ---------- Floating chapters button ---------- */
+.fab {
+  position: fixed;
+  left: 1rem;
+  bottom: 5.25rem;
+  z-index: 5;
+  min-height: 3rem;
+  padding: 0 1.125rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent-fg);
+  background: var(--accent);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+
+/* ---------- Dock ---------- */
+.dock {
+  padding: 0.5rem clamp(0.75rem, 2vw, 1.5rem) 0.75rem;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+.dock .job {
+  display: block;
+  position: static;
+  margin: 0 auto 0.5rem;
+  max-width: 60rem;
+}
+
+.audio-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  max-width: 60rem;
+  min-height: 3rem;
+  margin: 0 auto;
+}
+
+.audio-bar audio {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.audio-bar .btn {
+  white-space: nowrap;
+}
+
+.play .time {
+  font-weight: 400;
+  opacity: 0.85;
 }
 
 .follow {
@@ -500,6 +460,92 @@
 
 .hint {
   font-size: 0.875rem;
+}
+
+.voice-pick,
+.check-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.voice-pick select,
+.check-run select {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--muted);
+  border-radius: 0.375rem;
+}
+
+.check-run {
+  margin-top: 0.5rem;
+}
+
+.phone-only {
+  display: none;
+}
+
+/* ---------- Phone and narrow windows: one page of text that scrolls, one menu with everything ---------- */
+@media (max-width: 63.99rem) {
+  :host {
+    display: block;
+    height: auto;
+    padding-bottom: 5rem;
+  }
+
+  .wide-only {
+    display: none;
+  }
+
+  .phone-only {
+    display: inline-flex;
+  }
+
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+  }
+
+  .book {
+    display: block;
+  }
+
+  .paper {
+    height: auto;
+    padding: 1.5rem 1.25rem;
+    background: var(--page);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  }
+
+  .flow {
+    height: auto;
+    overflow: visible;
+    column-count: 1;
+  }
+
+  .dock {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 5;
+  }
+
+  .fab {
+    /* Above the dock, on the right where the thumb is. */
+    left: auto;
+    right: 0.75rem;
+    bottom: 7.5rem;
+    min-height: 2.75rem;
+  }
+
+  .dock-menu {
+    bottom: 5.5rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

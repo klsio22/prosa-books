@@ -141,3 +141,7 @@ main {
   max-width: none;
   padding: 0;
 }
+
+:host(.reader) main {
+  padding-top: 0;
+}
