@@ -36,6 +36,7 @@ Updated 2026-12-22 by Claude Opus 5.5 (dependency update on `feat/reader-interfa
 - Files: `web/src/app/features/reader/{page-curl.ts,page-curl.spec.ts,reader.ts,reader.html,reader.css}`, spec 027, this file.
 - Commits/branch: `feat/reader-interface`.
 - How I checked: `ng build` clean; Vitest 53 passed; Playwright script `.tmp/ux-check/flip.mjs` through `ng serve --port 4300`: turns, cancel, reduced motion, no console errors, axe no violations at 1920, 1366, 390 px; screenshots in `.tmp/page-flip/`.
+- Then (same day): the turning leaf made the page scroll (owner's screenshot); `.stage` now clips it on wide screens (`overflow: clip`). PR from `feat/reader-interface` into `develop` opened at the owner's request.
 - Missing: the owner tries it on http://127.0.0.1:4300/ler/o-idiota (or after `./run.sh` on 8765).
 - Watch out: `reader.ts` and `reader.html` were already not Prettier formatted (Prettier is not in CI); only the new files were formatted.
 
