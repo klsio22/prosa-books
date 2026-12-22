@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { ToastService } from '../../core/toast.service';
 import { BookPage } from './book';
 
 const BOOK = {
@@ -156,5 +157,84 @@ describe('BookPage', () => {
   it('says when the book does not exist', async () => {
     const { page } = await render('nada', true);
     expect(page.querySelector('[role=alert]')?.textContent).toContain('Livro não encontrado');
+  });
+});
+
+describe('BookPage writes', () => {
+  async function ready() {
+    await TestBed.configureTestingModule({
+      imports: [BookPage],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: 'livro-teste' })) } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(BookPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    const flushBook = () => {
+      http.expectOne('/api/books/livro-teste').flush(BOOK);
+      http.expectOne('/api/books/livro-teste/chapters').flush(CHAPTERS);
+      http.expectOne('/api/books/livro-teste/audio').flush([]);
+    };
+    flushBook();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.expectOne('/api/books/livro-teste/chapters/1/text').flush({ number: 1, text: 'Texto real do capítulo.' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { fixture, http, flushBook, page: fixture.nativeElement as HTMLElement };
+  }
+
+  it('extracts the selected chapters and reloads the book', async () => {
+    const { fixture, http, flushBook, page } = await ready();
+    const extract = [...page.querySelectorAll('#p02 button')].find((b) =>
+      b.textContent?.includes('Extrair'),
+    ) as HTMLButtonElement;
+    expect(extract.disabled).toBe(true);
+    (page.querySelectorAll('#p02 tbody input[type=checkbox]')[1] as HTMLInputElement).click();
+    fixture.detectChanges();
+    expect(extract.disabled).toBe(false);
+    extract.click();
+    const req = http.expectOne('/api/books/livro-teste/chapters/extract');
+    expect(req.request.body).toEqual({ chapters: [2], overwrite: false });
+    req.flush([{ number: 2, status: 'created', words: 10, message: '' }]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    flushBook();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.match(() => true).forEach((r) => r.flush({ number: 2, text: 'Capítulo dois.' }));
+    fixture.detectChanges();
+    const messages = TestBed.inject(ToastService).toasts().map((t) => t.message);
+    expect(messages).toContain('Texto extraído de 1 capítulo(s).');
+  });
+
+  it('saves the edited text', async () => {
+    const { fixture, http, flushBook, page } = await ready();
+    const area = page.querySelector('#chapter-text') as HTMLTextAreaElement;
+    const save = [...page.querySelectorAll('#p03 button')].find((b) => b.textContent?.includes('Salvar')) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    area.value = 'Texto corrigido.';
+    area.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(save.disabled).toBe(false);
+    save.click();
+    const req = http.expectOne('/api/books/livro-teste/chapters/1/text');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ text: 'Texto corrigido.' });
+    req.flush({ number: 1, words: 2, backup: true });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    flushBook();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.match(() => true).forEach((r) => r.flush({ number: 1, text: 'Texto corrigido.' }));
+    fixture.detectChanges();
+    const messages = TestBed.inject(ToastService).toasts().map((t) => t.message);
+    expect(messages).toContain('Texto salvo. A versão anterior foi guardada.');
+    expect((page.querySelector('#chapter-text') as HTMLTextAreaElement).value).toBe('Texto corrigido.');
   });
 });

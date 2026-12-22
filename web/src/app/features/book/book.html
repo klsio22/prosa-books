@@ -130,9 +130,20 @@
             }
           </table>
         </div>
-        <button type="button" class="btn" disabled [title]="common.notReady">
-          {{ text.extractSelected }}
-        </button>
+        <div class="actions">
+          <button
+            type="button"
+            class="btn"
+            [disabled]="selected().size === 0 || extracting()"
+            (click)="extractSelected()"
+          >
+            {{ extracting() ? text.extracting : text.extractSelected }}
+          </button>
+          <label class="check">
+            <input type="checkbox" [checked]="overwrite()" (change)="overwrite.set(!overwrite())" />
+            {{ text.overwrite }}
+          </label>
+        </div>
       </section>
 
       <section class="panel" id="p03" aria-labelledby="h03">
@@ -180,11 +191,19 @@
             </figure>
             <div class="editor">
               <label for="chapter-text">{{ text.reviewText }}</label>
-              <textarea id="chapter-text" rows="12" [value]="reviewText()"></textarea>
+              <textarea
+                id="chapter-text"
+                rows="12"
+                [value]="draft() ?? reviewText()"
+                (input)="edit($event)"
+              ></textarea>
               <div class="actions">
-                <button type="button" class="btn" disabled [title]="common.notReady">
-                  {{ text.save }}
+                <button type="button" class="btn" [disabled]="!dirty() || saving()" (click)="save()">
+                  {{ saving() ? text.saving : text.save }}
                 </button>
+                @if (dirty()) {
+                  <span class="muted">{{ text.unsaved }}</span>
+                }
                 <button type="button" class="btn primary" disabled [title]="common.notReady">
                   {{ text.markReviewed }}
                 </button>
