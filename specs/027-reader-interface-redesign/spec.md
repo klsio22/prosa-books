@@ -1,6 +1,6 @@
 # 027: Reader style interface redesign
 
-Status: DRAFT (2026-12-22), waiting for the owner's plan review. Owner (2026-12-22): this one is a separate branch and pull request into `develop` (more work than the direct commits of specs 024 to 026), after the backlog items already started.
+Status: IN PROGRESS (2026-12-22) on branch `feat/reader-interface` (from `develop`, checked out in the main folder so the owner can work on it too), PR into `develop`. Owner (2026-12-22): separate branch and pull request, not direct commits.
 Depends on: 022 (book page), 025 (usability rules, skill `ux-accessibility`), 026 (review state)
 Where to run: `web/`
 
@@ -14,6 +14,14 @@ Where to run: `web/`
 - Keep the current colors and the light/dark/system theme (the owner likes them).
 - Owner's idea (2026-12-22), the core of this spec: **the book in the middle of the screen, like a real book**, with pages that turn (page flip, as some sites do). The generate options stay, as tools around it. **Read along:** when a chapter's audio plays, the book shows the passage being read, marks it as it goes (what was read, what is being read, the path so far), and **turns the page by itself** when the reading reaches the end of the page.
 - What read along needs (agent, checked against the code on 2026-12-22): the time where each sentence starts in the audio. Kokoro narrates in segments (`scripts/texto_para_mp3_kokoro.py` already reports paragraph progress), so new chapters can write a timing file while they are narrated, at no extra cost. Chapters made before (1 and 2) need either a new narration or an alignment of the existing audio with the text (Whisper, spec 020), without narrating again. Word by word timing is possible with Whisper word timestamps but less reliable in Portuguese; sentence level first.
+- Owner's layout (2026-12-22, after looking at the Open Library BookReader):
+  - **Desktop:** the book takes the middle of the screen, like the Open Library / Internet Archive BookReader (two pages that turn). It replaces today's review area (PDF page beside the text).
+  - **Chapters:** a floating button opens the chapter list as a side panel, like the "Sumário" of Apple Books (today's panel 02).
+  - **Book information** (today's panel 01 "Fonte": author, pages, words, counts, estimates) goes into a menu, not a panel on the page.
+  - **Voice:** a drop down below the book (today's panel 04).
+  - **Audio output** (today's panel 05): while a chapter plays, a bar stays at the bottom, floating like today's narration job bar with its percentage.
+  - **Top bar:** to be improved (title, menus).
+  - **Mobile:** simpler. One menu with every option and the book information (title, words...). Instead of the two page book, one page of text that scrolls vertically, like an e-book reading app; the extracted text as it is today already reads well. The PDF page view, if shown, is vertical too.
 - This brings back the idea of spec 020 T1 (sentence `.vtt`, dropped as subtitles on 2026-12-22) as the timing file of read along, not as subtitles.
 
 ## Goal
@@ -23,20 +31,24 @@ A book on the screen that turns its pages and follows the audio (read along), in
 New features (they come from their own specs); changing colors.
 
 ## Owner decisions
-- [ ] D1. Layout: one reading view per chapter (page image and text, or text only) with a top bar, instead of the long page of numbered panels. Recommendation: yes, with the library and the job bar kept.
-- [ ] D2. Chapter list as a side panel ("Capítulos", with search, part headings, status pill and actions per chapter), opened from the top bar. Recommendation: yes.
-- [ ] D3. "Aa" menu for font family (serif or sans), size, line spacing and theme. Recommendation: yes, remembered on this computer.
-- [ ] D4. Audio: a player bar fixed at the bottom (play, chapter, time, speed), opened when audio exists. Recommendation: yes.
+- [x] D1. Layout (owner, 2026-12-22): the book in the middle (desktop, two pages that turn) or one vertical page (mobile), with a top bar, instead of the long page of numbered panels; library and job bar kept.
+- [x] D2. Chapter list (owner, 2026-12-22): side panel opened by a floating button, like the Apple Books "Sumário" (search, part headings, status pill and actions per chapter).
+- [x] D3. Menus (owner, 2026-12-22): book information in a menu; "Aa" menu for font family, size, line spacing and theme (agent's proposal inside it), remembered on this computer.
+- [x] D4. Audio (owner, 2026-12-22): a bar fixed at the bottom while a chapter plays, like the job bar (progress shown); voice as a drop down below the book.
 - [ ] D5. Static mockup first (like spec 022 T1) for the owner to approve before wiring. Recommendation: yes.
 - [ ] D6. Book view with page turns: a page flip library or own CSS. Recommendation: check the latest MIT licensed page flip libraries (skill `dependency-versions-and-cves`) against own CSS 3D transforms; respect `prefers-reduced-motion` (turn without animation) and keep keyboard (arrows) and screen reader access.
 - [ ] D7. Read along granularity: sentence (recommended first) or word.
 - [ ] D8. Timing for chapters already narrated: align with Whisper (no new narration, recommended) or narrate again.
 
 ## Proposal
-To be written with the owner after D1 to D5. Start from the skill `ux-accessibility` and the Apple Books reference above; keep the API as it is.
+- New reader page, built next to the current book page first (route `/ler/:slug`) so nothing breaks while it grows; it replaces `/livro/:slug` when the owner approves it.
+- Desktop: top bar (back, title, book information menu, "Aa" menu), the book in the middle (two pages of the chapter text; page turns with buttons, arrow keys and, after D6, a page flip animation), a floating "Capítulos" button with the side panel, the voice drop down below the book, the audio bar at the bottom.
+- Mobile (below 48 rem): one column, text scrolling vertically, one menu with every option and the book information.
+- Later in this branch: read along (D7, D8, T1b), extract and generate actions inside the chapter panel, review mode (PDF page beside the text) as a toggle.
+- References: [Open Library BookReader](https://openlibrary.org/dev/docs/bookreader) (AGPL-3.0: reference only, no code copied), [StPageFlip](https://github.com/Nodlik/StPageFlip) (page flip, MIT per npm listings, confirm the LICENSE file), [EPUB 3 Media Overlays](https://www.w3.org/publishing/epub32/epub-mediaoverlays.html) (standard for text synchronized with audio, used by Apple Books "Read Aloud" and Thorium Reader), [Calliope](https://arxiv.org/html/2602.10735) (2026 paper: offline TTS that writes the timing while narrating, same idea as T1b).
 
 ## Tasks
-- [ ] T1. Owner answers D1 to D8.
+- [ ] T1. Owner answers D5 to D8 (D1 to D4 answered on 2026-12-22).
 - [ ] T1b. Timing file per chapter (`audio/chapters/chapterNN.timing.json`: sentence, start, end), written by the narration; alignment job for older chapters (with spec 020).
 - [ ] T2. Static mockup in a branch; owner review.
 - [ ] T3. Build, tests, axe, keyboard and 390 px checks; PR into `develop`.
@@ -44,3 +56,4 @@ To be written with the owner after D1 to D5. Start from the skill `ux-accessibil
 ## Log
 - 2026-12-22: spec written from the owner's request and the Apple Books screenshot (not stored in the repository: it shows text of a copyrighted book).
 - 2026-12-22: owner's idea added: the book in the middle of the screen with page turns, read along that marks the passage being spoken and turns the page by itself; timing file needed (D6 to D8, T1b).
+- 2026-12-22: owner's layout recorded (book in the middle like the Open Library BookReader, floating chapter button, book information and "Aa" menus, voice drop down, audio bar at the bottom, simpler mobile with vertical text); D1 to D4 answered; references added. Branch `feat/reader-interface` created from `develop`; release PR #22 (`develop` into `main`) opened first.
