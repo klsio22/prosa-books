@@ -37,6 +37,14 @@ Updated 2026-12-22 by Claude Opus 5.5. Next agent: read this file and specs/READ
 
 ## Tasks
 
+### 2026-12-22 · 016, 018, 022 · Extract and save chapter texts from the page · DONE · Claude Opus 5.5
+- Done: extract selected chapters from the PDF and save the edited text, from the page; protection header for every changing request; spoken titles by the owner's rule; backups in `texto/backup/`.
+- Files: `api/audiobooks/{writing,security,titles}.py`, `api/tests/test_{writing,titles}.py`, `web/src/app/core/write-header.interceptor.ts`, `web/src/app/features/book/*`, `docker-compose.yml` (api writes to the books folder), specs 016, 018, 022, this file.
+- Commits/branch: `feat/extract-and-save-text` (worktree), stacked on `feat/chapters-map-and-docker-scripts` (PR 11), PR into `develop`.
+- How I checked: pytest 74 passed; Vitest 29 passed; on the real stack chapter 2 extracted (4031 words, first and last lines match PDF pages 37 and 52), a request without the header got 403.
+- Missing: "Marcar como revisado" (needs the database or a file to keep the state); narration from the page is the next PR (`feat/narration-jobs`).
+- Watch out: `livros/o-idiota/texto/capitulo02.txt` now exists (the agreed test chapter); its audio is not generated yet.
+
 ### 2026-12-22 · 016 T3 (read only), 022, 014, 005, 021 · Real data, scripts in the container, cleanup · PARTIAL · Claude Opus 5.5
 - Done: `livros/o-idiota/livro.json` and `capitulos.json` (git ignored); API routes for books, chapters, chapter text and PDF page images; Angular library and book page with real data only; `gerar_livro.sh` and every script run in the image (`./run.sh generate`, `./run.sh script`); EasyOCR and Piper removed; `.tmp/` emptied except page images; Dependabot ignores majors; CI checks that `requirements/image.in` still resolves; closed Dependabot PRs #6, #8, #9 with comments.
 - Files: `api/audiobooks/books.py`, `api/tests/test_books.py`, `web/src/app/features/*`, `web/src/app/core/books.service.ts`, `Dockerfile`, `docker-compose.yml`, `run.sh`, `scripts/gerar_livro.sh`, `scripts/texto_para_mp3_kokoro.py`, docs, `.github/*`, specs 005, 014, 016, 021, 022, `specs/README.md`, this file.

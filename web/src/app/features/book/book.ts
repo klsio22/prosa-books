@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, combineLatest, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { AudioFile, Book, BooksService, Chapter } from '../../core/books.service';
 import { ToastService } from '../../core/toast.service';
 import { STRINGS } from '../../strings';
@@ -41,11 +41,15 @@ export class BookPage {
 
   private readonly api = inject(BooksService);
   private readonly toasts = inject(ToastService);
+  /** Bumped after a change (extract, save) to load the book again. */
+  private readonly reload = signal(0);
 
   protected readonly state = toSignal(
-    inject(ActivatedRoute).paramMap.pipe(
-      map((params) => params.get('slug') ?? ''),
-      switchMap((slug) =>
+    combineLatest([
+      inject(ActivatedRoute).paramMap.pipe(map((params) => params.get('slug') ?? '')),
+      toObservable(this.reload),
+    ]).pipe(
+      switchMap(([slug], index) =>
         forkJoin({
           book: this.api.get(slug),
           chapters: this.api.chapters(slug),
@@ -57,7 +61,8 @@ export class BookPage {
               status: err.status === 404 || err.status === 422 ? 'notFound' : 'error',
             }),
           ),
-          startWith<PageState>({ status: 'loading' }),
+          // Only the first load shows "loading"; a reload keeps the page on screen.
+          (source) => (index === 0 ? source.pipe(startWith<PageState>({ status: 'loading' })) : source),
         ),
       ),
     ),
@@ -122,9 +127,10 @@ export class BookPage {
     const p = this.page();
     return d && p ? this.api.pageUrl(d.book.slug, p) : null;
   });
+  private readonly textReload = signal(0);
   protected readonly reviewText = toSignal(
-    toObservable(this.reviewChapter).pipe(
-      switchMap((chapter) => {
+    combineLatest([toObservable(this.reviewChapter), toObservable(this.textReload)]).pipe(
+      switchMap(([chapter]) => {
         const d = this.data();
         if (!chapter || !d) {
           return of('');
@@ -138,6 +144,15 @@ export class BookPage {
     ),
     { initialValue: '' },
   );
+
+  /** Text typed in the review panel; null while it matches the saved text. */
+  protected readonly draft = signal<string | null>(null);
+  protected readonly dirty = computed(() => this.draft() !== null && this.draft() !== this.reviewText());
+  protected readonly saving = signal(false);
+
+  // Extraction.
+  protected readonly overwrite = signal(false);
+  protected readonly extracting = signal(false);
 
   // Audio.
   protected readonly playing = signal<{ label: string; src: string } | null>(null);
@@ -162,6 +177,70 @@ export class BookPage {
 
   protected chooseReview(event: Event): void {
     this.reviewNumber.set(Number((event.target as HTMLSelectElement).value));
+    this.draft.set(null);
+  }
+
+  protected edit(event: Event): void {
+    this.draft.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  protected extractSelected(): void {
+    const d = this.data();
+    const chapters = [...this.selected()].sort((a, b) => a - b);
+    if (!d || chapters.length === 0 || this.extracting()) {
+      return;
+    }
+    this.extracting.set(true);
+    this.api.extract(d.book.slug, chapters, this.overwrite()).subscribe({
+      next: (results) => {
+        this.extracting.set(false);
+        const done = results.filter((r) => r.status === 'created' || r.status === 'replaced');
+        const skipped = results.filter((r) => r.status === 'skipped');
+        const failed = results.filter((r) => r.status === 'failed');
+        if (done.length) {
+          this.toasts.show('success', this.text.extracted(done.length));
+          this.reviewNumber.set(done[0].number);
+          this.draft.set(null);
+        }
+        if (skipped.length) {
+          this.toasts.show('warning', this.text.skipped(skipped.length));
+        }
+        if (failed.length) {
+          const list = failed.map((r) => `${r.number} (${r.message})`).join(', ');
+          this.toasts.show('error', this.text.extractFailed(list));
+        }
+        this.selected.set(new Set());
+        this.reload.update((n) => n + 1);
+        this.textReload.update((n) => n + 1);
+      },
+      error: () => {
+        this.extracting.set(false);
+        this.toasts.show('error', this.text.extractFailed(chapters.join(', ')));
+      },
+    });
+  }
+
+  protected save(): void {
+    const d = this.data();
+    const chapter = this.reviewChapter();
+    const text = this.draft();
+    if (!d || !chapter || text === null || this.saving()) {
+      return;
+    }
+    this.saving.set(true);
+    this.api.saveText(d.book.slug, chapter.number, text).subscribe({
+      next: (result) => {
+        this.saving.set(false);
+        this.toasts.show('success', result.backup ? this.text.saved : this.text.savedFirst);
+        this.draft.set(null);
+        this.reload.update((n) => n + 1);
+        this.textReload.update((n) => n + 1);
+      },
+      error: () => {
+        this.saving.set(false);
+        this.toasts.show('error', this.text.saveFailed);
+      },
+    });
   }
 
   protected movePage(step: number): void {

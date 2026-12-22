@@ -39,7 +39,14 @@ export interface AudioFile {
   downloadName: string;
 }
 
-/** Read only book data served by the API (spec 016). */
+export interface ExtractResult {
+  number: number;
+  status: 'created' | 'replaced' | 'skipped' | 'failed';
+  words: number | null;
+  message: string;
+}
+
+/** Book data served by the API (spec 016). */
 @Injectable({ providedIn: 'root' })
 export class BooksService {
   private readonly http = inject(HttpClient);
@@ -64,6 +71,20 @@ export class BooksService {
 
   audio(slug: string): Observable<AudioFile[]> {
     return this.http.get<AudioFile[]>(`/api/books/${encodeURIComponent(slug)}/audio`);
+  }
+
+  extract(slug: string, chapters: number[], overwrite: boolean): Observable<ExtractResult[]> {
+    return this.http.post<ExtractResult[]>(`/api/books/${encodeURIComponent(slug)}/chapters/extract`, {
+      chapters,
+      overwrite,
+    });
+  }
+
+  saveText(slug: string, chapter: number, text: string): Observable<{ number: number; words: number; backup: boolean }> {
+    return this.http.put<{ number: number; words: number; backup: boolean }>(
+      `/api/books/${encodeURIComponent(slug)}/chapters/${chapter}/text`,
+      { text },
+    );
   }
 
   pageUrl(slug: string, page: number): string {

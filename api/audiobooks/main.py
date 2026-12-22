@@ -14,6 +14,7 @@ from .books import router as books_router
 from .config import Settings
 from .db import database_ok
 from .media import router as media_router
+from .writing import router as writing_router
 
 log = logging.getLogger(__name__)
 
@@ -97,6 +98,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(books_router)
     app.include_router(media_router)
+    app.include_router(writing_router)
 
     @app.get("/api/{rest:path}", include_in_schema=False)
     def unknown_api(rest: str) -> None:
