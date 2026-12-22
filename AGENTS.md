@@ -43,6 +43,7 @@ Project skills live in `.claude/skills/` (plain Markdown, readable by any AI). U
 - `owasp-security`: any code that touches input, files, paths, uploads, subprocesses, SQL, HTTP or dependencies.
 - `python-fastapi-best-practices`: the API, the worker, migrations and Python scripts.
 - `angular-best-practices`: the Angular front end in `web/` (official Angular guide plus project rules).
+- `ux-accessibility`: any screen, panel, button, dialog or style in `web/` (WCAG 2.2 AA, actions next to what they act on, no dead buttons, confirm before deleting).
 - `docker-best-practices`: Dockerfile, compose files, `.dockerignore`, `run.sh`.
 - `dependency-versions-and-cves`: before adding or upgrading any image, runtime or package: latest stable version from the official source and a check for known vulnerabilities.
 - `spec` and `handoff`: plans in `specs/` and the hand-off file. This project writes specs in English (see "Language" above), which overrides the Portuguese default inside those skills.
