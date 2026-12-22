@@ -16,6 +16,8 @@ const BOOK = {
   chaptersWithText: 1,
   chaptersWithAudio: 1,
   chaptersReviewed: 0,
+  voice: 'pm_santa',
+  speed: 1,
   words: 7,
   audioSeconds: 1362,
 };
@@ -62,7 +64,7 @@ const CHAPTERS = [
 ];
 
 describe('BookPage', () => {
-  async function render(slug = 'livro-teste', fail = false) {
+  async function render(slug = 'livro-teste', fail = false, book: object = BOOK) {
     await TestBed.configureTestingModule({
       imports: [BookPage],
       providers: [
@@ -80,7 +82,7 @@ describe('BookPage', () => {
       // forkJoin cancels the other requests after the 404.
       http.match(() => true).filter((r) => !r.cancelled).forEach((r) => r.flush([]));
     } else {
-      http.expectOne('/api/books/livro-teste').flush(BOOK);
+      http.expectOne('/api/books/livro-teste').flush(book);
       http.expectOne('/api/books/livro-teste/chapters').flush(CHAPTERS);
       http
         .expectOne('/api/books/livro-teste/audio')
@@ -159,12 +161,28 @@ describe('BookPage', () => {
     expect(tracks[0].querySelector('a')?.getAttribute('download')).toBe('livro_de_teste_capitulo_01.mp3');
   });
 
-  it('chooses a voice', async () => {
-    const { page, fixture } = await render();
+  it('chooses a voice and keeps it in the book', async () => {
+    const { page, fixture, http } = await render();
+    // The book's saved voice is the one shown as chosen.
+    const santa = page.querySelectorAll('.voice .choose')[2] as HTMLButtonElement;
+    expect(santa.getAttribute('aria-pressed')).toBe('true');
     const dora = page.querySelector('.voice .choose') as HTMLButtonElement;
     dora.click();
     fixture.detectChanges();
     expect(dora.getAttribute('aria-pressed')).toBe('true');
+    const req = http.expectOne('/api/books/livro-teste/voice');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ voice: 'pf_dora', speed: 1 });
+    req.flush({ voice: 'pf_dora', speed: 1 });
+    fixture.detectChanges();
+    expect(page.querySelector('.voice-status')?.textContent).toContain('salvas para este livro');
+  });
+
+  it('starts with the voice saved in the book', async () => {
+    const { page } = await render('livro-teste', false, { ...BOOK, voice: 'pm_alex', speed: 1.1 });
+    const alex = page.querySelectorAll('.voice .choose')[1] as HTMLButtonElement;
+    expect(alex.getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelector('.speed')?.textContent).toContain('1.1x');
   });
 
   it('says when the book does not exist', async () => {

@@ -322,7 +322,7 @@
                   class="btn small choose"
                   [class.primary]="voice() === v.id"
                   [attr.aria-pressed]="voice() === v.id"
-                  (click)="voice.set(v.id)"
+                  (click)="chooseVoice(v.id)"
                 >
                   {{ voice() === v.id ? text.selected : text.choose }}
                 </button>
@@ -339,8 +339,10 @@
             step="0.05"
             [value]="speed()"
             (input)="setSpeed($event)"
+            (change)="saveVoice()"
           />
         </label>
+        <p class="muted voice-status" role="status">{{ voiceStatus() }}</p>
       </section>
 
       <section class="panel" id="p05" aria-labelledby="h05">

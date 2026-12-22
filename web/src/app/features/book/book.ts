@@ -111,6 +111,8 @@ export class BookPage {
   protected readonly selected = signal<ReadonlySet<number>>(new Set());
   protected readonly voice = signal('pm_santa');
   protected readonly speed = signal(1);
+  protected readonly voiceStatus = signal('');
+  private voiceFor = '';
 
   // Review panel.
   protected readonly reviewNumber = signal<number | null>(null);
@@ -225,7 +227,10 @@ export class BookPage {
     this.jobsApi.connect();
     effect(() => {
       if (this.data()) {
-        untracked(() => this.restoreLast());
+        untracked(() => {
+          this.restoreLast();
+          this.loadVoice();
+        });
       }
     });
     // Tell the listener when a job of this book ends, and reload the chapters to show the new audio.
@@ -461,6 +466,37 @@ export class BookPage {
 
   protected setSpeed(event: Event): void {
     this.speed.set(Number((event.target as HTMLInputElement).value));
+  }
+
+  /** The voice and speed saved in the book, once per book (a reload after a job keeps local edits). */
+  private loadVoice(): void {
+    const d = this.data();
+    if (!d || this.voiceFor === d.book.slug) {
+      return;
+    }
+    this.voiceFor = d.book.slug;
+    this.voice.set(d.book.voice ?? 'pm_santa');
+    this.speed.set(d.book.speed ?? 1);
+  }
+
+  protected chooseVoice(voice: string): void {
+    this.voice.set(voice);
+    this.saveVoice();
+  }
+
+  /** Keep the choice in the book; the status line confirms it (no toast for information). */
+  protected saveVoice(): void {
+    const d = this.data();
+    if (!d) {
+      return;
+    }
+    this.api.saveVoice(d.book.slug, this.voice(), this.speed()).subscribe({
+      next: () => this.voiceStatus.set(this.text.voiceSaved),
+      error: () => {
+        this.voiceStatus.set('');
+        this.toasts.show('error', this.text.voiceSaveFailed);
+      },
+    });
   }
 
   /** Play opens the player under its row; pressing again on the same row closes it (spec 025 D1). */

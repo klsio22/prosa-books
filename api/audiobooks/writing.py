@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .books import ChapterNumber, Slug, book_folder, read_book
 from .security import require_write_header
-from .storage import BookFolder
+from .storage import MAX_SPEED, MIN_SPEED, BookFolder, Voice
 from .titles import spoken_title
 
 log = logging.getLogger(__name__)
@@ -165,3 +165,22 @@ def save_text(request: Request, slug: Slug, number: ChapterNumber, body: SaveReq
     had_backup = _backup(book, target)
     _write_atomic(target, text)
     return SaveResult(number=number, words=len(text.split()), backup=had_backup)
+
+
+class VoiceChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    voice: Voice
+    speed: float = Field(ge=MIN_SPEED, le=MAX_SPEED)
+
+
+@router.put("/books/{slug}/voice", response_model=VoiceChoice)
+def save_voice(request: Request, slug: Slug, body: VoiceChoice) -> VoiceChoice:
+    """Keep the voice and speed of this book in its book.json (spec 019 T2)."""
+    book = book_folder(request, slug)
+    meta = read_book(book)
+    try:
+        book.write_book(meta.model_copy(update={"voice": body.voice, "speed": round(body.speed, 2)}))
+    except (OSError, ValueError) as exc:
+        log.warning("could not save the voice of %s: %s", slug, type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not save.") from exc
+    return VoiceChoice(voice=body.voice, speed=round(body.speed, 2))

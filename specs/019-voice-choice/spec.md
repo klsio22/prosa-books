@@ -1,6 +1,6 @@
 # 019: Voice choice
 
-Status: DRAFT (2026-12-21)
+Status: DONE (2026-12-22) except T4 (voice mixing, later, owner's call).
 Depends on: 016 (API and database), 022 (screen)
 Where to run: project root
 
@@ -36,9 +36,10 @@ Voice cloning, voices of other languages, other engines (Piper stays optional an
 
 ## Tasks
 - [x] T1. Sample sentence and `samples` job (`api/audiobooks/samples.py`, 2026-12-22).
-- [ ] T2. Voice and speed in the book model and API, with validation. Partly done (2026-12-22): voice and speed are validated and sent with each narration job; they are not saved per book yet.
+- [x] T2. Voice and speed in the book model and API, with validation. Done (2026-12-22): `voice` and `speed` in `book.json` (defaults `pm_santa` and 1.0), `PUT /api/books/{slug}/voice` (write header, voice from the three Kokoro voices, speed 0.5 to 2.0, atomic write of `book.json`), returned with the book; the page loads them and saves each choice, with a status line instead of a toast.
 - [x] T3. Voice cards in the interface (spec 022), with sample playback and a speed control (2026-12-22).
 - [ ] T4. Test D3 (mixing) and record the result, later.
 
 ## Log
 - 2026-12-21: spec created from the owner's request.
+- 2026-12-22: T2 done; the choice lives in `book.json` so it travels with the book folder. pytest 153 and Vitest 41 passed; on the real app the book shows `pm_santa`, 1.0 until the owner picks another voice.

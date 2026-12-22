@@ -96,6 +96,8 @@ export const STRINGS = {
     selected: 'Escolhida',
     choose: 'Escolher',
     speed: 'Velocidade',
+    voiceSaved: 'Voz e velocidade salvas para este livro.',
+    voiceSaveFailed: 'Não foi possível salvar a voz deste livro.',
     generate: 'Gerar áudio',
     generateCount: (n: number) => `Gerar áudio de ${n} capítulo(s)`,
     extractCount: (n: number) => `Extrair texto de ${n} capítulo(s)`,

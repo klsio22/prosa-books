@@ -12,13 +12,12 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from .naming import download_name, slugify
-from .storage import AUDIO_FILE_PATTERN, SLUG_PATTERN, BookFolder, LocalBookStorage
+from .storage import AUDIO_FILE_PATTERN, SLUG_PATTERN, BookFolder, LocalBookStorage, Voice
 
 FILE_PATTERN = AUDIO_FILE_PATTERN
 
 Slug = Annotated[str, PathParam(pattern=SLUG_PATTERN)]
 FileName = Annotated[str, PathParam(pattern=FILE_PATTERN)]
-Voice = Literal["pf_dora", "pm_alex", "pm_santa"]
 
 
 class AudioFile(BaseModel):

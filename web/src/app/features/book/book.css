@@ -421,3 +421,8 @@ table {
   border-color: var(--danger);
   box-shadow: 2px 2px 0 var(--danger);
 }
+
+.voice-status {
+  min-height: 1.5rem;
+  margin: 0.5rem 0 0;
+}

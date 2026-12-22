@@ -17,7 +17,7 @@ from starlette.concurrency import run_in_threadpool
 from .books import book_folder, read_book
 from .models import ACTIVE_STATUSES, Job
 from .security import require_write_header
-from .storage import SLUG_PATTERN
+from .storage import DEFAULT_VOICE, MAX_SPEED, MIN_SPEED, SLUG_PATTERN, Voice
 
 log = logging.getLogger(__name__)
 
@@ -34,8 +34,8 @@ class NarrateRequest(BaseModel):
     kind: Literal["narrate"] = "narrate"
     book: str = Field(pattern=SLUG_PATTERN)
     chapters: list[Annotated[int, Field(ge=1, le=999)]] = Field(min_length=1, max_length=200)
-    voice: Literal["pf_dora", "pm_alex", "pm_santa"] = "pm_santa"
-    speed: float = Field(default=1.0, ge=0.5, le=2.0)
+    voice: Voice = DEFAULT_VOICE
+    speed: float = Field(default=1.0, ge=MIN_SPEED, le=MAX_SPEED)
 
 
 class JobOut(BaseModel):

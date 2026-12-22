@@ -44,6 +44,8 @@ class Book(BaseModel):
     chaptersWithText: int  # noqa: N815
     chaptersWithAudio: int  # noqa: N815
     chaptersReviewed: int  # noqa: N815
+    voice: str
+    speed: float
     words: int
     audioSeconds: float  # noqa: N815
 
@@ -172,6 +174,8 @@ def _book(book: BookFolder, request: Request | None = None) -> Book:
         chaptersWithText=sum(c.hasText for c in chapters),
         chaptersWithAudio=sum(c.audioSeconds is not None for c in chapters),
         chaptersReviewed=sum(c.review == "reviewed" for c in chapters),
+        voice=meta.voice,
+        speed=meta.speed,
         words=sum(c.words or 0 for c in chapters),
         audioSeconds=round(sum(c.audioSeconds or 0 for c in chapters), 1),
     )

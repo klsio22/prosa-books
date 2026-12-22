@@ -14,6 +14,9 @@ export interface Book {
   chaptersWithText: number;
   chaptersWithAudio: number;
   chaptersReviewed: number;
+  /** Narration choice kept in the book (spec 019 T2). */
+  voice: string;
+  speed: number;
   words: number;
   audioSeconds: number;
 }
@@ -88,6 +91,13 @@ export class BooksService {
       `/api/books/${encodeURIComponent(slug)}/chapters/${chapter}/text`,
       { text },
     );
+  }
+
+  saveVoice(slug: string, voice: string, speed: number): Observable<{ voice: string; speed: number }> {
+    return this.http.put<{ voice: string; speed: number }>(`/api/books/${encodeURIComponent(slug)}/voice`, {
+      voice,
+      speed,
+    });
   }
 
   /** Mark the current text of a chapter as reviewed, or remove the mark (spec 026). */

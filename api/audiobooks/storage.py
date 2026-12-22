@@ -15,6 +15,7 @@ can be added later behind the same `BookStorage` interface.
 """
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Literal, Protocol
@@ -34,6 +35,12 @@ CHAPTERS_DIR = "chapters"
 OCR_DIR = "ocr"
 
 MAX_JSON_BYTES = 1_000_000
+
+# Kokoro pt-BR voices (spec 019) and the speed range the narration accepts.
+Voice = Literal["pf_dora", "pm_alex", "pm_santa"]
+DEFAULT_VOICE: Voice = "pm_santa"
+MIN_SPEED = 0.5
+MAX_SPEED = 2.0
 
 _CHAPTER_AUDIO = re.compile(r"^chapter(\d{2,3})\.mp3$")
 
@@ -76,6 +83,9 @@ class BookFile(BaseModel):
     pages: int = Field(default=0, ge=0)
     source: str = Field(pattern=SOURCE_FILE_PATTERN)
     chapters: list[ChapterEntry] = Field(default_factory=list, max_length=999)
+    # Narration choice for this book (spec 019 T2), kept with the book so it travels with the folder.
+    voice: Voice = DEFAULT_VOICE
+    speed: float = Field(default=1.0, ge=MIN_SPEED, le=MAX_SPEED)
 
 
 def _inside(root: Path, candidate: Path) -> Path | None:
@@ -138,6 +148,15 @@ class BookFolder:
         if path.stat().st_size > MAX_JSON_BYTES:
             raise ValueError("book.json too large")
         return BookFile.model_validate(json.loads(path.read_text(encoding="utf-8")))
+
+    def write_book(self, meta: BookFile) -> None:
+        """Replace book.json atomically (a crash leaves the old file, never half of one)."""
+        target = self.book_file
+        if target.is_symlink():
+            raise ValueError("book.json is a symlink")
+        tmp = target.with_suffix(".tmp")
+        tmp.write_text(json.dumps(meta.model_dump(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        os.replace(tmp, target)
 
     def source(self) -> Path | None:
         """The source file named in book.json, if it is there."""
