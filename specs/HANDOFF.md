@@ -37,6 +37,14 @@ Updated 2026-12-22 by Claude Opus 5.5. Next agent: read this file and specs/READ
 
 ## Tasks
 
+### 2026-12-22 · 022 · Wide desktop layout and responsive review · DONE · Claude Opus 5.5
+- Done: wider app on desktop, review panel with the PDF page and the text side by side at reading size, page image at 150 dpi, breakpoints for tablet and phone, fixed horizontal overflow on phones.
+- Files: `web/src/app/app.css`, `web/src/styles.css`, `web/src/app/features/book/book.css`, `api/audiobooks/books.py` (dpi), spec 022, this file.
+- Commits/branch: `feat/wide-responsive-layout` (worktree), stacked on `feat/playback-position` (PR 14), PR into `develop`.
+- How I checked: pytest 92 and Vitest 37 passed; screenshots at 1920, 1366, 768 and 390 px (the 390 px page is exactly 390 px wide).
+- Missing: the owner looks at it in the browser.
+- Watch out: headless Chrome `--screenshot` captures too early on pages with an open event stream (SSE); use puppeteer-core waiting for a selector (script kept only in the worktree's `.tmp/shooter/`). Real narration test done the same day: chapter 2 generated through the job queue (22 min 04 s of audio in 24 min, machine busy), full book file 44 min 46 s.
+
 ### 2026-12-22 · 023 · Resume audio where it stopped · DONE · Claude Opus 5.5
 - Done: table and routes for playback positions, local copy plus API on the page, the last played file comes back paused at its position after a reload.
 - Files: `api/audiobooks/positions.py`, `api/audiobooks/migrations/versions/0002_playback_positions.py`, `api/audiobooks/models.py`, `api/tests/test_positions.py`, `web/src/app/core/playback.service.ts`, `web/src/app/shared/resume-playback.directive.ts`, `web/src/app/features/book/*`, spec 023, `specs/README.md`, this file.
