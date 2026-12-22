@@ -34,7 +34,7 @@ Each spec is one task. Run them in order unless the table says otherwise.
 | 020-audio-check-subtitles-pauses | Sentence `.vtt`, pause marks, Whisper check of the finished audio | DEFERRED (2026-12-21), owner postponed | 016, 019 |
 | 021-repository-practices | `SECURITY.md`, `CONTRIBUTING.md`, CI, credits | IN PROGRESS (2026-12-21), license and security scans in CI done | 013, 016 |
 | 022-angular-interface | Library, numbered panels, text review beside the page, player | IN PROGRESS (2026-12-22), real data, actions wait for the backend | 016, 018, 019 |
-| 023-playback-position | Resume audio where it stopped (database, with a local copy) | DRAFT (2026-12-22), waiting for the owner's decisions | 016, 022 |
+| 023-playback-position | Resume audio where it stopped (database, with a local copy) | DONE (2026-12-22), owner to try it | 016, 022 |
 
 The `execucao.en.md` files in the spec folders are old English checklists from before the specs were translated. They are redundant now.
 

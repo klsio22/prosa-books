@@ -37,6 +37,14 @@ Updated 2026-12-22 by Claude Opus 5.5. Next agent: read this file and specs/READ
 
 ## Tasks
 
+### 2026-12-22 · 023 · Resume audio where it stopped · DONE · Claude Opus 5.5
+- Done: table and routes for playback positions, local copy plus API on the page, the last played file comes back paused at its position after a reload.
+- Files: `api/audiobooks/positions.py`, `api/audiobooks/migrations/versions/0002_playback_positions.py`, `api/audiobooks/models.py`, `api/tests/test_positions.py`, `web/src/app/core/playback.service.ts`, `web/src/app/shared/resume-playback.directive.ts`, `web/src/app/features/book/*`, spec 023, `specs/README.md`, this file.
+- Commits/branch: `feat/playback-position` (worktree), stacked on `feat/narration-jobs` (PR 13), PR into `develop`.
+- How I checked: pytest 92 passed against PostgreSQL; Vitest 37 passed (merge rule, API down, save and clear, seek on load, throttled saves).
+- Missing: the owner tries it in the browser (spec 023 T5). D1 to D3 were assumed from the recommendations.
+- Watch out: the owner also asked (2026-12-22) for a wider desktop layout, mainly for the review panel, still responsive: next branch `feat/wide-responsive-layout`.
+
 ### 2026-12-22 · 016 T3, 022 · Narration from the page with a job queue · DONE · Claude Opus 5.5
 - Done: database layer (SQLAlchemy, Alembic, first migration), job routes and SSE, real worker with paragraph progress, cancel and requeue, generate button and job bar on the page, PostgreSQL service in CI.
 - Files: `api/audiobooks/{models,database,jobs,worker}.py`, `api/audiobooks/migrations/`, `api/tests/test_jobs.py`, `scripts/texto_para_mp3_kokoro.py` (`--progresso`), `requirements/{api.in,api.txt,image.txt}`, `web/src/app/core/jobs.service.ts`, `web/src/app/shared/job-bar.ts`, `web/src/app/features/book/*`, `.github/workflows/ci.yml`, specs 016, 022, this file.

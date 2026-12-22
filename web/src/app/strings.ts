@@ -92,5 +92,7 @@ export const STRINGS = {
     download: 'Baixar',
     downloadBook: 'Baixar livro completo',
     nowPlaying: 'Tocando',
+    resumeHere: 'Continue de onde parou',
+    resumeFrom: (time: string) => `continuar de ${time}`,
   },
 } as const;

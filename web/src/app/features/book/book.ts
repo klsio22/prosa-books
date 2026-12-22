@@ -5,6 +5,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { AudioFile, Book, BooksService, Chapter } from '../../core/books.service';
 import { Job, JobsService } from '../../core/jobs.service';
+import { PlaybackService, SavedPosition } from '../../core/playback.service';
+import { ResumePlayback } from '../../shared/resume-playback.directive';
 import { ToastService } from '../../core/toast.service';
 import { JobBar } from '../../shared/job-bar';
 import { STRINGS } from '../../strings';
@@ -28,7 +30,7 @@ type PageState = { status: 'loading' } | { status: 'notFound' } | { status: 'err
 
 @Component({
   selector: 'app-book',
-  imports: [RouterLink, JobBar],
+  imports: [RouterLink, JobBar, ResumePlayback],
   templateUrl: './book.html',
   styleUrl: './book.css',
 })
@@ -157,7 +159,17 @@ export class BookPage {
   protected readonly extracting = signal(false);
 
   // Audio.
-  protected readonly playing = signal<{ label: string; src: string } | null>(null);
+  protected readonly playing = signal<{
+    label: string;
+    src: string;
+    file: string;
+    startAt: number;
+    autoplay: boolean;
+  } | null>(null);
+  private readonly playback = inject(PlaybackService);
+  /** Saved positions of this book (API and local copy merged), loaded with the page. */
+  private readonly positions = signal<Map<string, SavedPosition>>(new Map());
+  private positionsFor = '';
   protected readonly sampleVoice = signal<string | null>(null);
   private sample?: HTMLAudioElement;
 
@@ -177,6 +189,11 @@ export class BookPage {
   constructor() {
     inject(DestroyRef).onDestroy(() => this.sample?.pause());
     this.jobsApi.connect();
+    effect(() => {
+      if (this.data()) {
+        untracked(() => this.restoreLast());
+      }
+    });
     // Tell the listener when a job of this book ends, and reload the chapters to show the new audio.
     effect(() => {
       const slug = this.data()?.book.slug;
@@ -328,7 +345,42 @@ export class BookPage {
   }
 
   protected play(label: string, src: string): void {
-    this.playing.set({ label, src });
+    const d = this.data();
+    const file = decodeURIComponent(src.split('/').pop() ?? '');
+    this.playing.set({ label, src, file, startAt: d ? this.savedAt(d.book.slug, file) : 0, autoplay: true });
+  }
+
+  /** Newest saved second for a file: the copy loaded from the API or the local one. */
+  private savedAt(book: string, file: string): number {
+    const remote = this.positions().get(file);
+    const local = this.playback.local(book, file);
+    const best = !remote ? local : !local ? remote : Date.parse(local.updatedAt) > Date.parse(remote.updatedAt) ? local : remote;
+    return best?.positionSeconds ?? 0;
+  }
+
+  /** On the first load of a book, bring back the last played file, paused at its position. */
+  private restoreLast(): void {
+    const d = this.data();
+    if (!d || this.positionsFor === d.book.slug) {
+      return;
+    }
+    this.positionsFor = d.book.slug;
+    this.playback.load(d.book.slug).subscribe((saved) => {
+      this.positions.set(new Map(saved.map((p) => [p.file, p])));
+      if (this.playing()) {
+        return;
+      }
+      for (const p of saved) {
+        const chapter = d.chapters.find((c) => c.audioUrl?.endsWith(`/${p.file}`));
+        const book = this.fullBook();
+        const label = chapter ? this.chapterLabel(chapter.part, chapter.chapter) : book?.name === p.file ? d.book.title : null;
+        const src = chapter?.audioUrl ?? (book?.name === p.file ? book.url : null);
+        if (label && src) {
+          this.playing.set({ label, src, file: p.file, startAt: p.positionSeconds, autoplay: false });
+          return;
+        }
+      }
+    });
   }
 
   protected toggleSample(voice: string): void {

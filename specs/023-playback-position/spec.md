@@ -1,6 +1,6 @@
 # 023: Resume audio where it stopped
 
-Status: DRAFT (2026-12-22). Written at the owner's request; waiting for the owner's review of the decisions below.
+Status: DONE (2026-12-22), on branch `feat/playback-position`; the owner tries it in the browser (T5). D1 to D3 follow the recommendations: assumed when the owner asked to build every pending feature at once; the owner can still change them.
 Depends on: 016 (database access: SQLAlchemy, Alembic, sessions; this can be the first table), 022 (player in panel 05)
 Where to run: `api/` (table, migration, routes) and `web/` (player)
 
@@ -17,9 +17,9 @@ Reloading the page, closing the tab or opening the book later shows the last pla
 Several listeners or devices with conflict resolution, play statistics, bookmarks with notes, autoplay after reload (browsers block it).
 
 ## Owner decisions
-- [ ] D1. Where the position lives. Recommendation: the database is the source of truth; `localStorage` keeps a copy so the page restores at once and still works if the API is down for a moment. On load the newer of the two wins (by `updated_at`).
-- [ ] D2. One position per file or only the last one per book? Recommendation: one row per audio file (each chapter keeps its own position), plus "last played file" per book derived from the newest row.
-- [ ] D3. When to save. Recommendation: every 10 s while playing, on pause, on seek, and when the page is hidden (`visibilitychange`, sent with `fetch(..., {keepalive: true})`); a finished file (within 5 s of the end) clears its position so it starts over next time.
+- [x] D1 (assumed, recommendation). Where the position lives. Recommendation: the database is the source of truth; `localStorage` keeps a copy so the page restores at once and still works if the API is down for a moment. On load the newer of the two wins (by `updated_at`).
+- [x] D2 (assumed, recommendation). One position per file or only the last one per book? Recommendation: one row per audio file (each chapter keeps its own position), plus "last played file" per book derived from the newest row.
+- [x] D3 (assumed, recommendation). When to save. Recommendation: every 10 s while playing, on pause, on seek, and when the page is hidden (`visibilitychange`, sent with `fetch(..., {keepalive: true})`); a finished file (within 5 s of the end) clears its position so it starts over next time.
 
 ## Proposal
 - Table `playback_positions`: `book_slug` (text, slug pattern), `file_name` (text, audio file pattern), `position_seconds` (numeric, `>= 0`), `duration_seconds` (numeric, nullable), `updated_at` (timestamptz). Primary key (`book_slug`, `file_name`). First Alembic migration of the project.
@@ -38,11 +38,12 @@ Several listeners or devices with conflict resolution, play statistics, bookmark
 - Invalid slug, file or values are refused (400/404/422) and nothing outside the books folder is touched.
 
 ## Tasks
-- [ ] T1. Owner answers D1 to D3.
-- [ ] T2. Database setup if spec 016 T3 has not done it yet: SQLAlchemy 2 models, Alembic, session dependency, tests against a throwaway PostgreSQL.
-- [ ] T3. Table, migration and the three routes, with pytest (including security cases).
-- [ ] T4. `PlaybackService` and panel 05 changes, with Vitest.
+- [x] T1. Owner answers D1 to D3 (assumed by the recommendations, 2026-12-22).
+- [x] T2. Database setup if spec 016 T3 has not done it yet: SQLAlchemy 2 models, Alembic, session dependency, tests against a throwaway PostgreSQL.
+- [x] T3. Table, migration and the three routes, with pytest (including security cases).
+- [x] T4. `PlaybackService` and panel 05 changes, with Vitest.
 - [ ] T5. Owner tries it in the browser.
 
 ## Log
 - 2026-12-22: spec created from the owner's request (resume after reload, saved in the database with a local copy).
+- 2026-12-22: built (branch `feat/playback-position`, stacked on `feat/narration-jobs`). Migration `0002_playback_positions` (primary key book and file, position not negative). Routes `GET /api/books/{slug}/positions`, `PUT` and `DELETE /api/books/{slug}/positions/{file}` (protection header, file must exist in the book's audio folders, a position within 5 s of the end clears the row). Web: `PlaybackService` (local copy plus API, the newer wins, `fetch` with `keepalive` when the page hides) and the `appResume` directive on the `<audio>` (seek on load, save every 2 s locally and 10 s to the API, on pause, seek and hide; clear at the end). On load the page brings back the last played file, paused, with "continuar de 12 min 30 s". 92 pytest and 37 Vitest tests pass.
