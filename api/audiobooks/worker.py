@@ -174,6 +174,14 @@ def narrate(settings: Settings, factory: sessionmaker[Session], job: Job, stop: 
 CHECK_TIMEOUT = 4 * 3600
 
 
+def _install(src: Path, target: Path) -> None:
+    """Put a finished file in the book folder. The temporary folder is on another disk (tmpfs), so
+    copy next to the target first and rename there: readers never see half a file."""
+    partial = target.with_name(target.name + ".part")
+    shutil.copyfile(src, partial)
+    os.replace(partial, target)
+
+
 def _pump(stream: object, sink: object) -> None:
     for line in stream:  # type: ignore[attr-defined]
         sink(line)  # type: ignore[operator]
@@ -248,8 +256,8 @@ def check(settings: Settings, factory: sessionmaker[Session], job: Job, stop: th
             if proc.returncode != 0 or not report.is_file() or not timing.is_file():
                 detail = errors[-1].strip() if errors else ""
                 raise RuntimeError(f"A conferência do capítulo {n} falhou. {detail}".strip())
-            os.replace(report, book.check_path(n))
-            os.replace(timing, book.timing_path(n))
+            _install(report, book.check_path(n))
+            _install(timing, book.timing_path(n))
 
 
 def execute(settings: Settings, factory: sessionmaker[Session], job_id: int, stop: threading.Event) -> None:

@@ -179,6 +179,32 @@ export class Reader {
         });
       }
     });
+    // When a job of this book ends: say so, and load the chapters again (new audio or check results).
+    const seen = new Map<number, string>();
+    effect(() => {
+      const slug = this.data()?.book.slug;
+      const jobs = this.jobsApi.jobs().filter((j) => j.book === slug);
+      untracked(() => {
+        for (const job of jobs) {
+          const before = seen.get(job.id);
+          seen.set(job.id, job.status);
+          if (before === undefined || before === job.status) {
+            continue;
+          }
+          const check = job.kind === 'check';
+          if (job.status === 'done') {
+            this.toasts.show('success', check ? STRINGS.jobs.checkDone : STRINGS.jobs.done);
+          } else if (job.status === 'failed') {
+            this.toasts.show('error', check ? STRINGS.jobs.checkFailed(job.error) : STRINGS.jobs.failed(job.error));
+          } else if (job.status === 'cancelled') {
+            this.toasts.show('warning', check ? STRINGS.jobs.checkCancelled : STRINGS.jobs.cancelled);
+          } else {
+            continue;
+          }
+          this.reload.update((n) => n + 1);
+        }
+      });
+    });
     // A new chapter, text or reading setting: measure the pages again and go to the first spread.
     afterRenderEffect(() => {
       this.paragraphs();

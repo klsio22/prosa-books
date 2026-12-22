@@ -245,13 +245,13 @@ export class BookPage {
             continue;
           }
           if (job.status === 'done') {
-            this.toasts.show('success', STRINGS.jobs.done);
+            this.toasts.show('success', job.kind === 'check' ? STRINGS.jobs.checkDone : STRINGS.jobs.done);
             this.reload.update((n) => n + 1);
           } else if (job.status === 'failed') {
-            this.toasts.show('error', STRINGS.jobs.failed(job.error));
+            this.toasts.show('error', job.kind === 'check' ? STRINGS.jobs.checkFailed(job.error) : STRINGS.jobs.failed(job.error));
             this.reload.update((n) => n + 1);
           } else if (job.status === 'cancelled') {
-            this.toasts.show('warning', STRINGS.jobs.cancelled);
+            this.toasts.show('warning', job.kind === 'check' ? STRINGS.jobs.checkCancelled : STRINGS.jobs.cancelled);
             this.reload.update((n) => n + 1);
           }
         }

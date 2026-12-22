@@ -18,6 +18,8 @@ import argparse
 import difflib
 import json
 import re
+import shutil
+import subprocess
 import sys
 import unicodedata
 from pathlib import Path
@@ -25,6 +27,7 @@ from pathlib import Path
 SENTENCE_END = re.compile(r"(?<=[.!?…])[»”\"')\]]*\s+")
 WORD = re.compile(r"\w+(?:[-'’]\w+)*", re.UNICODE)
 MAX_ISSUES = 500
+FFMPEG = shutil.which("ffmpeg") or "/usr/bin/ffmpeg"
 
 
 def norm(word: str) -> str:
@@ -47,12 +50,25 @@ def split_text(text: str) -> tuple[list[dict], list[tuple[int, str]]]:
     return sentences, words
 
 
+def decode(audio: Path):
+    """16 kHz mono float samples, decoded by ffmpeg (faster-whisper's own decoder needs an older PyAV)."""
+    import numpy as np
+
+    raw = subprocess.run(  # noqa: S603 (fixed program, argument list, no shell)
+        [FFMPEG, "-nostdin", "-v", "error", "-i", str(audio), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
+        capture_output=True,
+        check=True,
+        timeout=600,
+    ).stdout
+    return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+
+
 def transcribe(audio: Path, model_dir: Path, progress: bool) -> list[dict]:
     from faster_whisper import WhisperModel  # only in the app image
 
     model = WhisperModel(str(model_dir), device="cpu", compute_type="int8")
     segments, info = model.transcribe(
-        str(audio), language="pt", word_timestamps=True, beam_size=5, vad_filter=False
+        decode(audio), language="pt", word_timestamps=True, beam_size=5, vad_filter=False
     )
     heard: list[dict] = []
     last = -1
