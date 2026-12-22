@@ -20,6 +20,8 @@ class Settings:
     # Book folders (bind mount of BOOKS_HOST_DIR) and generated voice samples (models volume).
     books_dir: Path = Path("/app/books")
     samples_dir: Path = Path("/models/samples")
+    # Project scripts (pdf_texto.py and friends).
+    scripts_dir: Path = Path("/app/scripts")
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -29,4 +31,5 @@ class Settings:
             allowed_hosts=_split(os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost")),
             books_dir=Path(os.environ.get("BOOKS_DIR", "/app/books")),
             samples_dir=Path(os.environ.get("SAMPLES_DIR", "/models/samples")),
+            scripts_dir=Path(os.environ.get("SCRIPTS_DIR", "/app/scripts")),
         )

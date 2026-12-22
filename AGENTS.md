@@ -1,4 +1,4 @@
-# Local audiobooks (Kokoro and Piper)
+# Local audiobooks (Kokoro)
 
 Project to make free audiobooks on the user's computer from PDFs (OCR + Kokoro).
 
@@ -28,7 +28,7 @@ Books (PDF, extracted text, audio) live only in `livros/`, which git ignores. Ne
 
 ## Book folders
 
-Each book has `livros/<slug>/` with `<slug>.pdf`, `ocr/` (raw OCR text), `texto/` (clean text, one `.txt` per chapter) and `audio/` (`capitulos/` and `<slug>-completo.mp3`). Work files (page images, logs, tests) go in `.tmp/<topic>/`.
+Each book has `livros/<slug>/` with `livro.json` (title, author, source, kind, pages), `capitulos.json` (chapter map), `<slug>.pdf`, `ocr/` (raw OCR text), `texto/` (clean text, one `.txt` per chapter) and `audio/` (`capitulos/` and `<slug>-completo.mp3`). Work files (page images, logs, tests) go in `.tmp/<topic>/`.
 
 ## Hand-off between agents
 

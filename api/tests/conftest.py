@@ -32,3 +32,20 @@ def make_client(web_dir: Path, db_ok: bool = True) -> TestClient:
 def client(web_dir: Path) -> Iterator[TestClient]:
     with make_client(web_dir) as c:
         yield c
+
+
+@pytest.fixture
+def pg_url() -> Iterator[str]:
+    """A clean PostgreSQL database from TEST_DATABASE_URL (skipped when it is not set)."""
+    import os
+
+    from sqlalchemy import create_engine, text
+
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL not set")
+    engine = create_engine(url.replace("postgresql://", "postgresql+psycopg://", 1))
+    with engine.begin() as conn:
+        conn.execute(text("DROP TABLE IF EXISTS playback_positions, jobs, alembic_version CASCADE"))
+    engine.dispose()
+    yield url

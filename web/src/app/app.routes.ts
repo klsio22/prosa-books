@@ -1,16 +1,15 @@
 import { Routes } from '@angular/router';
 
-// Mockup screens (spec 022 T1) at the real addresses; they become the wired screens later.
 export const routes: Routes = [
   {
     path: '',
     title: 'Audiolivros: biblioteca',
-    loadComponent: () => import('./mockup/library').then((m) => m.MockupLibrary),
+    loadComponent: () => import('./features/library/library').then((m) => m.Library),
   },
   {
     path: 'livro/:slug',
     title: 'Audiolivros: livro',
-    loadComponent: () => import('./mockup/book').then((m) => m.MockupBook),
+    loadComponent: () => import('./features/book/book').then((m) => m.BookPage),
   },
   { path: '**', redirectTo: '' },
 ];

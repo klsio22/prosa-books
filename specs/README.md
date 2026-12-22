@@ -1,10 +1,10 @@
 # Specs
 
-Project: local, free audiobooks from PDFs, using local text to speech (Kokoro, with Piper as an option). First book: "O Idiota" (Dostoiévski). Since 2026-12-21 the source is a digital PDF (translation by Manuel Silveira from the English of Eva Martin, 989 pages, real text layer, no OCR needed); the first PDF (translation by José Geraldo Vieira, scanned) was replaced by the owner, and its chapter 1 text and audio are kept in `livros/o-idiota/antigo/`.
+Project: local, free audiobooks from PDFs, using local text to speech (Kokoro). First book: "O Idiota" (Dostoiévski). Since 2026-12-21 the source is a digital PDF (translation by Manuel Silveira from the English of Eva Martin, 989 pages, real text layer, no OCR needed); the first PDF (translation by José Geraldo Vieira, scanned) was replaced by the owner, and its chapter 1 text and audio are kept in `livros/o-idiota/antigo/`.
 
 General flow: PDF or EPUB → text (straight from a digital PDF or EPUB, or OCR for a scanned PDF) → clean text (.txt, one per chapter) → Kokoro (voice `pm_santa`) → one MP3 per chapter → one MP3 for the whole book.
 
-Chosen voice engine: Kokoro, voice `pm_santa` (2026-12-21). Piper (voice faber) stays installed and kept: the owner may use it at other times. All test audio (Piper and Kokoro) is kept. Do not delete `.tmp/vozes`, `.tmp/vozes-kokoro`, `.tmp/mp3-teste`, `.tmp/modelos`, `.tmp/venv`, `.tmp/venv-kokoro` or `.tmp/venv-ocr` (spec 014 moves them to the project later, with the owner's ok).
+Chosen voice engine: Kokoro, voice `pm_santa` (2026-12-21). Piper, EasyOCR, the old `.tmp/venv-*` environments and the test audio were removed on 2026-12-22 (owner's decision); everything runs in the app image.
 
 Book folders (git ignored, copyright): `livros/<slug>/` with `<slug>.pdf`, `ocr/` (raw text), `texto/` (reviewed chapters) and `audio/` (`capitulos/` and `<slug>-completo.mp3`). For "O Idiota": `livros/o-idiota/`.
 
@@ -16,7 +16,7 @@ Each spec is one task. Run them in order unless the table says otherwise.
 | 002-install-piper | Install piper-tts and test the command | DONE (2026-12-21) | 001 |
 | 003-voice-samples | Download pt_BR voices and make samples | DONE (2026-12-21) | 002 |
 | 004-choose-voice | Owner hears samples and picks the voice (`pm_santa`, Kokoro) | DONE (2026-12-21) | 003, 011 |
-| 005-install-ocr | OCR engine (EasyOCR in use; tesseract needs the owner's sudo) | IN DECISION (2026-12-21) | nothing |
+| 005-install-ocr | OCR engine: tesseract (EasyOCR removed 2026-12-22) | DONE (2026-12-21) | nothing |
 | 006-ocr-chapter-1 | PDF → images → raw text of chapter 1 (PDF pages 2 to 12) | IN PROGRESS (2026-12-21) | 005 |
 | 007-clean-text | Clean the OCR text and review it with the owner | IN PROGRESS (2026-12-21) | 006 |
 | 008-chapter-1-audio | Generate the MP3 of chapter 1 | DONE (2026-12-21), approved by the owner | 012, 017 |
@@ -25,15 +25,16 @@ Each spec is one task. Run them in order unless the table says otherwise.
 | 011-test-kokoro | Test Kokoro as a voice alternative | DONE (2026-12-21) | 003 |
 | 012-generate-whole-book | Chapter by chapter, then join into one MP3 | DONE (2026-12-21) | 004, 010, 011 |
 | 013-publish-on-github | Repository on GitHub (private now; public later) | IN PROGRESS (2026-12-21), private repo pushed, license MIT | nothing |
-| 014-engines-in-project | Kokoro, OCR and Piper installers and docs inside the project | MOSTLY COVERED by 016 (2026-12-21) | 002, 003, 011, 012 |
+| 014-engines-in-project | Engines inside the project | DONE (2026-12-22), replaced by the Docker image (016) | 002, 003, 011, 012 |
 | 015-local-web-interface | Local web interface v1 (Python standard library, plain HTML) | REMOVED (2026-12-22), superseded by 016 | 009, 014 |
-| 016-app-architecture | Angular, FastAPI, PostgreSQL, Docker Compose started by `run.sh` | IN PROGRESS (2026-12-21), T2 Docker base done | nothing |
+| 016-app-architecture | Angular, FastAPI, PostgreSQL, Docker Compose started by `run.sh` | IN PROGRESS (2026-12-22), T2 done, T3 read only routes done | nothing |
 | 017-text-from-digital-pdf | Chapter text straight from a PDF that has a text layer (`pdf_texto.py`, no OCR) | DONE (2026-12-21) | nothing |
 | 018-text-extractors-and-epub | One extractor per format (digital PDF, scanned PDF, EPUB), chapter suggestions, non narratable filter | DRAFT (2026-12-21) | 016, 017 |
 | 019-voice-choice | Pick one of the three pt-BR Kokoro voices per book, with samples | DRAFT (2026-12-21) | 016, 022 |
 | 020-audio-check-subtitles-pauses | Sentence `.vtt`, pause marks, Whisper check of the finished audio | DEFERRED (2026-12-21), owner postponed | 016, 019 |
 | 021-repository-practices | `SECURITY.md`, `CONTRIBUTING.md`, CI, credits | IN PROGRESS (2026-12-21), license and security scans in CI done | 013, 016 |
-| 022-angular-interface | Library, numbered panels, text review beside the page, player | IN PROGRESS (2026-12-22), mockup waiting for the owner's review | 016, 018, 019 |
+| 022-angular-interface | Library, numbered panels, text review beside the page, player | IN PROGRESS (2026-12-22), real data, actions wait for the backend | 016, 018, 019 |
+| 023-playback-position | Resume audio where it stopped (database, with a local copy) | DONE (2026-12-22), owner to try it | 016, 022 |
 
 The `execucao.en.md` files in the spec folders are old English checklists from before the specs were translated. They are redundant now.
 

@@ -1,6 +1,6 @@
 # 005: Install an OCR engine
 
-Status: DONE (2026-12-21). tesseract installed by the owner and chosen as the OCR. EasyOCR stays as a fallback for now (spec 014 D3).
+Status: DONE (2026-12-21). tesseract is the OCR. EasyOCR was removed on 2026-12-22 (owner's decision), with its environment and `scripts/ocr_paginas.py`.
 Depends on: nothing
 Where to run: system (needs sudo for tesseract)
 
@@ -34,3 +34,4 @@ Running the OCR (spec 006). Making the engines part of the project (spec 014).
 ## Log
 - 2026-12-21: spec created. EasyOCR installed in `.tmp/venv-ocr` because sudo needs a password.
 - 2026-12-21: owner installed tesseract 5.5.0 (`por` available). Comparison on chapter 1: tesseract 5177 words and 38 semicolons, EasyOCR 5004 words and 173 semicolons; 4 s per page against 28 s. Tesseract recovered words EasyOCR dropped. Text for chapter 1 now comes from tesseract (`scripts/ocr_paginas_tesseract.py`).
+- 2026-12-22: EasyOCR removed at the owner's request (`scripts/ocr_paginas.py`, `requirements/ocr.txt`, `.tmp/venv-ocr`). tesseract runs in the app image.

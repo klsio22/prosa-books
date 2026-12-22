@@ -1,6 +1,6 @@
 # 022: Angular interface
 
-Status: IN PROGRESS (2026-12-22). Static mockup at `/` (library) and `/livro/:slug` (book) waiting for the owner's review (T1); the real screens follow the approved mockup.
+Status: IN PROGRESS (2026-12-22). The screens show only real data from the API (library, book facts, chapters by part, text beside the PDF page, audio, voice samples); actions that need the backend (add book, extract, save, generate, job bar) are disabled until it exists.
 Depends on: 016 (API), 018 (extractors and chapter suggestions), 019 (voices). Spec 020 (subtitles, pause marks, Whisper check) is deferred: the player and the review screen are built without it and get its parts later.
 Where to run: `web/` (Angular project)
 
@@ -15,7 +15,7 @@ Where to run: `web/` (Angular project)
 A page that starts from a library, guides a book through numbered steps, makes the text review comfortable and shows long jobs clearly.
 
 ## Out of scope
-Mobile layout beyond basic responsiveness, accounts, other languages for the interface text (Portuguese first; strings kept in one place so translation is possible later).
+A native mobile app, accounts, other languages for the interface text (Portuguese first; strings kept in one place so translation is possible later).
 
 ## Owner decisions
 - [x] D1. Angular (2026-12-21).
@@ -34,6 +34,8 @@ Screens:
    - **05 Output**: generate selected chapters, one track row per chapter (queued, running with progress, done, failed), player with seeking, download chapter and full book. (Sentence subtitles and the check report come with spec 020, later.)
 3. **Job bar**: always visible while a job runs (SSE), with cancel.
 
+Layout (owner, 2026-12-22): use the screen width on desktop (content up to about 1800 px, small side margins), mainly in the review panel, where the PDF page and the text sit side by side at reading size and the page image is sharp (150 dpi). Responsive: at 64rem and below the steps become a scrollable row above the panels; at 48rem and below everything is one column; the chapter table scrolls inside its panel and never widens the page. Checked at 1920, 1366, 768 and 390 px.
+
 Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast checked in both themes, no assets or fonts loaded from the internet at run time.
 
 ## Acceptance criteria
@@ -42,7 +44,7 @@ Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast 
 - Both themes pass a contrast check; every action works with the keyboard.
 
 ## Tasks
-- [ ] T1. Static mockup; owner review (D2, D3). Mockup built on branch `feat/angular-mockup`; waiting for the owner's review.
+- [x] T1. Static mockup; owner review (D2, D3). Reviewed in PR 10; then replaced by real data. Mockup built on branch `feat/angular-mockup`; waiting for the owner's review.
 - [ ] T2. Angular project, routing, API client, SSE service. Done: project (Angular 22.3, CLI 22.3.2, zoneless, Vitest, no SSR), router, `HttpClient` with `withFetch()`, health service, strings in `src/app/strings.ts`, `ng serve` proxy to the API. Missing: SSE service and the API clients for books and jobs (with the backend).
 - [ ] T3. Library and upload.
 - [ ] T4. Panels 01 and 02.
@@ -57,3 +59,8 @@ Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast 
 - 2026-12-22: owner's review, round 1: the health and mockup messages were permanent boxes; now they are toasts (`ToastService`, `ToastStack`: bottom right, `role=status` or `role=alert`, close button and Esc, no animation with reduced motion). Health is checked every 15 s (`HealthMonitor`): a short success toast on the first ok and on recovery, a persistent alert with "Tentar agora" while the server or the database fails, and a status dot next to the app name. The mockup notice can be closed and stays closed for the tab session. The mockup moved from `/mockup` to `/` and `/livro/:slug` (owner's request). 15 Vitest tests pass; build without warnings.
 - 2026-12-22: owner's review, round 2. Rule (owner): toasts only for results and problems (success, warning, error); plain information never goes in a toast. Removed the mockup notice and the start up "server working" toast; the header dot shows the state, an error alert stays while the server or database fails, and a success toast says when it is back. Play, voice sample and download buttons are disabled with the hint "Disponível na próxima etapa": audio needs the backend (an API route that serves the MP3 files from `books/` with Range requests, and voice samples made by the worker from a neutral sentence). The owner asked for working playback: do it first in the backend PR. 16 Vitest tests pass.
 - 2026-12-22: owner's review, round 3: the mockup now plays real audio. `AudioService` lists the book's MP3 files from the API; chapter 1 play opens an `<audio controls>` player in panel 05 and its download works; the full book file plays and downloads; "Ouvir amostra" plays (and stops) each voice sample. Buttons stay disabled for files the API does not list. 17 Vitest tests pass.
+- 2026-12-22: sample data removed (owner: keep only real data). `features/library` and `features/book` replace `mockup/`; `BooksService` reads the read only API. The job bar was removed until jobs exist. 26 Vitest tests pass; headless Chrome screenshot checked (50 chapters in 4 parts, chapter 1 text beside PDF page 20).
+- 2026-12-22: download names (owner's request): `<book title>_capitulo_<NN>.mp3` and `<book title>_completo.mp3`, lowercase, no accents, underscores (`o_idiota_capitulo_01.mp3`). The server sends them in `Content-Disposition` (inline, so the player still streams) and in `downloadName` of the chapter and audio lists; the page uses them in the `download` attribute. Files on disk keep their names. Resuming playback moved to its own spec, 023.
+- 2026-12-22: panel 02 "Extrair texto dos selecionados" and panel 03 "Salvar" work (branch `feat/extract-and-save-text`): option to replace existing texts (with a backup), success, warning and error toasts, the page reloads the chapter list without flashing. An HTTP interceptor adds the protection header to every changing request. "Marcar como revisado" still waits for a place to store the review state. 29 Vitest tests pass.
+- 2026-12-22: panel 05 "Gerar áudio" works (branch `feat/narration-jobs`): it narrates the chapters selected in panel 02 that have text and no audio, with the voice and speed of panel 04; `JobsService` follows `/api/events` with `EventSource`; a sticky job bar shows the message ("Capítulo 2: parágrafo 4 de 86"), the percentage and a cancel button; toasts when a job ends, fails or is cancelled, and the chapter list reloads to show the new audio. 31 Vitest tests pass.
+- 2026-12-22: wide and responsive layout (owner's request; branch `feat/wide-responsive-layout`): app width up to 112rem with fluid padding, steps column 12.5rem, review panel with the page and the text side by side at equal height, page image limited to the screen height and rendered at 150 dpi (cache name includes the dpi), larger text in the editor; breakpoints at 64rem (steps as a row) and 48rem (one column); fixed a page overflow on phones caused by the chapter table. Screenshots with puppeteer-core and the local Chrome at 1920, 1366, 768 and 390 px.

@@ -20,10 +20,12 @@ Lê livros/<nome>/texto/*.txt e gera:
   -j             só juntar os capítulos que já existem (não gera nada novo)
   -h             esta ajuda
 
-Para rodar em segundo plano e acompanhar:
-  mkdir -p .tmp/logs
-  nohup scripts/gerar_livro.sh o-idiota -a "Dostoiévski" -l "O Idiota" > .tmp/logs/o-idiota.log 2>&1 &
-  tail -f .tmp/logs/o-idiota.log
+Rode pelo Docker (a imagem tem o Kokoro e o ffmpeg), na raiz do projeto:
+  ./run.sh generate o-idiota -a "Dostoiévski" -l "O Idiota"
+
+Variáveis (já definidas na imagem):
+  KOKORO_PYTHON  Python com o Kokoro instalado
+  BOOKS_DIR      pasta com as pastas dos livros (padrão: livros/ na raiz)
 EOF
 }
 
@@ -57,10 +59,10 @@ raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if [ -d "$alvo" ]; then
   pasta_livro="$(cd "$alvo" && pwd)"
-elif [ -d "$raiz/livros/$alvo" ]; then
-  pasta_livro="$raiz/livros/$alvo"
+elif [ -d "${BOOKS_DIR:-$raiz/livros}/$alvo" ]; then
+  pasta_livro="${BOOKS_DIR:-$raiz/livros}/$alvo"
 else
-  echo "Livro não encontrado: $alvo (procurei em livros/$alvo)" >&2
+  echo "Livro não encontrado: $alvo (procurei em ${BOOKS_DIR:-$raiz/livros}/$alvo)" >&2
   exit 1
 fi
 
@@ -68,7 +70,7 @@ nome="$(basename "$pasta_livro")"
 texto="$pasta_livro/texto"
 capitulos="$pasta_livro/audio/capitulos"
 completo="$pasta_livro/audio/$nome-completo.mp3"
-python_kokoro="$raiz/.tmp/venv-kokoro/bin/python"
+python_kokoro="${KOKORO_PYTHON:-}"
 
 if [ ! -d "$texto" ]; then
   echo "Pasta de texto não existe: $texto" >&2
@@ -76,8 +78,8 @@ if [ ! -d "$texto" ]; then
 fi
 
 if [ "$so_juntar" -ne 1 ]; then
-  if [ ! -x "$python_kokoro" ]; then
-    echo "Ambiente do Kokoro não encontrado: $python_kokoro" >&2
+  if [ -z "$python_kokoro" ] || [ ! -x "$python_kokoro" ]; then
+    echo "Python do Kokoro não encontrado (KOKORO_PYTHON='$python_kokoro'). Rode pelo Docker: ./run.sh generate <livro>" >&2
     exit 1
   fi
   args=("$texto" --saida "$capitulos" --voz "$voz" --velocidade "$velocidade")

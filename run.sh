@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Starts the local audiobooks app with Docker Compose (spec 016).
 # Usage: ./run.sh [start|stop|logs|status]   (default: start)
+#        ./run.sh generate <book> [options]   narrate a book in the container (scripts/gerar_livro.sh)
+#        ./run.sh script <name> [args]        run one of scripts/ in the container
 # Address: http://127.0.0.1:<AUDIOBOOKS_PORT>/  (only this computer can open it)
 
 set -euo pipefail
@@ -49,5 +51,23 @@ case "${1:-start}" in
   stop) docker compose down ;;
   logs) docker compose logs -f --tail=200 ;;
   status) docker compose ps ;;
-  *) die "unknown command '$1'. Use: start, stop, logs or status." ;;
+  generate)
+    shift
+    [ "$#" -ge 1 ] || die "usage: ./run.sh generate <book> [options] (see scripts/gerar_livro.sh -h)"
+    docker compose run --rm --no-deps worker scripts/gerar_livro.sh "$@"
+    ;;
+  script)
+    shift
+    [ "$#" -ge 1 ] || die "usage: ./run.sh script <name> [args]"
+    name="$1"
+    shift
+    [[ "$name" =~ ^[a-z0-9_]+\.(py|sh)$ ]] || die "invalid script name '$name'."
+    [ -f "scripts/$name" ] || die "scripts/$name does not exist."
+    if [[ "$name" == *.py ]]; then
+      docker compose run --rm --no-deps worker python -I "scripts/$name" "$@"
+    else
+      docker compose run --rm --no-deps worker "scripts/$name" "$@"
+    fi
+    ;;
+  *) die "unknown command '$1'. Use: start, stop, logs, status, generate or script." ;;
 esac

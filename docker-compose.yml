@@ -10,8 +10,9 @@ x-app: &app
     HF_HUB_OFFLINE: "1"
     HOME: /tmp
   volumes:
-    # Book folders. Read only until the backend writes jobs output (spec 016 T3).
-    - ${BOOKS_HOST_DIR:-./books}:/app/books:ro
+    # Book folders. The api writes chapter texts (texto/, with backups) and the worker writes audio;
+    # every path is checked to stay inside the book folder.
+    - ${BOOKS_HOST_DIR:-./books}:/app/books
     - models:/models
   depends_on:
     db:

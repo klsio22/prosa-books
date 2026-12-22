@@ -1,7 +1,8 @@
 """FastAPI application: the API under /api and the built Angular page for every other path."""
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -10,9 +11,14 @@ from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
+from .books import router as books_router
 from .config import Settings
+from .database import engine_for, migrate, session_factory
 from .db import database_ok
+from .jobs import router as jobs_router
 from .media import router as media_router
+from .positions import router as positions_router
+from .writing import router as writing_router
 
 log = logging.getLogger(__name__)
 
@@ -54,6 +60,21 @@ class Health(BaseModel):
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
 
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.sessions = None
+        if settings.database_url:
+            engine = engine_for(settings.database_url)
+            try:
+                migrate(engine)
+                app.state.sessions = session_factory(engine)
+            except Exception:  # noqa: BLE001 (the page still works; job routes answer 503)
+                log.exception("database setup failed")
+            yield
+            engine.dispose()
+        else:
+            yield
+
     # No /docs or /redoc: their pages load scripts from a CDN. The schema stays available.
     app = FastAPI(
         title="Audiobooks",
@@ -61,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=None,
         redoc_url=None,
         openapi_url="/api/openapi.json",
+        lifespan=lifespan,
     )
     app.state.settings = settings
 
@@ -94,7 +116,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             version=__version__,
         )
 
+    app.include_router(books_router)
     app.include_router(media_router)
+    app.include_router(writing_router)
+    app.include_router(jobs_router)
+    app.include_router(positions_router)
 
     @app.get("/api/{rest:path}", include_in_schema=False)
     def unknown_api(rest: str) -> None:

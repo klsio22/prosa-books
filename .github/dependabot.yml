@@ -1,32 +1,47 @@
-# Weekly version updates (security updates are separate and turned on in the repository settings).
+# Weekly version updates, opened against develop (security updates always target the default branch).
+# Security updates are separate (repository settings) and are not limited here.
+# Major versions are ignored for pip and npm: the Kokoro stack is pinned as a set (a major bump of one
+# package can make requirements/kokoro.txt impossible to install), and Angular decides the TypeScript
+# version. Majors are upgraded by hand, with a voice check and `uv pip compile` (see CONTRIBUTING.md).
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /requirements
+    target-branch: develop
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /web
+    target-branch: develop
     schedule:
       interval: weekly
     groups:
       angular:
         patterns: ["@angular/*", "@angular-devkit/*"]
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
 
   - package-ecosystem: docker-compose
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly

@@ -4,6 +4,7 @@ Book folders follow the current layout (`<slug>/audio/capitulos/*.mp3` and `<slu
 the English names come with the rename (spec 013 D5).
 """
 
+import json
 import re
 from pathlib import Path
 from typing import Annotated, Literal
@@ -12,6 +13,8 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi import Path as PathParam
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+
+from .naming import download_name, slugify
 
 SLUG_PATTERN = r"^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$"
 FILE_PATTERN = r"^[a-z0-9][a-z0-9-]{0,80}\.mp3$"
@@ -27,6 +30,7 @@ class AudioFile(BaseModel):
     kind: Literal["chapter", "book"]
     size: int
     url: str
+    downloadName: str  # noqa: N815 (JSON field name shared with the front end)
 
 
 router = APIRouter(prefix="/api")
@@ -36,6 +40,19 @@ def _inside(root: Path, candidate: Path) -> Path | None:
     """Resolve symlinks and refuse anything outside root."""
     resolved = candidate.resolve()
     return resolved if resolved.is_relative_to(root) and resolved.is_file() else None
+
+
+def _title(audio_dir: Path, slug: str) -> str:
+    """Book title from livro.json, or the folder name when there is none."""
+    meta = audio_dir.parent / "livro.json"
+    try:
+        if meta.is_file() and meta.stat().st_size < 1_000_000:
+            title = json.loads(meta.read_text(encoding="utf-8")).get("title")
+            if isinstance(title, str) and title.strip():
+                return title
+    except (OSError, ValueError):
+        pass
+    return slugify(slug)
 
 
 def _book_audio_dir(request: Request, slug: str) -> tuple[Path, Path]:
@@ -49,6 +66,7 @@ def _book_audio_dir(request: Request, slug: str) -> tuple[Path, Path]:
 @router.get("/books/{slug}/audio", response_model=list[AudioFile])
 def list_audio(request: Request, slug: Slug) -> list[AudioFile]:
     root, audio = _book_audio_dir(request, slug)
+    title = _title(audio, slug)
     found: list[AudioFile] = []
     for kind, folder in (("chapter", audio / CHAPTERS_DIR), ("book", audio)):
         if not folder.is_dir():
@@ -63,6 +81,7 @@ def list_audio(request: Request, slug: Slug) -> list[AudioFile]:
                     kind=kind,  # type: ignore[arg-type]
                     size=safe.stat().st_size,
                     url=f"/api/books/{slug}/audio/{path.name}",
+                    downloadName=download_name(title, path.name, kind),
                 )
             )
     return found
@@ -71,11 +90,18 @@ def list_audio(request: Request, slug: Slug) -> list[AudioFile]:
 @router.get("/books/{slug}/audio/{name}")
 def get_audio(request: Request, slug: Slug, name: FileName) -> FileResponse:
     root, audio = _book_audio_dir(request, slug)
-    for folder in (audio / CHAPTERS_DIR, audio):
+    title = _title(audio, slug)
+    for kind, folder in (("chapter", audio / CHAPTERS_DIR), ("book", audio)):
         safe = _inside(root, folder / name)
         if safe is not None:
             # FileResponse answers Range requests (206), so the player can seek.
-            return FileResponse(safe, media_type="audio/mpeg", filename=name)
+            # Inline, so the player can stream it; the name is used when the browser saves it.
+            return FileResponse(
+                safe,
+                media_type="audio/mpeg",
+                filename=download_name(title, name, kind),
+                content_disposition_type="inline",
+            )
     raise HTTPException(status_code=404, detail="Not found.")
 
 

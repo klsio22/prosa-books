@@ -55,3 +55,4 @@ every extractor ──► filter (non narratable) ──► chapter .txt
 
 ## Log
 - 2026-12-21: spec created from the owner's request.
+- 2026-12-22: the digital PDF extractor (`pdf_texto.py`) is now called from the API for selected chapters (branch `feat/extract-and-save-text`); spoken titles follow the owner's rule (`audiobooks/titles.py`: "Capítulo dois.", "Parte segunda. Capítulo um."). Scanned PDF and EPUB extractors are still open.

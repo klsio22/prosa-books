@@ -1,6 +1,6 @@
 # 014: Engines (Kokoro, OCR, Piper) as part of the project
 
-Status: MOSTLY COVERED by spec 016 (2026-12-21): the Docker image installs Kokoro, tesseract, ffmpeg and poppler. Still valid here: T7 (delete the old `.tmp/` environments, only with the owner's ok) and the decision on Piper outside Docker.
+Status: DONE (2026-12-22), replaced by spec 016: the Docker image installs Kokoro, tesseract, ffmpeg and poppler, every script runs in it (`./run.sh script`, `./run.sh generate`), and the old `.tmp/venv-*` environments, Piper and EasyOCR were removed at the owner's request.
 Depends on: 002, 003, 011, 012
 Where to run: project root
 
@@ -53,7 +53,7 @@ scripts/ENGINES.md           what each engine is, required or optional, size, li
 - [x] T4. Move helper scripts to `scripts/` (done 2026-12-21). Still to do: fix environment paths after the move to `.venv/`.
 - [x] T5. Write `scripts/ENGINES.md` and update README and AGENTS.md (done 2026-12-21; update again after the move to `.venv/`).
 - [ ] T6. Build the new environments and run the short tests.
-- [ ] T7. Ask the owner and delete the old environments. Do NOT delete `.tmp/venv-ocr` (EasyOCR) while it is the fallback (D3). Standing permission from the owner (2026-12-21): when the owner says they are going ahead with tesseract (after hearing chapter 1 and testing it), the EasyOCR leftovers may be deleted: `.tmp/venv-ocr`, `scripts/ocr_paginas.py`, `requirements/ocr.txt`, `.tmp/ocr/json`, `.tmp/ocr/capitulo01-easyocr.txt`, `.tmp/ocr/capitulo01.bruto-easyocr.txt`, `.tmp/instalacao-ocr.log`. Tell the owner what will be removed right before doing it, and update the docs that mention EasyOCR.
+- [x] T7. Ask the owner and delete the old environments (done 2026-12-22: the owner asked to remove all of them, Piper and EasyOCR included). Do NOT delete `.tmp/venv-ocr` (EasyOCR) while it is the fallback (D3). Standing permission from the owner (2026-12-21): when the owner says they are going ahead with tesseract (after hearing chapter 1 and testing it), the EasyOCR leftovers may be deleted: `.tmp/venv-ocr`, `scripts/ocr_paginas.py`, `requirements/ocr.txt`, `.tmp/ocr/json`, `.tmp/ocr/capitulo01-easyocr.txt`, `.tmp/ocr/capitulo01.bruto-easyocr.txt`, `.tmp/instalacao-ocr.log`. Tell the owner what will be removed right before doing it, and update the docs that mention EasyOCR.
 - [ ] T8. Write `scripts/verificar.sh`: checks that every required tool is present (uv, ffmpeg, pdftoppm, tesseract with `por`, the Kokoro environment) and prints what is missing and how to install it.
 - [ ] T9. Validate the install on a clean copy: clone or copy the repository to an empty folder, follow only the README and `scripts/ENGINES.md`, run `scripts/verificar.sh` and then a short fake book end to end. Fix every step where the instructions were not enough. This must pass before the repository is made public (spec 013).
 
@@ -66,3 +66,4 @@ scripts/ENGINES.md           what each engine is, required or optional, size, li
 - 2026-12-21: spec created, not executed.
 - 2026-12-21: T2 done: `requirements/{kokoro,ocr,piper}.txt` saved with exact versions (kokoro 0.9.4, easyocr 1.7.2, piper-tts 1.9.2). Rest waits for the chapter 1 generation to finish.
 - 2026-12-21: the owner chose Docker (spec 016). The image is the installer, so T3 (`instalar.sh`), T8 (`verificar.sh`) and T9 (clean install test) move into 016 as `run.sh` checks and the image build.
+- 2026-12-22: closed. `gerar_livro.sh` reads `KOKORO_PYTHON` and `BOOKS_DIR` (set in the image); `./run.sh generate` narrates in the container, tested on a fake 2 chapter book (8.4 s and 7.9 s, joined 16.3 s, files owned by UID 1000, resume skipped both chapters). `.tmp/` emptied except the page image folders the owner wants to keep (3.1 GB to 8.9 MB).
