@@ -3,7 +3,9 @@
     <p class="muted center" role="status">{{ common.loading }}</p>
   }
   @case ('notFound') {
-    <p class="center" role="alert">{{ bookText.notFound }} <a routerLink="/">{{ bookText.back }}</a></p>
+    <p class="center" role="alert">
+      {{ bookText.notFound }} <a routerLink="/">{{ bookText.back }}</a>
+    </p>
   }
   @case ('error') {
     <p class="center" role="alert">{{ common.loadError }}</p>
@@ -20,13 +22,25 @@
       }
     </div>
     <div class="bar-tools">
-      <button type="button" class="icon-btn wide-only" popovertarget="info-menu" [title]="text.bookInfo">
+      <button
+        type="button"
+        class="icon-btn wide-only"
+        popovertarget="info-menu"
+        [title]="text.bookInfo"
+      >
         ⓘ<span class="label">{{ text.book }}</span>
       </button>
-      <button type="button" class="icon-btn wide-only" popovertarget="aa-menu" [attr.aria-label]="text.reading">
+      <button
+        type="button"
+        class="icon-btn wide-only"
+        popovertarget="aa-menu"
+        [attr.aria-label]="text.reading"
+      >
         Aa
       </button>
-      <button type="button" class="icon-btn phone-only" popovertarget="phone-menu">☰ {{ text.menu }}</button>
+      <button type="button" class="icon-btn phone-only" popovertarget="phone-menu">
+        ☰ {{ text.menu }}
+      </button>
     </div>
   </header>
 
@@ -49,13 +63,34 @@
     <h2 class="menu-title">{{ d.book.title }}</h2>
     <p class="muted">{{ d.book.author }} · {{ kindLabel[d.book.kind] }}</p>
     <dl class="facts">
-      <div><dt>{{ bookText.pages }}</dt><dd>{{ d.book.pages }}</dd></div>
-      <div><dt>{{ bookText.chapters }}</dt><dd>{{ d.book.chapters }}</dd></div>
-      <div><dt>{{ bookText.withText }}</dt><dd>{{ d.book.chaptersWithText }}</dd></div>
-      <div><dt>{{ bookText.chaptersReviewed }}</dt><dd>{{ d.book.chaptersReviewed }}</dd></div>
-      <div><dt>{{ bookText.withAudio }}</dt><dd>{{ d.book.chaptersWithAudio }}</dd></div>
-      <div><dt>{{ bookText.words }}</dt><dd>{{ d.book.words }}</dd></div>
-      <div><dt>{{ bookText.audioReady }}</dt><dd>{{ formatSeconds(d.book.audioSeconds) }}</dd></div>
+      <div>
+        <dt>{{ bookText.pages }}</dt>
+        <dd>{{ d.book.pages }}</dd>
+      </div>
+      <div>
+        <dt>{{ bookText.chapters }}</dt>
+        <dd>{{ d.book.chapters }}</dd>
+      </div>
+      <div>
+        <dt>{{ bookText.withText }}</dt>
+        <dd>{{ d.book.chaptersWithText }}</dd>
+      </div>
+      <div>
+        <dt>{{ bookText.chaptersReviewed }}</dt>
+        <dd>{{ d.book.chaptersReviewed }}</dd>
+      </div>
+      <div>
+        <dt>{{ bookText.withAudio }}</dt>
+        <dd>{{ d.book.chaptersWithAudio }}</dd>
+      </div>
+      <div>
+        <dt>{{ bookText.words }}</dt>
+        <dd>{{ d.book.words }}</dd>
+      </div>
+      <div>
+        <dt>{{ bookText.audioReady }}</dt>
+        <dd>{{ formatSeconds(d.book.audioSeconds) }}</dd>
+      </div>
     </dl>
     <a [routerLink]="['/livro', d.book.slug]">{{ text.classicPage }}</a>
   </ng-template>
@@ -64,27 +99,58 @@
     <h2 class="menu-title">{{ text.reading }}</h2>
     <div class="row" role="group" [attr.aria-label]="bookText.textSize">
       <span>{{ bookText.textSize }}</span>
-      <button type="button" class="btn small" [disabled]="prefs().size <= 16" (click)="setPrefs({ size: prefs().size - 2 })">
+      <button
+        type="button"
+        class="btn small"
+        [disabled]="prefs().size <= 16"
+        (click)="setPrefs({ size: prefs().size - 2 })"
+      >
         A−<span class="sr-only">: {{ bookText.smaller }}</span>
       </button>
       <span class="n" aria-live="polite">{{ prefs().size }} px</span>
-      <button type="button" class="btn small" [disabled]="prefs().size >= 32" (click)="setPrefs({ size: prefs().size + 2 })">
+      <button
+        type="button"
+        class="btn small"
+        [disabled]="prefs().size >= 32"
+        (click)="setPrefs({ size: prefs().size + 2 })"
+      >
         A+<span class="sr-only">: {{ bookText.bigger }}</span>
       </button>
     </div>
     <div class="row" role="radiogroup" [attr.aria-label]="text.font">
       <span>{{ text.font }}</span>
-      <button type="button" class="btn small" role="radio" [attr.aria-checked]="prefs().serif" [class.primary]="prefs().serif" (click)="setPrefs({ serif: true })">
+      <button
+        type="button"
+        class="btn small"
+        role="radio"
+        [attr.aria-checked]="prefs().serif"
+        [class.primary]="prefs().serif"
+        (click)="setPrefs({ serif: true })"
+      >
         {{ text.serif }}
       </button>
-      <button type="button" class="btn small" role="radio" [attr.aria-checked]="!prefs().serif" [class.primary]="!prefs().serif" (click)="setPrefs({ serif: false })">
+      <button
+        type="button"
+        class="btn small"
+        role="radio"
+        [attr.aria-checked]="!prefs().serif"
+        [class.primary]="!prefs().serif"
+        (click)="setPrefs({ serif: false })"
+      >
         {{ text.sans }}
       </button>
     </div>
     <div class="row" role="radiogroup" [attr.aria-label]="text.spacing">
       <span>{{ text.spacing }}</span>
       @for (s of [1.4, 1.6, 1.9]; track s) {
-        <button type="button" class="btn small" role="radio" [attr.aria-checked]="prefs().spacing === s" [class.primary]="prefs().spacing === s" (click)="setPrefs({ spacing: s })">
+        <button
+          type="button"
+          class="btn small"
+          role="radio"
+          [attr.aria-checked]="prefs().spacing === s"
+          [class.primary]="prefs().spacing === s"
+          (click)="setPrefs({ spacing: s })"
+        >
           {{ s === 1.4 ? text.tight : s === 1.6 ? text.normal : text.loose }}
         </button>
       }
@@ -97,7 +163,9 @@
       {{ bookText.p04 }}
       <select [value]="voice()" (change)="chooseVoice($event)">
         @for (v of voices; track v.id) {
-          <option [value]="v.id" [selected]="voice() === v.id">{{ v.name }} ({{ v.description }})</option>
+          <option [value]="v.id" [selected]="voice() === v.id">
+            {{ v.name }} ({{ v.description }})
+          </option>
         }
       </select>
     </label>
@@ -123,19 +191,56 @@
           [style.--spacing]="prefs().spacing"
           [attr.aria-label]="chapterLabel(c.part, c.chapter)"
         >
-          <button type="button" class="turn prev wide-only" [disabled]="spread() === 0" [attr.aria-label]="text.prevPages" (click)="turn(-1)">‹</button>
+          <button
+            type="button"
+            class="turn prev wide-only"
+            [disabled]="spread() === 0"
+            [attr.aria-label]="text.prevPages"
+            (click)="turn(-1)"
+          >
+            ‹
+          </button>
           <div class="paper">
             <div class="flow" #flow tabindex="0">
               <h2 class="chapter-title">{{ chapterLabel(c.part, c.chapter) }}</h2>
-              @for (p of paragraphs(); track $index) {
-                <p>{{ p }}</p>
+              @if (timedParagraphs(); as groups) {
+                <!-- Read along: each sentence can be marked as read or being read, and played from. -->
+                @for (group of groups; track group.p) {
+                  <p>
+                    @for (s of group.sentences; track s.i) {
+                      <span
+                        class="sent"
+                        [attr.data-i]="s.i"
+                        [class.read]="s.i < nowReading()"
+                        [class.now]="s.i === nowReading()"
+                        [attr.aria-current]="s.i === nowReading() ? 'true' : null"
+                        [title]="text.playFromHere"
+                        (click)="playSentence(s.i)"
+                        >{{ s.text }}</span>{{ ' ' }}
+                    }
+                  </p>
+                }
+              } @else {
+                @for (p of paragraphs(); track $index) {
+                  <p>{{ p }}</p>
+                }
               }
             </div>
           </div>
-          <button type="button" class="turn next wide-only" [disabled]="spread() >= spreads() - 1" [attr.aria-label]="text.nextPages" (click)="turn(1)">›</button>
+          <button
+            type="button"
+            class="turn next wide-only"
+            [disabled]="spread() >= spreads() - 1"
+            [attr.aria-label]="text.nextPages"
+            (click)="turn(1)"
+          >
+            ›
+          </button>
         </article>
         <p class="pager wide-only muted" aria-live="polite">
-          {{ text.pagesOf(spread() * 2 + 1, Math.min(spread() * 2 + 2, spreads() * 2), spreads() * 2) }}
+          {{
+            text.pagesOf(spread() * 2 + 1, Math.min(spread() * 2 + 2, spreads() * 2), spreads() * 2)
+          }}
         </p>
       }
     }
@@ -146,16 +251,36 @@
   <aside id="chapters-panel" #panel popover class="side" [attr.aria-label]="text.chapters">
     <div class="side-head">
       <h2>{{ text.chapters }}</h2>
-      <button type="button" class="icon-btn" popovertarget="chapters-panel" popovertargetaction="hide" [attr.aria-label]="text.close">✕</button>
+      <button
+        type="button"
+        class="icon-btn"
+        popovertarget="chapters-panel"
+        popovertargetaction="hide"
+        [attr.aria-label]="text.close"
+      >
+        ✕
+      </button>
     </div>
-    <input type="search" class="search" [placeholder]="text.search" [attr.aria-label]="text.search" (input)="filter.set($any($event.target).value)" />
+    <input
+      type="search"
+      class="search"
+      [placeholder]="text.search"
+      [attr.aria-label]="text.search"
+      (input)="filter.set($any($event.target).value)"
+    />
     @for (group of parts(); track group.part) {
       @if (visible(group.chapters).length) {
         <h3 class="part">{{ partLabel(group.part) }}</h3>
         <ul>
           @for (c of visible(group.chapters); track c.number) {
             <li>
-              <button type="button" class="chapter" [class.current]="chapter()?.number === c.number" [attr.aria-current]="chapter()?.number === c.number ? 'page' : null" (click)="openChapter(c, panel)">
+              <button
+                type="button"
+                class="chapter"
+                [class.current]="chapter()?.number === c.number"
+                [attr.aria-current]="chapter()?.number === c.number ? 'page' : null"
+                (click)="openChapter(c, panel)"
+              >
                 <span>{{ chapterLabel(c.part, c.chapter) }}</span>
                 <span class="marks">
                   @if (c.audioUrl) {
@@ -177,7 +302,15 @@
   <aside id="check-panel" popover class="side" [attr.aria-label]="text.checkTitle">
     <div class="side-head">
       <h2>{{ text.checkTitle }}</h2>
-      <button type="button" class="icon-btn" popovertarget="check-panel" popovertargetaction="hide" [attr.aria-label]="text.close">✕</button>
+      <button
+        type="button"
+        class="icon-btn"
+        popovertarget="check-panel"
+        popovertargetaction="hide"
+        [attr.aria-label]="text.close"
+      >
+        ✕
+      </button>
     </div>
     @if (report(); as r) {
       <p class="muted">{{ text.checkSummary(r.matched, r.words, r.model) }}</p>
@@ -187,7 +320,11 @@
       <ul class="issues">
         @for (issue of r.issues; track $index) {
           <li>
-            <span class="status" [class]="'status ' + (issue.kind === 'extra' ? 's-extracted' : 's-changed')">{{ issueLabel(issue) }}</span>
+            <span
+              class="status"
+              [class]="'status ' + (issue.kind === 'extra' ? 's-extracted' : 's-changed')"
+              >{{ issueLabel(issue) }}</span
+            >
             <span class="n muted">{{ formatSeconds(issue.start) }}</span>
             @if (issue.text) {
               <q>{{ issue.text }}</q>
@@ -195,7 +332,9 @@
             @if (issue.heard) {
               <span class="muted">{{ text.heardAs }}</span> <q>{{ issue.heard }}</q>
             }
-            <button type="button" class="btn small" (click)="listenAt(issue.start)">▶ {{ text.listenHere }}</button>
+            <button type="button" class="btn small" (click)="listenAt(issue.start)">
+              ▶ {{ text.listenHere }}
+            </button>
           </li>
         }
       </ul>
@@ -206,7 +345,12 @@
 
   <!-- Audio of the open chapter, at the bottom (like the narration job bar). -->
   @if (chapter(); as c) {
-    <div class="audio-bar" [class.playing]="listening()" role="region" [attr.aria-label]="text.audio">
+    <div
+      class="audio-bar"
+      [class.playing]="listening()"
+      role="region"
+      [attr.aria-label]="text.audio"
+    >
       @if (!listening()) {
         <span class="wide-only"><ng-container *ngTemplateOutlet="voicePick" /></span>
       }
@@ -218,20 +362,36 @@
             autoplay
             preload="metadata"
             (loadedmetadata)="applySeek($event)"
+            (timeupdate)="onTime($event)"
             [src]="url"
             appResume
             [book]="d.book.slug"
             [file]="fileOf(url)"
             (error)="audioFailed()"
           ></audio>
-          <button type="button" class="btn small" (click)="listening.set(false)">{{ bookText.closePlayer }}</button>
+          @if (timing()) {
+            <label class="check follow">
+              <input type="checkbox" [checked]="follow()" (change)="follow.set(!follow())" />
+              {{ text.follow }}
+            </label>
+          } @else {
+            <span class="muted hint">{{ text.followHint }}</span>
+          }
+          <button type="button" class="btn small" (click)="listening.set(false)">
+            {{ bookText.closePlayer }}
+          </button>
         } @else {
           <button type="button" class="btn primary" (click)="listening.set(true)">
             ▶ {{ text.listenChapter }} ({{ formatSeconds(c.audioSeconds ?? 0) }})
           </button>
         }
         @if (c.checkIssues !== null) {
-          <button type="button" class="btn small" popovertarget="check-panel" (click)="loadReport(c)">
+          <button
+            type="button"
+            class="btn small"
+            popovertarget="check-panel"
+            (click)="loadReport(c)"
+          >
             {{ text.seeCheck(c.checkIssues) }}
           </button>
         }
@@ -240,18 +400,33 @@
             <label class="sr-only" for="whisper-model">{{ text.whisperModel }}</label>
             <select id="whisper-model" (change)="chooseModel($event)">
               @for (m of whisperModels(); track m.size) {
-                <option [value]="m.size" [disabled]="!m.ready" [selected]="whisperModel() === m.size">
-                  {{ m.size === 'small' ? text.small : text.medium }}{{ m.ready ? '' : ' (' + text.notDownloaded + ')' }}
+                <option
+                  [value]="m.size"
+                  [disabled]="!m.ready"
+                  [selected]="whisperModel() === m.size"
+                >
+                  {{ m.size === 'small' ? text.small : text.medium
+                  }}{{ m.ready ? '' : ' (' + text.notDownloaded + ')' }}
                 </option>
               }
             </select>
-            <button type="button" class="btn small" [disabled]="busy() || !!activeJob()" (click)="runCheck(c)">
+            <button
+              type="button"
+              class="btn small"
+              [disabled]="busy() || !!activeJob()"
+              (click)="runCheck(c)"
+            >
               {{ text.checkWith }}
             </button>
           </span>
         }
       } @else if (c.hasText) {
-        <button type="button" class="btn primary" [disabled]="busy() || !!activeJob()" (click)="narrate(c)">
+        <button
+          type="button"
+          class="btn primary"
+          [disabled]="busy() || !!activeJob()"
+          (click)="narrate(c)"
+        >
           {{ text.narrateThis }}
         </button>
         @if (activeJob()) {

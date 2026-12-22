@@ -164,6 +164,60 @@ describe('Reader', () => {
     expect(panel.textContent).toContain('texto');
   });
 
+  it('marks the sentence being read and plays from a clicked sentence', async () => {
+    await TestBed.configureTestingModule({
+      imports: [Reader],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ slug: 'livro-teste' })) },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(Reader);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    const timed = {
+      ...chapter(1, true),
+      audioUrl: '/api/books/livro-teste/audio/chapter01.mp3',
+      audioSeconds: 10,
+      hasTiming: true,
+    };
+    http.expectOne('/api/books/livro-teste').flush(BOOK);
+    http.expectOne('/api/books/livro-teste/chapters').flush([timed]);
+    http.expectOne('/api/books/livro-teste/audio').flush([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http
+      .expectOne('/api/books/livro-teste/chapters/1/text')
+      .flush({ number: 1, text: 'Um. Dois.' });
+    http.expectOne('/api/books/livro-teste/chapters/1/timing').flush({
+      sentences: [
+        { p: 0, s: 0, text: 'Um.', start: 0, end: 2 },
+        { p: 0, s: 1, text: 'Dois.', start: 2, end: 5 },
+      ],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const sentences = page.querySelectorAll('.sent');
+    expect([...sentences].map((s) => s.textContent)).toEqual(['Um.', 'Dois.']);
+    // Clicking the second sentence opens the player; at 3 s the second sentence is being read.
+    (sentences[1] as HTMLElement).click();
+    fixture.detectChanges();
+    const audio = page.querySelector('audio') as HTMLAudioElement;
+    expect(audio).toBeTruthy();
+    Object.defineProperty(audio, 'currentTime', { value: 3, configurable: true });
+    audio.dispatchEvent(new Event('timeupdate'));
+    fixture.detectChanges();
+    expect(sentences[0].classList).toContain('read');
+    expect(sentences[1].classList).toContain('now');
+    expect(page.querySelector('.follow input')).toBeTruthy();
+  });
+
   it('filters the chapter list', async () => {
     const { fixture, page } = await render();
     const search = page.querySelector('#chapters-panel .search') as HTMLInputElement;

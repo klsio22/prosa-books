@@ -83,6 +83,9 @@ export const STRINGS = {
     listenHere: 'Ouvir aqui',
     noIssues: 'O Whisper ouviu o texto inteiro como está escrito.',
     checkQueued: 'Conferência na fila.',
+    follow: 'Acompanhar a leitura',
+    followHint: 'Confira o capítulo com o Whisper para acompanhar a leitura no texto.',
+    playFromHere: 'Tocar a partir desta frase',
   },
   book: {
     back: 'Voltar à biblioteca',

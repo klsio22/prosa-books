@@ -49,6 +49,15 @@ export interface CheckIssue {
   sentence: number;
 }
 
+/** Start and end of each sentence in the chapter audio (read along, spec 027). */
+export interface TimedSentence {
+  p: number;
+  s: number;
+  text: string;
+  start: number;
+  end: number;
+}
+
 export interface CheckReport {
   model: string;
   words: number;
@@ -122,6 +131,12 @@ export class BooksService {
 
   checkReport(slug: string, chapter: number): Observable<CheckReport> {
     return this.http.get<CheckReport>(`/api/books/${encodeURIComponent(slug)}/chapters/${chapter}/check`);
+  }
+
+  timing(slug: string, chapter: number): Observable<{ sentences: TimedSentence[] }> {
+    return this.http.get<{ sentences: TimedSentence[] }>(
+      `/api/books/${encodeURIComponent(slug)}/chapters/${chapter}/timing`,
+    );
   }
 
   whisperModels(): Observable<{ size: 'small' | 'medium'; ready: boolean }[]> {

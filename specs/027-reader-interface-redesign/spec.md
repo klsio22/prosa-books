@@ -24,6 +24,8 @@ Where to run: `web/`
   - **Mobile:** simpler. One menu with every option and the book information (title, words...). Instead of the two page book, one page of text that scrolls vertically, like an e-book reading app; the extracted text as it is today already reads well. The PDF page view, if shown, is vertical too.
 - This brings back the idea of spec 020 T1 (sentence `.vtt`, dropped as subtitles on 2026-12-22) as the timing file of read along, not as subtitles.
 
+- Owner (2026-12-22): this branch is where every screen change asked so far comes together (the ideas of specs 025 and 027 and any later one that touches the interface), to make the app nicer to look at and accessible, following the skill `ux-accessibility`.
+
 ## Goal
 A book on the screen that turns its pages and follows the audio (read along), in a calmer, reader style interface where the text is the main thing and the tools (chapters, font, voice, audio) open as menus and panels on demand, with WCAG 2.2 AA (skill `ux-accessibility`).
 
@@ -37,7 +39,7 @@ New features (they come from their own specs); changing colors.
 - [x] D4. Audio (owner, 2026-12-22): a bar fixed at the bottom while a chapter plays, like the job bar (progress shown); voice as a drop down below the book.
 - [ ] D5. Static mockup first (like spec 022 T1) for the owner to approve before wiring. Recommendation: yes.
 - [ ] D6. Book view with page turns: a page flip library or own CSS. Recommendation: check the latest MIT licensed page flip libraries (skill `dependency-versions-and-cves`) against own CSS 3D transforms; respect `prefers-reduced-motion` (turn without animation) and keep keyboard (arrows) and screen reader access.
-- [ ] D7. Read along granularity: sentence (recommended first) or word.
+- [x] D7. Read along granularity: sentence first (built 2026-12-22, recommendation); word later if the owner wants it.
 - [ ] D8. Timing for chapters already narrated: align with Whisper (no new narration, recommended) or narrate again.
 
 ## Proposal
@@ -58,3 +60,4 @@ New features (they come from their own specs); changing colors.
 - 2026-12-22: owner's idea added: the book in the middle of the screen with page turns, read along that marks the passage being spoken and turns the page by itself; timing file needed (D6 to D8, T1b).
 - 2026-12-22: owner's layout recorded (book in the middle like the Open Library BookReader, floating chapter button, book information and "Aa" menus, voice drop down, audio bar at the bottom, simpler mobile with vertical text); D1 to D4 answered; references added. Branch `feat/reader-interface` created from `develop`; release PR #22 (`develop` into `main`) opened first.
 - 2026-12-22: first structure built on `feat/reader-interface`: route `/ler/:slug` next to the old page (the global header hides there). Top bar (back, title and chapter, "Livro" information menu, "Aa" menu with size 16 to 32 px, serif or sans, spacing and theme, kept in `localStorage`; on a phone one "Menu" with all of it plus the voice). The chapter as a book: two columns of light paper with a spine line, turned with the side buttons or the arrow keys (columns scrolled by exactly one spread; smooth unless reduced motion), "Páginas 3 e 4 de 26". Floating "Capítulos" button opens a side panel (popover) with search, parts, "com áudio" / "com texto" and the first page. Chapter without text: "Extrair o texto deste capítulo" in place of the book. Bottom bar: voice drop down and "Ouvir este capítulo" (player with resume) or "Gerar o áudio deste capítulo"; the narration job bar floats above it. Phone: one column scrolling vertically. Checks: Vitest 44 (3 new), axe no violations, no horizontal scroll at 390 px; screenshots `.tmp/ux-check/reader-*.png`, seen through `ng serve --port 4300` (proxy to the running app, so the chapter 3 narration was not interrupted).
+- 2026-12-22: read along built: the reader loads `chapterNN.timing.json` (written by the Whisper check, spec 020) and shows the chapter sentence by sentence; while the audio plays, the sentence being read is highlighted, the ones already read get a thin marker line (the path so far), and the page turns by itself (on a phone the text scrolls) when the reading leaves the page; "Acompanhar a leitura" switches it off; clicking a sentence plays from it. Without timing the bar says to check the chapter first. Component style budget raised to 10 kB (warning) and 16 kB (error): the reader is the main page. Vitest 46.

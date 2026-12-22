@@ -16,7 +16,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { AudioFile, Book, BooksService, Chapter, CheckIssue, CheckReport } from '../../core/books.service';
+import { AudioFile, Book, BooksService, Chapter, CheckIssue, CheckReport, TimedSentence } from '../../core/books.service';
 import { JobsService, WhisperSize } from '../../core/jobs.service';
 import { ToastService } from '../../core/toast.service';
 import { JobBar } from '../../shared/job-bar';
@@ -129,6 +129,63 @@ export class Reader {
     { initialValue: null as string[] | null },
   );
 
+  // Read along (spec 027): sentence times from the Whisper check of this chapter's audio.
+  protected readonly timing = toSignal(
+    combineLatest([toObservable(this.chapter), toObservable(this.reload)]).pipe(
+      switchMap(([c]) => {
+        const d = this.data();
+        if (!c || !d || !c.hasTiming) {
+          return of<TimedSentence[] | null>(null);
+        }
+        return this.api.timing(d.book.slug, c.number).pipe(
+          map((t) => (t.sentences?.length ? t.sentences : null)),
+          catchError(() => of(null)),
+        );
+      }),
+    ),
+    { initialValue: null as TimedSentence[] | null },
+  );
+  /** The timed sentences grouped back into paragraphs, with their index for highlighting. */
+  protected readonly timedParagraphs = computed(() => {
+    const list = this.timing();
+    if (!list) {
+      return null;
+    }
+    const groups: { p: number; sentences: { i: number; text: string }[] }[] = [];
+    list.forEach((s, i) => {
+      const last = groups.at(-1);
+      if (last && last.p === s.p) {
+        last.sentences.push({ i, text: s.text });
+      } else {
+        groups.push({ p: s.p, sentences: [{ i, text: s.text }] });
+      }
+    });
+    return groups;
+  });
+  protected readonly follow = signal(true);
+  protected readonly audioTime = signal(0);
+  /** Index of the sentence being read, -1 before the first one or without timing. */
+  protected readonly nowReading = computed(() => {
+    const list = this.timing();
+    const t = this.audioTime();
+    if (!list || !this.listening()) {
+      return -1;
+    }
+    let lo = 0;
+    let hi = list.length - 1;
+    let found = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (list[mid].start <= t) {
+        found = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return found;
+  });
+
   // Pages of the open chapter (two per spread on a wide screen).
   private readonly flow = viewChild<ElementRef<HTMLElement>>('flow');
   protected readonly spread = signal(0);
@@ -204,6 +261,14 @@ export class Reader {
           this.reload.update((n) => n + 1);
         }
       });
+    });
+    // Read along: keep the sentence being read on screen (turn the page, or scroll on a phone).
+    effect(() => {
+      const index = this.nowReading();
+      if (index < 0 || !this.follow()) {
+        return;
+      }
+      untracked(() => this.showSentence(index));
     });
     // A new chapter, text or reading setting: measure the pages again and go to the first spread.
     afterRenderEffect(() => {
@@ -332,6 +397,44 @@ export class Reader {
         this.toasts.show('error', STRINGS.jobs.createFailed);
       },
     });
+  }
+
+  protected onTime(event: Event): void {
+    this.audioTime.set((event.target as HTMLAudioElement).currentTime);
+  }
+
+  /** Clicking a sentence plays the chapter from it (when the chapter has timing). */
+  protected playSentence(index: number): void {
+    const s = this.timing()?.[index];
+    if (s) {
+      this.listenAt(s.start + 1.5);
+    }
+  }
+
+  private showSentence(index: number): void {
+    const flow = this.flow()?.nativeElement;
+    const el = flow?.querySelector<HTMLElement>(`[data-i="${index}"]`);
+    if (!flow || !el) {
+      return;
+    }
+    if (!this.wide()) {
+      const box = el.getBoundingClientRect();
+      if (box.top < 80 || box.bottom > innerHeight - 120) {
+        el.scrollIntoView({ block: 'center', behavior: this.motion() });
+      }
+      return;
+    }
+    // Columns: the sentence's left edge tells which spread holds it.
+    const step = flow.clientWidth + this.gap(flow);
+    const spread = Math.floor((el.offsetLeft + 1) / step);
+    if (spread !== this.spread() && spread >= 0 && spread < this.spreads()) {
+      this.spread.set(spread);
+      flow.scrollTo({ left: spread * step, behavior: this.motion() });
+    }
+  }
+
+  private motion(): ScrollBehavior {
+    return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
   }
 
   protected chooseModel(event: Event): void {
