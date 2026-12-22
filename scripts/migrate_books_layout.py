@@ -33,7 +33,7 @@ MAX_JSON = 1_000_000
 
 
 def english_name(name: str) -> str:
-    """capitulo01.txt -> chapter01.txt, capitulo01-2026.txt -> chapter01-2026.txt."""
+    """Portuguese chapter file name to the English one; the number and any suffix are kept."""
     m = CHAPTER.match(name)
     return f"chapter{m.group(1)}{m.group(2)}" if m else name
 
