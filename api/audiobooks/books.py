@@ -33,7 +33,8 @@ PageNumber = Annotated[int, PathParam(ge=1, le=100_000)]
 
 MAX_JSON_BYTES = 1_000_000
 MAX_TEXT_BYTES = 5_000_000
-PAGE_DPI = 110
+# Sharp enough for the review panel on large screens (the owner reads the page beside the text).
+PAGE_DPI = 150
 # Absolute paths of the external programs (present in the image).
 FFPROBE = shutil.which("ffprobe") or "/usr/bin/ffprobe"
 PDFTOPPM = shutil.which("pdftoppm") or "/usr/bin/pdftoppm"
@@ -245,9 +246,9 @@ def page_image(request: Request, slug: Slug, page: PageNumber) -> FileResponse:
     # Work files only: rendered on demand into the container's temporary folder.
     cache = Path(tempfile.gettempdir()) / "pages" / slug
     cache.mkdir(parents=True, exist_ok=True)
-    target = cache / f"p{page:04d}.png"
+    target = cache / f"p{page:04d}-{PAGE_DPI}.png"
     if not target.is_file():
-        prefix = cache / f"p{page:04d}"
+        prefix = cache / f"p{page:04d}-{PAGE_DPI}"
         result = subprocess.run(  # noqa: S603 (fixed program, argument list, no shell)
             [
                 PDFTOPPM,

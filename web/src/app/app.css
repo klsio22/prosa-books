@@ -1,8 +1,9 @@
 :host {
   display: block;
-  max-width: 72rem;
+  /* Wide on desktop (owner, 2026-12-22): up to about 1800 px of content, small side margins. */
+  max-width: 112rem;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: clamp(0.75rem, 2vw, 2rem);
 }
 
 .top {
@@ -17,7 +18,7 @@
 
 .top h1 {
   margin: 0 0 0.25rem;
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
 }
 
 .top h1 a {

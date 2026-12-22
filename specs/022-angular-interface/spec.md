@@ -15,7 +15,7 @@ Where to run: `web/` (Angular project)
 A page that starts from a library, guides a book through numbered steps, makes the text review comfortable and shows long jobs clearly.
 
 ## Out of scope
-Mobile layout beyond basic responsiveness, accounts, other languages for the interface text (Portuguese first; strings kept in one place so translation is possible later).
+A native mobile app, accounts, other languages for the interface text (Portuguese first; strings kept in one place so translation is possible later).
 
 ## Owner decisions
 - [x] D1. Angular (2026-12-21).
@@ -33,6 +33,8 @@ Screens:
    - **04 Voice**: three voice cards with sample and select; speed (spec 019).
    - **05 Output**: generate selected chapters, one track row per chapter (queued, running with progress, done, failed), player with seeking, download chapter and full book. (Sentence subtitles and the check report come with spec 020, later.)
 3. **Job bar**: always visible while a job runs (SSE), with cancel.
+
+Layout (owner, 2026-12-22): use the screen width on desktop (content up to about 1800 px, small side margins), mainly in the review panel, where the PDF page and the text sit side by side at reading size and the page image is sharp (150 dpi). Responsive: at 64rem and below the steps become a scrollable row above the panels; at 48rem and below everything is one column; the chapter table scrolls inside its panel and never widens the page. Checked at 1920, 1366, 768 and 390 px.
 
 Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast checked in both themes, no assets or fonts loaded from the internet at run time.
 
@@ -61,3 +63,4 @@ Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast 
 - 2026-12-22: download names (owner's request): `<book title>_capitulo_<NN>.mp3` and `<book title>_completo.mp3`, lowercase, no accents, underscores (`o_idiota_capitulo_01.mp3`). The server sends them in `Content-Disposition` (inline, so the player still streams) and in `downloadName` of the chapter and audio lists; the page uses them in the `download` attribute. Files on disk keep their names. Resuming playback moved to its own spec, 023.
 - 2026-12-22: panel 02 "Extrair texto dos selecionados" and panel 03 "Salvar" work (branch `feat/extract-and-save-text`): option to replace existing texts (with a backup), success, warning and error toasts, the page reloads the chapter list without flashing. An HTTP interceptor adds the protection header to every changing request. "Marcar como revisado" still waits for a place to store the review state. 29 Vitest tests pass.
 - 2026-12-22: panel 05 "Gerar áudio" works (branch `feat/narration-jobs`): it narrates the chapters selected in panel 02 that have text and no audio, with the voice and speed of panel 04; `JobsService` follows `/api/events` with `EventSource`; a sticky job bar shows the message ("Capítulo 2: parágrafo 4 de 86"), the percentage and a cancel button; toasts when a job ends, fails or is cancelled, and the chapter list reloads to show the new audio. 31 Vitest tests pass.
+- 2026-12-22: wide and responsive layout (owner's request; branch `feat/wide-responsive-layout`): app width up to 112rem with fluid padding, steps column 12.5rem, review panel with the page and the text side by side at equal height, page image limited to the screen height and rendered at 150 dpi (cache name includes the dpi), larger text in the editor; breakpoints at 64rem (steps as a row) and 48rem (one column); fixed a page overflow on phones caused by the chapter table. Screenshots with puppeteer-core and the local Chrome at 1920, 1366, 768 and 390 px.

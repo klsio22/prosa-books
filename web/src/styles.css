@@ -84,7 +84,7 @@ a {
   border: 2px solid var(--fg);
   border-radius: 0.75rem;
   box-shadow: 5px 5px 0 var(--fg);
-  padding: 1.25rem;
+  padding: clamp(0.9rem, 1.5vw, 1.5rem);
 }
 
 .num {
