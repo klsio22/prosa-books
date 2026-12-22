@@ -1,6 +1,7 @@
 // All user facing text lives here, so the interface can be translated later.
 export const STRINGS = {
   appName: 'Audiolivros',
+  mainNav: 'Navegação principal',
   tagline: 'Transforme livros em audiolivros, no seu computador.',
   healthChecking: 'Verificando o servidor...',
   healthOk: 'Servidor e banco de dados funcionando.',

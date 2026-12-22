@@ -18,6 +18,7 @@ type LibraryState =
 export class Library {
   protected readonly text = STRINGS.library;
   protected readonly common = STRINGS.common;
+  protected readonly tagline = STRINGS.tagline;
   protected readonly kindLabel = KIND_LABEL;
   protected readonly formatSeconds = formatSeconds;
 

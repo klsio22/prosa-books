@@ -1,22 +1,28 @@
 @if (!reader()) {
-<header class="top">
-  <div>
-    <h1>
-      <a routerLink="/">{{ text.appName }}</a>
-      <span
-        class="dot"
-        [class]="'dot dot-' + healthState()"
-        role="img"
-        [attr.aria-label]="healthMessage()"
-        [attr.title]="healthMessage()"
-      ></span>
-    </h1>
-    <p>{{ text.tagline }}</p>
-  </div>
-  <div class="tools">
-    <app-theme-toggle />
-  </div>
-</header>
+  <header class="top">
+    <a routerLink="/" class="brand">
+      <img src="favicon.svg" alt="" width="28" height="28" />
+      <span>{{ text.appName }}</span>
+    </a>
+    <span class="health" [class]="'health health-' + healthState()" role="status" [title]="healthMessage()">
+      <span class="dot" aria-hidden="true"></span>
+      <!-- Words only when something is wrong; a screen reader always hears the state. -->
+      <span [class.sr-only]="healthState() === 'ok' || healthState() === 'checking'">{{ healthMessage() }}</span>
+    </span>
+    <nav class="tools" [attr.aria-label]="text.mainNav">
+      <a routerLink="/" class="tool" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }">{{ text.library.title }}</a>
+      <button type="button" class="tool" popovertarget="theme-menu">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+        </svg>
+        <span class="label">{{ text.theme.label }}</span>
+      </button>
+      <div id="theme-menu" popover class="theme-menu">
+        <app-theme-toggle />
+      </div>
+    </nav>
+  </header>
 }
 
 <main>

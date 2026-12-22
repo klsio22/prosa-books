@@ -44,5 +44,5 @@ The owner is the user. Their complaints are the test cases: if they had to ask "
 1. Walk the owner's task with the keyboard only (for example: pick chapter 3, extract, generate, listen, delete the audio).
 2. Check every button: is it where the eye is when it is needed? Does it say why it cannot be used?
 3. Zoom to 200% and narrow to 390 px.
-4. Run an automated check (axe in a headless browser, or Lighthouse accessibility) and fix every issue; record the score in the spec log.
-5. Screenshots (puppeteer-core waiting for a selector, see `specs/HANDOFF.md`) in `.tmp/<topic>/` for the owner.
+4. Run axe with **Playwright** (`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`) on every changed page, in light and dark themes, and fix every issue; record the result in the spec log. The owner asked for Playwright for all screen and accessibility checks (2026-12-22).
+5. Screenshots with Playwright (wait for a selector, not for "network idle": the page keeps an event stream open) in `.tmp/<topic>/` for the owner. Keyboard walks too: `page.keyboard.press('Tab')` and check where the focus is.

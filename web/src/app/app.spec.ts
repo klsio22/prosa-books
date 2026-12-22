@@ -32,13 +32,13 @@ describe('App', () => {
 
   it('shows the app name', async () => {
     const page = await renderWith(ok);
-    expect(page.querySelector('h1')?.textContent).toContain(STRINGS.appName);
+    expect(page.querySelector('header .brand')?.textContent).toContain(STRINGS.appName);
   });
 
   it('shows a passing health check only as a green dot, with no toast', async () => {
     const page = await renderWith(ok);
     expect(page.querySelector('.toast')).toBeNull();
-    expect(page.querySelector('.dot')?.classList).toContain('dot-ok');
+    expect(page.querySelector('.health')?.classList).toContain('health-ok');
   });
 
   it('keeps an alert with a retry button when the server is unreachable', async () => {
@@ -48,7 +48,7 @@ describe('App', () => {
     const alert = page.querySelector('[role=alert]');
     expect(alert?.textContent).toContain(STRINGS.healthError);
     expect(alert?.textContent).toContain(STRINGS.retryNow);
-    expect(page.querySelector('.dot')?.classList).toContain('dot-error');
+    expect(page.querySelector('.health')?.classList).toContain('health-error');
   });
 
   it('retries on demand and says the connection is back', async () => {
@@ -63,6 +63,6 @@ describe('App', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(page.querySelector('[role=alert]')).toBeNull();
-    expect(page.querySelector('[role=status]')?.textContent).toContain(STRINGS.healthBack);
+    expect(page.querySelector('.toast[role=status], app-toast-stack [role=status]')?.textContent).toContain(STRINGS.healthBack);
   });
 });

@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { HealthMonitor } from './core/health-monitor.service';
 import { ThemeToggle } from './shared/theme-toggle';
@@ -8,7 +8,7 @@ import { ToastStack } from './shared/toast-stack';
 import { STRINGS } from './strings';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, ThemeToggle, ToastStack],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeToggle, ToastStack],
   selector: 'app-root',
   styleUrl: './app.css',
   host: { '[class.reader]': 'reader()' },
