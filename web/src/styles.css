@@ -13,6 +13,8 @@
   --ok: #2e7d32;
   --warn: #a35c00;
   --info: #1f5f99;
+  --danger: #b3261e;
+  --danger-fg: #ffffff;
   font-family: system-ui, sans-serif;
   line-height: 1.5;
 }
@@ -32,6 +34,8 @@
     --ok: #81c784;
     --warn: #ffb74d;
     --info: #8ec5ff;
+  --danger: #ffb4ab;
+  --danger-fg: #1d1d1b;
   }
 }
 
@@ -49,6 +53,8 @@
   --ok: #81c784;
   --warn: #ffb74d;
   --info: #8ec5ff;
+  --danger: #ffb4ab;
+  --danger-fg: #1d1d1b;
 }
 
 body {
@@ -107,7 +113,10 @@ a {
 }
 
 .btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
   padding: 0.45rem 0.9rem;
   font: inherit;
   font-weight: 600;
@@ -135,7 +144,13 @@ a {
   color: var(--accent-fg);
 }
 
+.btn.danger {
+  background: var(--danger);
+  color: var(--danger-fg);
+}
+
 .btn.small {
+  min-height: 2rem;
   padding: 0.2rem 0.6rem;
   font-size: 0.875rem;
   box-shadow: 2px 2px 0 var(--fg);
@@ -144,7 +159,7 @@ a {
 .status {
   display: inline-block;
   padding: 0 0.5rem;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   border-radius: 999px;
   border: 1px solid currentColor;
 }
@@ -157,6 +172,10 @@ a {
 .s-extracted,
 .t-running {
   color: var(--info);
+}
+
+.s-changed {
+  color: var(--warn);
 }
 
 .s-none,

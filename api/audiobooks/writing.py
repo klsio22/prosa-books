@@ -1,6 +1,7 @@
 """Changes to chapter texts: extract from the PDF and save after review.
 
-Writes only inside `<book>/texto/`; an existing text is copied to `<book>/texto/backup/` first.
+Writes only inside `<book>/text/`; an existing text is copied to `<book>/text/backup/` first
+(layout in storage.py, spec 024).
 """
 
 import logging
@@ -15,8 +16,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from .books import ChapterNumber, Slug, _book_dir, _chapter_map, _inside_file, _meta, _text_path
+from .books import ChapterNumber, Slug, book_folder, read_book
 from .security import require_write_header
+from .storage import MAX_SPEED, MIN_SPEED, BookFolder, Voice
 from .titles import spoken_title
 
 log = logging.getLogger(__name__)
@@ -51,10 +53,10 @@ class SaveResult(BaseModel):
     backup: bool
 
 
-def _backup(folder: Path, path: Path) -> bool:
+def _backup(book: BookFolder, path: Path) -> bool:
     if not path.is_file():
         return False
-    backups = folder / "texto" / "backup"
+    backups = book.backup_dir
     backups.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
     (backups / f"{path.stem}-{stamp}.txt").write_bytes(path.read_bytes())
@@ -87,22 +89,25 @@ def _run_extractor(
 
 @router.post("/books/{slug}/chapters/extract", response_model=list[ExtractResult])
 def extract(request: Request, slug: Slug, body: ExtractRequest) -> list[ExtractResult]:
-    folder = _book_dir(request, slug)
-    meta = _meta(folder)
+    book = book_folder(request, slug)
+    meta = read_book(book)
     if meta.kind != "pdf-text":
         raise HTTPException(status_code=409, detail="Only PDFs with a text layer can be extracted for now.")
-    pdf = _inside_file(folder, folder / meta.source)
+    pdf = book.source()
     if pdf is None:
         raise HTTPException(status_code=404, detail="Source PDF not found.")
-    chapters = {c.number: c for c in _chapter_map(folder)}
+    chapters = {c.number: c for c in meta.chapters}
     results: list[ExtractResult] = []
-    (folder / "texto").mkdir(exist_ok=True)
+    book.text_dir.mkdir(exist_ok=True)
     for number in sorted(set(body.chapters)):
         entry = chapters.get(number)
         if entry is None:
             results.append(ExtractResult(number=number, status="failed", message="Chapter not in the map."))
             continue
-        target = _text_path(folder, number)
+        target = book.text_path(number)
+        if target.exists() and book.existing(target) is None:
+            results.append(ExtractResult(number=number, status="failed", message="Not a regular file."))
+            continue
         existed = target.is_file()
         if existed and not body.overwrite:
             results.append(ExtractResult(number=number, status="skipped", message="Text already exists."))
@@ -128,7 +133,7 @@ def extract(request: Request, slug: Slug, body: ExtractRequest) -> list[ExtractR
                 )
                 continue
             if existed:
-                _backup(folder, target)
+                _backup(book, target)
             text = out.read_text(encoding="utf-8")
         _write_atomic(target, text)
         results.append(
@@ -145,18 +150,37 @@ def _write_atomic(path: Path, text: str) -> None:
 
 @router.put("/books/{slug}/chapters/{number}/text", response_model=SaveResult)
 def save_text(request: Request, slug: Slug, number: ChapterNumber, body: SaveRequest) -> SaveResult:
-    folder = _book_dir(request, slug)
-    if number not in {c.number for c in _chapter_map(folder)}:
+    book = book_folder(request, slug)
+    if number not in {c.number for c in read_book(book).chapters}:
         raise HTTPException(status_code=404, detail="Not found.")
-    target = _text_path(folder, number)
-    if target.exists() and _inside_file(folder, target) is None:
+    target = book.text_path(number)
+    if target.exists() and book.existing(target) is None:
         raise HTTPException(status_code=404, detail="Not found.")
     text = body.text.replace("\r\n", "\n")
     if not text.strip():
         raise HTTPException(status_code=400, detail="The text is empty.")
     if not text.endswith("\n"):
         text += "\n"
-    (folder / "texto").mkdir(exist_ok=True)
-    had_backup = _backup(folder, target)
+    book.text_dir.mkdir(exist_ok=True)
+    had_backup = _backup(book, target)
     _write_atomic(target, text)
     return SaveResult(number=number, words=len(text.split()), backup=had_backup)
+
+
+class VoiceChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    voice: Voice
+    speed: float = Field(ge=MIN_SPEED, le=MAX_SPEED)
+
+
+@router.put("/books/{slug}/voice", response_model=VoiceChoice)
+def save_voice(request: Request, slug: Slug, body: VoiceChoice) -> VoiceChoice:
+    """Keep the voice and speed of this book in its book.json (spec 019 T2)."""
+    book = book_folder(request, slug)
+    meta = read_book(book)
+    try:
+        book.write_book(meta.model_copy(update={"voice": body.voice, "speed": round(body.speed, 2)}))
+    except (OSError, ValueError) as exc:
+        log.warning("could not save the voice of %s: %s", slug, type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not save.") from exc
+    return VoiceChoice(voice=body.voice, speed=round(body.speed, 2))

@@ -41,7 +41,7 @@ For PDFs with a real text layer (made from Word or similar, not scanned). No OCR
 
 ```bash
 ./run.sh script pdf_texto.py /app/books/o-idiota/o-idiota.pdf --de 20 --ate 36 \
-  --saida /app/books/o-idiota/texto/capitulo01.txt --titulo "Capítulo um."
+  --saida /app/books/o-idiota/text/chapter01.txt --titulo "Capítulo um."
 ```
 Options: `--titulo` (first spoken line), `--sobrescrever` (replace an existing output). It warns when the range holds more than one chapter title and stops when the pages have almost no text (scanned PDF: use OCR). `pdftotext` is in the image. Tuned to books whose paragraphs start with an indent; check the paragraph count against the PDF.
 
@@ -59,7 +59,7 @@ Turns the OCR JSON into clean text, one paragraph per line: groups boxes into li
 ```bash
 ./run.sh script limpar_ocr.py --json /app/books/<book>/ocr/json --de 2 --ate 12 \
   --bruto /app/books/<book>/ocr/capitulo01.bruto.txt \
-  --saida /app/books/<book>/texto/capitulo01.txt \
+  --saida /app/books/<book>/text/chapter01.txt \
   --titulo "Capítulo um." --fim 2
 ```
 `--fim 2` means "stop at the marker `— 2 —`". `--inicio 2` means "ignore everything before the marker `— 2 —`" (a chapter that starts in the middle of a page). `--bruto` also saves the raw lines per page, to compare with the final text. This script is tuned to the layout of one book (A4, indented paragraphs); other layouts may need changes.
@@ -77,7 +77,7 @@ Options: `--voz` (default `pm_santa`), `--velocidade` (1.0), `--pausa` (0.7 s), 
 Joins all MP3 files of a folder, in alphabetical order, into one MP3 without re-encoding. Ignores `.parcial.mp3`.
 
 ```bash
-./run.sh script juntar_mp3.sh /app/books/o-idiota/audio/capitulos /app/books/o-idiota/audio/o-idiota-completo.mp3 -f
+./run.sh script juntar_mp3.sh /app/books/o-idiota/audio/chapters /app/books/o-idiota/audio/o-idiota-full.mp3 -f
 ```
 Options: `-t` title, `-a` author, `-l` album, `-f` overwrite.
 
@@ -89,7 +89,15 @@ Runs `texto_para_mp3_kokoro.py` and then `juntar_mp3.sh` for one book. Accepts t
 ```
 The progress is printed in the terminal. It needs `KOKORO_PYTHON` (set in the image).
 Options: `-v` voice, `-s` speed, `-a` author, `-l` book title, `-j` only join the chapters that exist.
-Text folder: `<books folder>/<book>/texto/` with `capitulo01.txt`, `capitulo02.txt`... (leading zeros). Output: `<book>/audio/capitulos/` and `<book>/audio/<book>-completo.mp3`.
+Text folder: `<books folder>/<book>/text/` with `chapter01.txt`, `chapter02.txt`... (leading zeros). Output: `<book>/audio/chapters/` and `<book>/audio/<book>-full.mp3`.
+
+### `migrate_books_layout.py` (Python, no extra packages)
+Moves book folders from the old Portuguese layout (`livros/<slug>/` with `livro.json`, `capitulos.json`, `texto/`, `audio/capitulos/`, `-completo.mp3`) to the English one of spec 024 (`books/<slug>/` with `book.json`, `source/`, `text/`, `audio/chapters/`, `-full.mp3`). Run it on the host, from the project root, with the app stopped:
+```bash
+python3 -I scripts/migrate_books_layout.py livros books           # shows the plan, changes nothing
+python3 -I scripts/migrate_books_layout.py livros books --apply   # moves
+```
+Files are renamed on the same disk (no copy, no new narration). It never overwrites a file, skips symlinks, leaves unknown files (for example `antigo/`) in the old folder and lists them, and does nothing on a second run. Saved playback positions are renamed by the database migration `0003_english_audio_names` when the app starts. Then set `BOOKS_HOST_DIR=./books` in `.env`.
 
 ### `wav_para_mp3.sh` (Bash, ffmpeg)
 Converts one WAV, or every WAV of a folder, to MP3 (mono, 64 kbps by default).
@@ -117,4 +125,4 @@ Measures how fast Kokoro runs on this machine (seconds of audio per second of wo
 ## Notes
 - Every script runs inside the app image, which has Kokoro, tesseract, poppler and ffmpeg: `./run.sh script <name> [args]` (or `./run.sh generate` for a whole book). Inside the container the scripts are in `/app/scripts` and the books folder (`BOOKS_HOST_DIR` in `.env`) is `/app/books`. Paths given to a script are container paths. `/tmp` is temporary: it is gone when the command ends.
 - EasyOCR (`ocr_paginas.py`) and Piper were removed on 2026-12-22 (owner's decision): tesseract is the OCR and Kokoro the only voice engine.
-- Never put books in the repository. Book files live in the books folder (`livros/` for now), which git ignores.
+- Never put books in the repository. Book files live in the books folder (`books/`), which git ignores.

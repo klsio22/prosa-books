@@ -47,3 +47,16 @@ class PlaybackPosition(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class ChapterReview(Base):
+    """A chapter text the owner marked as reviewed, tied to the exact text by its hash (spec 026)."""
+
+    __tablename__ = "chapter_reviews"
+
+    book_slug: Mapped[str] = mapped_column(String(64), primary_key=True)
+    chapter: Mapped[int] = mapped_column(Integer, primary_key=True)
+    text_sha256: Mapped[str] = mapped_column(String(64))
+    reviewed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

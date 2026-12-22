@@ -3,7 +3,7 @@
 
 Uso:
   python3 -I scripts/pdf_texto.py <livro.pdf> --de 20 --ate 36 \
-      --saida livros/<livro>/texto/capitulo01.txt --titulo "Capítulo um."
+      --saida books/<livro>/text/chapter01.txt --titulo "Capítulo um."
 
 Passos: roda `pdftotext -layout` nas páginas pedidas, tira cabeçalhos com letras
 espaçadas ("O   I D I O T A", "C A P Í T U L O"), números de página e o número

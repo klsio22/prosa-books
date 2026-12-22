@@ -1,12 +1,21 @@
 name: CI
 
+# Fast checks on every PR and on pushes to main and develop. The slow Docker image job is in
+# image.yml (spec 024).
 on:
   pull_request:
+    paths-ignore: ["**/*.md", "specs/**"]
   push:
     branches: [main, develop]
+    paths-ignore: ["**/*.md", "specs/**"]
 
 permissions:
   contents: read
+
+# A newer commit on the same PR or branch cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   checks:
@@ -138,24 +147,3 @@ jobs:
 
       - name: npm audit
         run: npm audit --audit-level=high
-
-  image:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Build the app image
-        run: docker build --target app -t audiobooks-app:ci .
-
-      - name: Runs as UID 1000, with no book files inside
-        run: |
-          test "$(docker run --rm --entrypoint id audiobooks-app:ci -u)" = "1000"
-          found="$(docker run --rm --entrypoint sh audiobooks-app:ci -c \
-            'find /app /home -type f \( -name "*.pdf" -o -name "*.epub" -o -name "*.mp3" -o -name "*.wav" -o -name ".env" \)')"
-          test -z "$found" || { echo "$found"; exit 1; }
-
-      - name: Trivy (HIGH and CRITICAL with a fix fail the build)
-        run: >
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
-          aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
-          image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 audiobooks-app:ci

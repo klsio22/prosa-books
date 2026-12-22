@@ -1,13 +1,14 @@
 """Download names for audio files: book title and chapter number, lowercase, no accents, underscores.
 
 Examples: "O Idiota", chapter 1 -> "o_idiota_capitulo_01.mp3"; full book -> "o_idiota_completo.mp3".
-The files on disk keep their own names; only the name offered to the browser changes.
+The files on disk have English names (chapter01.mp3, <slug>-full.mp3, spec 024); the names offered
+to the browser stay in Portuguese for the listener (spec 024 D6).
 """
 
 import re
 import unicodedata
 
-_CHAPTER_FILE = re.compile(r"^capitulo(\d{1,3})\.mp3$")
+_CHAPTER_FILE = re.compile(r"^chapter(\d{1,3})\.mp3$")
 
 
 def slugify(text: str) -> str:

@@ -14,10 +14,10 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.concurrency import run_in_threadpool
 
-from .books import _book_dir, _chapter_map, _inside_file, _text_path
-from .media import SLUG_PATTERN
+from .books import book_folder, read_book
 from .models import ACTIVE_STATUSES, Job
 from .security import require_write_header
+from .storage import DEFAULT_VOICE, MAX_SPEED, MIN_SPEED, SLUG_PATTERN, Voice
 
 log = logging.getLogger(__name__)
 
@@ -34,8 +34,8 @@ class NarrateRequest(BaseModel):
     kind: Literal["narrate"] = "narrate"
     book: str = Field(pattern=SLUG_PATTERN)
     chapters: list[Annotated[int, Field(ge=1, le=999)]] = Field(min_length=1, max_length=200)
-    voice: Literal["pf_dora", "pm_alex", "pm_santa"] = "pm_santa"
-    speed: float = Field(default=1.0, ge=0.5, le=2.0)
+    voice: Voice = DEFAULT_VOICE
+    speed: float = Field(default=1.0, ge=MIN_SPEED, le=MAX_SPEED)
 
 
 class JobOut(BaseModel):
@@ -92,10 +92,10 @@ def recent_jobs(factory: sessionmaker[Session], book: str | None = None) -> list
 
 @router.post("/jobs", response_model=JobOut, status_code=201, dependencies=[Depends(require_write_header)])
 def create_job(request: Request, body: NarrateRequest, factory: Sessions) -> JobOut:
-    folder = _book_dir(request, body.book)
-    known = {c.number for c in _chapter_map(folder)}
+    book = book_folder(request, body.book)
+    known = {c.number for c in read_book(book).chapters}
     chapters = sorted(set(body.chapters))
-    missing = [n for n in chapters if n not in known or _inside_file(folder, _text_path(folder, n)) is None]
+    missing = [n for n in chapters if n not in known or book.existing(book.text_path(n)) is None]
     if missing:
         raise HTTPException(status_code=409, detail=f"Chapters without text: {missing}.")
     with factory() as session:

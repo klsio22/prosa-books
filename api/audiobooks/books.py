@@ -1,15 +1,7 @@
-"""Read only book data straight from the book folders (no database yet, spec 016 T3).
+"""Read only book data from the book folders (layout in storage.py, spec 024)."""
 
-Folder layout (Portuguese names until the rename, spec 013 D5):
-    <slug>/livro.json        title, author, source PDF, kind, pages
-    <slug>/capitulos.json    chapter map: number, part, chapter (roman), first and last PDF page
-    <slug>/texto/capituloNN.txt
-    <slug>/audio/capitulos/capituloNN.mp3, <slug>/audio/<slug>-completo.mp3
-"""
-
-import json
+import hashlib
 import logging
-import re
 import shutil
 import subprocess
 import tempfile
@@ -21,9 +13,12 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi import Path as PathParam
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ValidationError
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
-from .media import SLUG_PATTERN
+from .models import ChapterReview
 from .naming import chapter_download_name
+from .storage import SLUG_PATTERN, BookFile, BookFolder, ChapterEntry, LocalBookStorage
 
 log = logging.getLogger(__name__)
 
@@ -31,33 +26,12 @@ Slug = Annotated[str, PathParam(pattern=SLUG_PATTERN)]
 ChapterNumber = Annotated[int, PathParam(ge=1, le=999)]
 PageNumber = Annotated[int, PathParam(ge=1, le=100_000)]
 
-MAX_JSON_BYTES = 1_000_000
 MAX_TEXT_BYTES = 5_000_000
 # Sharp enough for the review panel on large screens (the owner reads the page beside the text).
 PAGE_DPI = 150
 # Absolute paths of the external programs (present in the image).
 FFPROBE = shutil.which("ffprobe") or "/usr/bin/ffprobe"
 PDFTOPPM = shutil.which("pdftoppm") or "/usr/bin/pdftoppm"
-
-
-class BookMeta(BaseModel):
-    title: str
-    author: str = ""
-    source: str
-    kind: Literal["pdf-text", "pdf-scan", "epub"]
-    pages: int = 0
-
-
-class ChapterEntry(BaseModel):
-    number: int
-    part: int
-    chapter: str
-    firstPage: int  # noqa: N815 (JSON field name shared with the front end)
-    lastPage: int  # noqa: N815
-
-
-class ChapterMap(BaseModel):
-    chapters: list[ChapterEntry]
 
 
 class Book(BaseModel):
@@ -69,6 +43,9 @@ class Book(BaseModel):
     chapters: int
     chaptersWithText: int  # noqa: N815
     chaptersWithAudio: int  # noqa: N815
+    chaptersReviewed: int  # noqa: N815
+    voice: str
+    speed: float
     words: int
     audioSeconds: float  # noqa: N815
 
@@ -79,6 +56,8 @@ class Chapter(ChapterEntry):
     audioSeconds: float | None  # noqa: N815
     audioUrl: str | None  # noqa: N815
     downloadName: str | None  # noqa: N815
+    # "reviewed": the current text is the one the owner marked; "changed": it changed since (spec 026).
+    review: Literal["none", "reviewed", "changed"]
 
 
 class ChapterText(BaseModel):
@@ -89,54 +68,46 @@ class ChapterText(BaseModel):
 router = APIRouter(prefix="/api")
 
 
-def _root(request: Request) -> Path:
-    return request.app.state.settings.books_dir.resolve()
+def storage(request: Request) -> LocalBookStorage:
+    return LocalBookStorage(request.app.state.settings.books_dir)
 
 
-def _book_dir(request: Request, slug: str) -> Path:
-    root = _root(request)
-    folder = (root / slug).resolve()
-    if not folder.is_relative_to(root) or not (folder / "livro.json").is_file():
+def book_folder(request: Request, slug: str) -> BookFolder:
+    book = storage(request).book(slug)
+    if book is None:
         raise HTTPException(status_code=404, detail="Not found.")
-    return folder
+    return book
 
 
-def _read_json(path: Path) -> object:
-    if path.stat().st_size > MAX_JSON_BYTES:
-        raise ValueError("file too large")
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _meta(folder: Path) -> BookMeta:
+def read_book(book: BookFolder) -> BookFile:
     try:
-        return BookMeta.model_validate(_read_json(folder / "livro.json"))
+        return book.read_book()
     except (ValueError, ValidationError) as exc:
-        log.warning("bad livro.json in %s: %s", folder.name, type(exc).__name__)
+        log.warning("bad book.json in %s: %s", book.slug, type(exc).__name__)
         raise HTTPException(status_code=500, detail="Book data is invalid.") from exc
 
 
-def _chapter_map(folder: Path) -> list[ChapterEntry]:
-    path = folder / "capitulos.json"
-    if not path.is_file():
-        return []
+@lru_cache(maxsize=512)
+def text_sha256(path: str, mtime: float, size: int) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _reviews(request: Request | None, slug: str) -> dict[int, str]:
+    """Reviewed chapters of a book (number -> text hash). Empty when the database is not there."""
+    factory = getattr(request.app.state, "sessions", None) if request is not None else None
+    if factory is None:
+        return {}
     try:
-        return ChapterMap.model_validate(_read_json(path)).chapters
-    except (ValueError, ValidationError) as exc:
-        log.warning("bad capitulos.json in %s: %s", folder.name, type(exc).__name__)
-        raise HTTPException(status_code=500, detail="Chapter data is invalid.") from exc
-
-
-def _text_path(folder: Path, number: int) -> Path:
-    return folder / "texto" / f"capitulo{number:02d}.txt"
-
-
-def _audio_path(folder: Path, number: int) -> Path:
-    return folder / "audio" / "capitulos" / f"capitulo{number:02d}.mp3"
-
-
-def _inside_file(folder: Path, path: Path) -> Path | None:
-    resolved = path.resolve()
-    return resolved if resolved.is_relative_to(folder) and resolved.is_file() else None
+        with factory() as session:
+            rows = session.execute(
+                select(ChapterReview.chapter, ChapterReview.text_sha256).where(
+                    ChapterReview.book_slug == slug
+                )
+            )
+            return {number: digest for number, digest in rows}
+    except SQLAlchemyError:
+        log.warning("could not read the reviews of %s", slug)
+        return {}
 
 
 @lru_cache(maxsize=512)
@@ -166,29 +137,35 @@ def _stat_key(path: Path) -> tuple[str, float, int]:
     return str(path), st.st_mtime, st.st_size
 
 
-def _chapters(slug: str, folder: Path, title: str) -> list[Chapter]:
+def _chapters(book: BookFolder, meta: BookFile, request: Request | None = None) -> list[Chapter]:
     result = []
-    for entry in _chapter_map(folder):
-        text = _inside_file(folder, _text_path(folder, entry.number))
-        audio = _inside_file(folder, _audio_path(folder, entry.number))
+    reviews = _reviews(request, book.slug)
+    for entry in meta.chapters:
+        text = book.existing(book.text_path(entry.number))
+        audio = book.existing(book.audio_path(entry.number))
+        review: Literal["none", "reviewed", "changed"] = "none"
+        if text and entry.number in reviews:
+            same = text_sha256(*_stat_key(text)) == reviews[entry.number]
+            review = "reviewed" if same else "changed"
         result.append(
             Chapter(
                 **entry.model_dump(),
                 words=_word_count(*_stat_key(text)) if text else None,
                 hasText=text is not None,
                 audioSeconds=_duration(*_stat_key(audio)) if audio else None,
-                audioUrl=f"/api/books/{slug}/audio/{audio.name}" if audio else None,
-                downloadName=chapter_download_name(title, entry.number) if audio else None,
+                audioUrl=f"/api/books/{book.slug}/audio/{audio.name}" if audio else None,
+                downloadName=chapter_download_name(meta.title, entry.number) if audio else None,
+                review=review,
             )
         )
     return result
 
 
-def _book(slug: str, folder: Path) -> Book:
-    meta = _meta(folder)
-    chapters = _chapters(slug, folder, meta.title)
+def _book(book: BookFolder, request: Request | None = None) -> Book:
+    meta = read_book(book)
+    chapters = _chapters(book, meta, request)
     return Book(
-        slug=slug,
+        slug=book.slug,
         title=meta.title,
         author=meta.author,
         kind=meta.kind,
@@ -196,6 +173,9 @@ def _book(slug: str, folder: Path) -> Book:
         chapters=len(chapters),
         chaptersWithText=sum(c.hasText for c in chapters),
         chaptersWithAudio=sum(c.audioSeconds is not None for c in chapters),
+        chaptersReviewed=sum(c.review == "reviewed" for c in chapters),
+        voice=meta.voice,
+        speed=meta.speed,
         words=sum(c.words or 0 for c in chapters),
         audioSeconds=round(sum(c.audioSeconds or 0 for c in chapters), 1),
     )
@@ -203,34 +183,34 @@ def _book(slug: str, folder: Path) -> Book:
 
 @router.get("/books", response_model=list[Book])
 def list_books(request: Request) -> list[Book]:
-    root = _root(request)
-    if not root.is_dir():
-        return []
+    store = storage(request)
     books = []
-    for folder in sorted(p for p in root.iterdir() if p.is_dir()):
-        if re.fullmatch(SLUG_PATTERN, folder.name) and (folder / "livro.json").is_file():
-            try:
-                books.append(_book(folder.name, folder.resolve()))
-            except HTTPException:
-                continue
+    for slug in store.slugs():
+        book = store.book(slug)
+        if book is None:
+            continue
+        try:
+            books.append(_book(book, request))
+        except HTTPException:
+            continue
     return books
 
 
 @router.get("/books/{slug}", response_model=Book)
 def get_book(request: Request, slug: Slug) -> Book:
-    return _book(slug, _book_dir(request, slug))
+    return _book(book_folder(request, slug), request)
 
 
 @router.get("/books/{slug}/chapters", response_model=list[Chapter])
 def list_chapters(request: Request, slug: Slug) -> list[Chapter]:
-    folder = _book_dir(request, slug)
-    return _chapters(slug, folder, _meta(folder).title)
+    book = book_folder(request, slug)
+    return _chapters(book, read_book(book), request)
 
 
 @router.get("/books/{slug}/chapters/{number}/text", response_model=ChapterText)
 def chapter_text(request: Request, slug: Slug, number: ChapterNumber) -> ChapterText:
-    folder = _book_dir(request, slug)
-    path = _inside_file(folder, _text_path(folder, number))
+    book = book_folder(request, slug)
+    path = book.existing(book.text_path(number))
     if path is None or path.stat().st_size > MAX_TEXT_BYTES:
         raise HTTPException(status_code=404, detail="Not found.")
     return ChapterText(number=number, text=path.read_text(encoding="utf-8"))
@@ -238,9 +218,9 @@ def chapter_text(request: Request, slug: Slug, number: ChapterNumber) -> Chapter
 
 @router.get("/books/{slug}/pages/{page}.png")
 def page_image(request: Request, slug: Slug, page: PageNumber) -> FileResponse:
-    folder = _book_dir(request, slug)
-    meta = _meta(folder)
-    pdf = _inside_file(folder, folder / meta.source)
+    book = book_folder(request, slug)
+    meta = read_book(book)
+    pdf = book.source()
     if pdf is None or meta.kind == "epub" or (meta.pages and page > meta.pages):
         raise HTTPException(status_code=404, detail="Not found.")
     # Work files only: rendered on demand into the container's temporary folder.

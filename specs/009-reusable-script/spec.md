@@ -1,6 +1,6 @@
 # 009: One command for any book
 
-Status: DRAFT (2026-12-21)
+Status: SUPERSEDED (2026-12-22) by `scripts/gerar_livro.sh` (spec 012), run in the app image with `./run.sh generate <book>` (spec 016), and by the job queue of the app.
 Depends on: 008
 Where to run: project root, in `scripts/`
 
@@ -16,8 +16,8 @@ One command that takes a PDF and a chapter list and delivers the MP3s. Default e
 Graphical interface, publishing or distributing audio.
 
 ## Owner decisions
-- [ ] D1. Language of the glue script. Recommendation: Python.
-- [ ] D2. Process a whole book from a chapter index. Recommendation: later, in its own spec, after chapter 1 works.
+- [x] D1. DROPPED (2026-12-22), superseded. Language of the glue script. Recommendation: Python.
+- [x] D2. DROPPED (2026-12-22), superseded. Process a whole book from a chapter index. Recommendation: later, in its own spec, after chapter 1 works.
 
 ## Proposal
 `scripts/pdf_para_audiolivro.py --pdf ... --capitulos capitulos.json` with steps that can be skipped (for example, use an already reviewed `.txt`). It calls the existing scripts instead of duplicating them.
@@ -27,9 +27,9 @@ Graphical interface, publishing or distributing audio.
 - `scripts/README.md` explains the use.
 
 ## Tasks
-- [ ] T1. Write the script from the manual steps.
-- [ ] T2. Test with chapter 1.
-- [ ] T3. Update `scripts/README.md`.
+- [x] T1. DROPPED (2026-12-22), superseded. Write the script from the manual steps.
+- [x] T2. DROPPED (2026-12-22), superseded. Test with chapter 1.
+- [x] T3. DROPPED (2026-12-22), superseded. Update `scripts/README.md`.
 
 ## Risks
 - Books with other layouts (two columns, footnotes) need cleanup changes.

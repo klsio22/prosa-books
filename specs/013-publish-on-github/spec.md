@@ -1,6 +1,6 @@
 # 013: Prepare the project to be opened on GitHub
 
-Status: IN PROGRESS (2026-12-21). Repository created and pushed as PRIVATE (`klsio22/audios-books`). License MIT (D1). Still open: making it public.
+Status: IN PROGRESS (2026-12-21). Repository created and pushed as PRIVATE (`klsio22/audios-books`). License MIT (D1). Still open: making it public. Owner (2026-12-22): stays private until the app is more refined; this is the last item of the backlog.
 Depends on: nothing to plan; execute only when the owner asks
 Where to run: project root
 

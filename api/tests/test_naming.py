@@ -25,6 +25,6 @@ def test_chapter_and_book_names():
 
 
 def test_download_name_from_file():
-    assert download_name("O Idiota", "capitulo07.mp3", "chapter") == "o_idiota_capitulo_07.mp3"
-    assert download_name("O Idiota", "o-idiota-completo.mp3", "book") == "o_idiota_completo.mp3"
+    assert download_name("O Idiota", "chapter07.mp3", "chapter") == "o_idiota_capitulo_07.mp3"
+    assert download_name("O Idiota", "o-idiota-full.mp3", "book") == "o_idiota_completo.mp3"
     assert download_name("O Idiota", "extra-faixa.mp3", "chapter") == "o_idiota_extra_faixa.mp3"

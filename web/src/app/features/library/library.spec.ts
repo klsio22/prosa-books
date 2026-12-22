@@ -13,6 +13,9 @@ const BOOK = {
   chapters: 3,
   chaptersWithText: 1,
   chaptersWithAudio: 1,
+  chaptersReviewed: 0,
+  voice: 'pm_santa',
+  speed: 1,
   words: 7,
   audioSeconds: 1362,
 };

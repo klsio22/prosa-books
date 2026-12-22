@@ -1,0 +1,2 @@
+# False positives reviewed by hand: file names, not secrets.
+f14517c88c606744a6f44c31325ee75f88737513:scripts/migrate_books_layout.py:generic-api-key:36

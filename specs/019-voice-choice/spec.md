@@ -1,6 +1,6 @@
 # 019: Voice choice
 
-Status: DRAFT (2026-12-21)
+Status: DONE (2026-12-22) except T4 (voice mixing, later, owner's call).
 Depends on: 016 (API and database), 022 (screen)
 Where to run: project root
 
@@ -19,7 +19,7 @@ Voice cloning, voices of other languages, other engines (Piper stays optional an
 
 ## Owner decisions
 - [ ] D1. Voice per book, with a per chapter override as a later improvement. Assumed (2026-12-21), owner to confirm.
-- [ ] D2. Sample sentence: a short text written for the project (not from a book), so the samples can be generated in the image or committed. Recommendation: generate them on the first run into the `models` volume (no audio files in git).
+- [x] D2. Done (2026-12-22): a neutral sentence, samples generated into the `models` volume (`api/audiobooks/samples.py`). Sample sentence: a short text written for the project (not from a book), so the samples can be generated in the image or committed. Recommendation: generate them on the first run into the `models` volume (no audio files in git).
 - [ ] D3. Mixing two voices (Kokoro can average voice tensors). Not promised: test first, later.
 
 ## Proposal
@@ -35,10 +35,11 @@ Voice cloning, voices of other languages, other engines (Piper stays optional an
 - An unknown voice name in the API gives 400.
 
 ## Tasks
-- [ ] T1. Sample sentence and `samples` job.
-- [ ] T2. Voice and speed in the book model and API, with validation.
-- [ ] T3. Voice cards in the interface (spec 022).
+- [x] T1. Sample sentence and `samples` job (`api/audiobooks/samples.py`, 2026-12-22).
+- [x] T2. Voice and speed in the book model and API, with validation. Done (2026-12-22): `voice` and `speed` in `book.json` (defaults `pm_santa` and 1.0), `PUT /api/books/{slug}/voice` (write header, voice from the three Kokoro voices, speed 0.5 to 2.0, atomic write of `book.json`), returned with the book; the page loads them and saves each choice, with a status line instead of a toast.
+- [x] T3. Voice cards in the interface (spec 022), with sample playback and a speed control (2026-12-22).
 - [ ] T4. Test D3 (mixing) and record the result, later.
 
 ## Log
 - 2026-12-21: spec created from the owner's request.
+- 2026-12-22: T2 done; the choice lives in `book.json` so it travels with the book folder. pytest 153 and Vitest 41 passed; on the real app the book shows `pm_santa`, 1.0 until the owner picks another voice.

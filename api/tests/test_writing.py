@@ -15,19 +15,23 @@ WRITE = {"X-Audiobooks": "1"}
 def client(tmp_path: Path, web_dir: Path, monkeypatch):
     books = tmp_path / "books"
     book = books / "livro-teste"
-    (book / "texto").mkdir(parents=True)
-    (book / "livro.json").write_text(
-        json.dumps({"title": "Livro", "source": "livro-teste.pdf", "kind": "pdf-text", "pages": 40}),
-        encoding="utf-8",
-    )
+    (book / "text").mkdir(parents=True)
     chapters = [
         {"number": 1, "part": 1, "chapter": "I", "firstPage": 3, "lastPage": 10},
         {"number": 2, "part": 1, "chapter": "II", "firstPage": 11, "lastPage": 20},
         {"number": 3, "part": 2, "chapter": "I", "firstPage": 21, "lastPage": 40},
     ]
-    (book / "capitulos.json").write_text(json.dumps({"chapters": chapters}), encoding="utf-8")
-    (book / "livro-teste.pdf").write_bytes(b"%PDF-1.1\n")
-    (book / "texto" / "capitulo01.txt").write_text("Texto antigo do capítulo um.\n", encoding="utf-8")
+    meta = {
+        "title": "Livro",
+        "source": "livro-teste.pdf",
+        "kind": "pdf-text",
+        "pages": 40,
+        "chapters": chapters,
+    }
+    (book / "book.json").write_text(json.dumps(meta), encoding="utf-8")
+    (book / "source").mkdir()
+    (book / "source" / "livro-teste.pdf").write_bytes(b"%PDF-1.1\n")
+    (book / "text" / "chapter01.txt").write_text("Texto antigo do capítulo um.\n", encoding="utf-8")
 
     calls = []
 
@@ -50,15 +54,15 @@ def test_extract_creates_and_skips(client):
     assert r.status_code == 200
     status = {x["number"]: x["status"] for x in r.json()}
     assert status == {1: "skipped", 2: "created", 3: "created"}
-    assert (book / "texto" / "capitulo02.txt").read_text(encoding="utf-8").startswith("Capítulo dois.\n")
+    assert (book / "text" / "chapter02.txt").read_text(encoding="utf-8").startswith("Capítulo dois.\n")
     assert (
-        (book / "texto" / "capitulo03.txt")
+        (book / "text" / "chapter03.txt")
         .read_text(encoding="utf-8")
         .startswith("Parte segunda. Capítulo um.")
     )
     assert calls == [(11, 20, "Capítulo dois."), (21, 40, "Parte segunda. Capítulo um.")]
     # The old text was not touched.
-    assert (book / "texto" / "capitulo01.txt").read_text(encoding="utf-8") == "Texto antigo do capítulo um.\n"
+    assert (book / "text" / "chapter01.txt").read_text(encoding="utf-8") == "Texto antigo do capítulo um.\n"
 
 
 def test_extract_overwrite_keeps_a_backup(client):
@@ -67,23 +71,23 @@ def test_extract_overwrite_keeps_a_backup(client):
         "/api/books/livro-teste/chapters/extract", json={"chapters": [1], "overwrite": True}, headers=WRITE
     )
     assert r.json()[0]["status"] == "replaced"
-    backups = list((book / "texto" / "backup").glob("capitulo01-*.txt"))
+    backups = list((book / "text" / "backup").glob("chapter01-*.txt"))
     assert len(backups) == 1
     assert backups[0].read_text(encoding="utf-8") == "Texto antigo do capítulo um.\n"
 
 
 def test_failed_extraction_does_not_change_the_text(client, monkeypatch):
     c, book, _ = client
-    chapters = json.loads((book / "capitulos.json").read_text())
-    chapters["chapters"][0]["firstPage"] = 999
-    chapters["chapters"][0]["lastPage"] = 999
-    (book / "capitulos.json").write_text(json.dumps(chapters), encoding="utf-8")
+    meta = json.loads((book / "book.json").read_text())
+    meta["chapters"][0]["firstPage"] = 999
+    meta["chapters"][0]["lastPage"] = 999
+    (book / "book.json").write_text(json.dumps(meta), encoding="utf-8")
     r = c.post(
         "/api/books/livro-teste/chapters/extract", json={"chapters": [1], "overwrite": True}, headers=WRITE
     )
     assert r.json()[0]["status"] == "failed"
-    assert (book / "texto" / "capitulo01.txt").read_text(encoding="utf-8") == "Texto antigo do capítulo um.\n"
-    assert not (book / "texto" / "backup").exists()
+    assert (book / "text" / "chapter01.txt").read_text(encoding="utf-8") == "Texto antigo do capítulo um.\n"
+    assert not (book / "text" / "backup").exists()
 
 
 def test_extract_unknown_chapter(client):
@@ -103,10 +107,8 @@ def test_save_text_with_backup(client):
     )
     assert r.status_code == 200
     assert r.json() == {"number": 1, "words": 4, "backup": True}
-    assert (book / "texto" / "capitulo01.txt").read_text(
-        encoding="utf-8"
-    ) == "Texto revisado.\nSegunda linha\n"
-    assert len(list((book / "texto" / "backup").glob("*.txt"))) == 1
+    assert (book / "text" / "chapter01.txt").read_text(encoding="utf-8") == "Texto revisado.\nSegunda linha\n"
+    assert len(list((book / "text" / "backup").glob("*.txt"))) == 1
 
 
 def test_save_rejects_empty_unknown_and_extra_fields(client):
@@ -131,7 +133,7 @@ def test_writes_need_the_protection_header_and_same_origin(client, headers):
     assert r.status_code == 403
     r = c.post("/api/books/livro-teste/chapters/extract", json={"chapters": [2]}, headers=headers)
     assert r.status_code == 403
-    assert not (book / "texto" / "capitulo02.txt").exists()
+    assert not (book / "text" / "chapter02.txt").exists()
 
 
 def test_same_origin_is_accepted(client):
@@ -147,8 +149,47 @@ def test_symlinked_text_is_not_written(client, tmp_path):
     c, book, _ = client
     outside = tmp_path / "outside.txt"
     outside.write_text("keep", encoding="utf-8")
-    target = book / "texto" / "capitulo02.txt"
+    target = book / "text" / "chapter02.txt"
     target.symlink_to(outside)
     r = c.put("/api/books/livro-teste/chapters/2/text", json={"text": "hack"}, headers=WRITE)
     assert r.status_code == 404
     assert outside.read_text(encoding="utf-8") == "keep"
+
+
+def test_voice_and_speed_are_kept_in_the_book(client):
+    c, book, _ = client
+    before = json.loads((book / "book.json").read_text(encoding="utf-8"))
+    assert c.get("/api/books/livro-teste").json()["voice"] == "pm_santa"
+    r = c.put("/api/books/livro-teste/voice", json={"voice": "pf_dora", "speed": 1.15}, headers=WRITE)
+    assert r.status_code == 200
+    assert r.json() == {"voice": "pf_dora", "speed": 1.15}
+    after = json.loads((book / "book.json").read_text(encoding="utf-8"))
+    assert (after["voice"], after["speed"]) == ("pf_dora", 1.15)
+    # Everything else in book.json is kept.
+    assert {k: v for k, v in after.items() if k not in ("voice", "speed")} == {
+        k: v
+        for k, v in {**before, "version": 1, "author": "", "pages": 40}.items()
+        if k not in ("voice", "speed")
+    }
+    data = c.get("/api/books/livro-teste").json()
+    assert (data["voice"], data["speed"]) == ("pf_dora", 1.15)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"voice": "outra", "speed": 1},
+        {"voice": "pf_dora", "speed": 9},
+        {"voice": "pf_dora"},
+        {"voice": "pf_dora", "speed": 1, "x": 1},
+    ],
+)
+def test_bad_voice_choice(client, body):
+    c, book, _ = client
+    assert c.put("/api/books/livro-teste/voice", json=body, headers=WRITE).status_code == 422
+    assert "voice" not in json.loads((book / "book.json").read_text(encoding="utf-8"))
+
+
+def test_voice_needs_the_write_header(client):
+    c, _, _ = client
+    assert c.put("/api/books/livro-teste/voice", json={"voice": "pf_dora", "speed": 1}).status_code == 403

@@ -44,17 +44,14 @@ FAKE_JOIN = '#!/bin/sh\nprintf joined > "$2"\n'
 def setup(tmp_path: Path, web_dir: Path, pg_url: str):
     books = tmp_path / "books"
     book = books / "livro-teste"
-    (book / "texto").mkdir(parents=True)
-    (book / "livro.json").write_text(
-        json.dumps({"title": "Livro", "author": "Autora", "source": "x.pdf", "kind": "pdf-text"}),
-        encoding="utf-8",
-    )
+    (book / "text").mkdir(parents=True)
     chapters = [
         {"number": n, "part": 1, "chapter": r, "firstPage": n, "lastPage": n}
         for n, r in ((1, "I"), (2, "II"))
     ]
-    (book / "capitulos.json").write_text(json.dumps({"chapters": chapters}), encoding="utf-8")
-    (book / "texto" / "capitulo01.txt").write_text("Capítulo um.\nUma frase.\n", encoding="utf-8")
+    meta = {"title": "Livro", "author": "Autora", "source": "x.pdf", "kind": "pdf-text", "chapters": chapters}
+    (book / "book.json").write_text(json.dumps(meta), encoding="utf-8")
+    (book / "text" / "chapter01.txt").write_text("Capítulo um.\nUma frase.\n", encoding="utf-8")
     scripts = tmp_path / "scripts"
     scripts.mkdir()
     (scripts / "texto_para_mp3_kokoro.py").write_text(FAKE_NARRATOR, encoding="utf-8")
@@ -140,8 +137,8 @@ def test_worker_narrates_and_joins(setup):
     with factory() as s:
         job = s.get(Job, job_id)
         assert (job.status, job.progress, job.message) == ("done", 100, "Pronto")
-    assert (book / "audio" / "capitulos" / "capitulo01.mp3").read_bytes() == b"ID3pm_santa"
-    assert (book / "audio" / "livro-teste-completo.mp3").read_bytes() == b"joined"
+    assert (book / "audio" / "chapters" / "chapter01.mp3").read_bytes() == b"ID3pm_santa"
+    assert (book / "audio" / "livro-teste-full.mp3").read_bytes() == b"joined"
 
 
 def test_worker_cancels_a_running_job(setup, monkeypatch):
@@ -168,7 +165,7 @@ def test_worker_cancels_a_running_job(setup, monkeypatch):
     t.join(timeout=20)
     with factory() as s:
         assert s.get(Job, job_id).status == "cancelled"
-    assert not (book / "audio" / "capitulos" / "capitulo01.mp3").exists()
+    assert not (book / "audio" / "chapters" / "chapter01.mp3").exists()
 
 
 def test_failed_narration_is_reported(setup):

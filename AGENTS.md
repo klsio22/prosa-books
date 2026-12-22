@@ -24,11 +24,11 @@ Project to make free audiobooks on the user's computer from PDFs (OCR + Kokoro).
 
 ## Copyright
 
-Books (PDF, extracted text, audio) live only in `livros/`, which git ignores. Never commit, send or publish them. Use is personal.
+Books (PDF, extracted text, audio) live only in `books/`, which git ignores. Never commit, send or publish them. Use is personal.
 
 ## Book folders
 
-Each book has `livros/<slug>/` with `livro.json` (title, author, source, kind, pages), `capitulos.json` (chapter map), `<slug>.pdf`, `ocr/` (raw OCR text), `texto/` (clean text, one `.txt` per chapter) and `audio/` (`capitulos/` and `<slug>-completo.mp3`). Work files (page images, logs, tests) go in `.tmp/<topic>/`.
+Each book has `books/<slug>/` with `book.json` (title, author, kind, pages, source file name, chapter map), `source/` (the original PDF or EPUB), `text/` (clean text, `chapterNN.txt`, backups in `text/backup/`), `audio/` (`chapters/chapterNN.mp3` and `<slug>-full.mp3`) and `ocr/` (raw OCR text, scanned books only). Only `api/audiobooks/storage.py` builds these paths (spec 024). Work files (page images, logs, tests) go in `.tmp/<topic>/`.
 
 ## Hand-off between agents
 
@@ -43,6 +43,7 @@ Project skills live in `.claude/skills/` (plain Markdown, readable by any AI). U
 - `owasp-security`: any code that touches input, files, paths, uploads, subprocesses, SQL, HTTP or dependencies.
 - `python-fastapi-best-practices`: the API, the worker, migrations and Python scripts.
 - `angular-best-practices`: the Angular front end in `web/` (official Angular guide plus project rules).
+- `ux-accessibility`: any screen, panel, button, dialog or style in `web/` (WCAG 2.2 AA, actions next to what they act on, no dead buttons, confirm before deleting).
 - `docker-best-practices`: Dockerfile, compose files, `.dockerignore`, `run.sh`.
 - `dependency-versions-and-cves`: before adding or upgrading any image, runtime or package: latest stable version from the official source and a check for known vulnerabilities.
 - `spec` and `handoff`: plans in `specs/` and the hand-off file. This project writes specs in English (see "Language" above), which overrides the Portuguese default inside those skills.

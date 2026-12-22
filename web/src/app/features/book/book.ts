@@ -7,6 +7,8 @@ import { AudioFile, Book, BooksService, Chapter } from '../../core/books.service
 import { Job, JobsService } from '../../core/jobs.service';
 import { PlaybackService, SavedPosition } from '../../core/playback.service';
 import { ResumePlayback } from '../../shared/resume-playback.directive';
+import { ConfirmDialog } from '../../shared/confirm-dialog';
+import { NgTemplateOutlet } from '@angular/common';
 import { ToastService } from '../../core/toast.service';
 import { JobBar } from '../../shared/job-bar';
 import { STRINGS } from '../../strings';
@@ -30,7 +32,7 @@ type PageState = { status: 'loading' } | { status: 'notFound' } | { status: 'err
 
 @Component({
   selector: 'app-book',
-  imports: [RouterLink, JobBar, ResumePlayback],
+  imports: [RouterLink, JobBar, ResumePlayback, ConfirmDialog, NgTemplateOutlet],
   templateUrl: './book.html',
   styleUrl: './book.css',
 })
@@ -109,6 +111,8 @@ export class BookPage {
   protected readonly selected = signal<ReadonlySet<number>>(new Set());
   protected readonly voice = signal('pm_santa');
   protected readonly speed = signal(1);
+  protected readonly voiceStatus = signal('');
+  private voiceFor = '';
 
   // Review panel.
   protected readonly reviewNumber = signal<number | null>(null);
@@ -181,8 +185,40 @@ export class BookPage {
   });
   /** Selected chapters that have text and no audio yet. */
   protected readonly toNarrate = computed(() =>
-    (this.data()?.chapters ?? []).filter((c) => this.selected().has(c.number) && c.hasText && !c.audioUrl),
+    this.selectedChapters().filter((c) => c.hasText && !c.audioUrl),
   );
+  protected readonly selectedChapters = computed(() =>
+    (this.data()?.chapters ?? []).filter((c) => this.selected().has(c.number)),
+  );
+  /** Selected chapters the extract button would work on. */
+  protected readonly toExtract = computed(() =>
+    this.selectedChapters().filter((c) => this.overwrite() || !c.hasText),
+  );
+  /** Why a button of the selection bar cannot run now (skill ux-accessibility: never a dead button). */
+  protected readonly extractReason = computed(() =>
+    this.selected().size > 0 && this.toExtract().length === 0 ? this.text.reasonAllHaveText : '',
+  );
+  protected readonly generateReason = computed(() => {
+    const chosen = this.selectedChapters();
+    if (chosen.length === 0) {
+      return '';
+    }
+    if (this.activeJob()) {
+      return this.text.reasonJobRunning;
+    }
+    if (!chosen.some((c) => c.hasText)) {
+      return this.text.reasonNoText;
+    }
+    return this.toNarrate().length === 0 ? this.text.reasonAllHaveAudio : '';
+  });
+  protected readonly voiceName = computed(() => this.voices.find((v) => v.id === this.voice())?.name ?? this.voice());
+
+  // Delete with confirmation (spec 025).
+  protected readonly confirm = signal<{ what: 'audio' | 'text'; chapter: number; label: string } | null>(null);
+  protected readonly deleting = signal(false);
+
+  // Review text size, remembered on this computer.
+  protected readonly textSize = signal(readTextSize());
   protected readonly starting = signal(false);
   private readonly seenStatus = new Map<number, Job['status']>();
 
@@ -191,7 +227,10 @@ export class BookPage {
     this.jobsApi.connect();
     effect(() => {
       if (this.data()) {
-        untracked(() => this.restoreLast());
+        untracked(() => {
+          this.restoreLast();
+          this.loadVoice();
+        });
       }
     });
     // Tell the listener when a job of this book ends, and reload the chapters to show the new audio.
@@ -260,6 +299,91 @@ export class BookPage {
       }
       return next;
     });
+  }
+
+  protected readonly reviewing = signal(false);
+
+  protected statusClass(c: Chapter): string {
+    if (!c.hasText) {
+      return 's-none';
+    }
+    return c.review === 'reviewed' ? 's-reviewed' : c.review === 'changed' ? 's-changed' : 's-extracted';
+  }
+
+  protected statusText(c: Chapter): string {
+    if (!c.hasText) {
+      return this.text.textNo;
+    }
+    return c.review === 'reviewed' ? this.text.reviewed : c.review === 'changed' ? this.text.reviewChanged : this.text.textYes;
+  }
+
+  protected setReviewed(chapter: Chapter, reviewed: boolean): void {
+    const d = this.data();
+    if (!d || this.reviewing()) {
+      return;
+    }
+    this.reviewing.set(true);
+    this.api.setReviewed(d.book.slug, chapter.number, reviewed).subscribe({
+      next: () => {
+        this.reviewing.set(false);
+        this.toasts.show('success', reviewed ? this.text.markedReviewed : this.text.unmarkedReviewed);
+        this.reload.update((n) => n + 1);
+      },
+      error: () => {
+        this.reviewing.set(false);
+        this.toasts.show('error', this.text.reviewFailed);
+      },
+    });
+  }
+
+  protected clearSelection(): void {
+    this.selected.set(new Set());
+  }
+
+  protected askDelete(what: 'audio' | 'text', chapter: Chapter): void {
+    this.confirm.set({ what, chapter: chapter.number, label: this.chapterLabel(chapter.part, chapter.chapter) });
+  }
+
+  protected confirmed(ok: boolean): void {
+    const request = this.confirm();
+    const d = this.data();
+    this.confirm.set(null);
+    if (!ok || !request || !d || this.deleting()) {
+      return;
+    }
+    this.deleting.set(true);
+    this.api.deleteChapterFile(d.book.slug, request.chapter, request.what).subscribe({
+      next: () => {
+        this.deleting.set(false);
+        if (request.what === 'audio') {
+          // The chapter and the whole book file changed: close a player that uses either.
+          const now = this.playing();
+          if (now && (now.file === `chapter${String(request.chapter).padStart(2, '0')}.mp3` || now.file === this.fullBook()?.name)) {
+            this.playing.set(null);
+          }
+          this.toasts.show('success', this.text.deletedAudio);
+        } else {
+          this.draft.set(null);
+          this.textReload.update((n) => n + 1);
+          this.toasts.show('success', this.text.deletedText);
+        }
+        this.reload.update((n) => n + 1);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.deleting.set(false);
+        this.toasts.show('error', err.status === 409 ? this.text.deleteBusy : this.text.deleteFailed);
+      },
+    });
+  }
+
+  protected changeTextSize(step: number): void {
+    const size = Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, this.textSize() + step));
+    this.textSize.set(size);
+    try {
+      localStorage.setItem(TEXT_SIZE_KEY, String(size));
+    } catch {
+      // Storage can be blocked; the size still applies to this visit.
+    }
   }
 
   protected chooseReview(event: Event): void {
@@ -344,6 +468,50 @@ export class BookPage {
     this.speed.set(Number((event.target as HTMLInputElement).value));
   }
 
+  /** The voice and speed saved in the book, once per book (a reload after a job keeps local edits). */
+  private loadVoice(): void {
+    const d = this.data();
+    if (!d || this.voiceFor === d.book.slug) {
+      return;
+    }
+    this.voiceFor = d.book.slug;
+    this.voice.set(d.book.voice ?? 'pm_santa');
+    this.speed.set(d.book.speed ?? 1);
+  }
+
+  protected chooseVoice(voice: string): void {
+    this.voice.set(voice);
+    this.saveVoice();
+  }
+
+  /** Keep the choice in the book; the status line confirms it (no toast for information). */
+  protected saveVoice(): void {
+    const d = this.data();
+    if (!d) {
+      return;
+    }
+    this.api.saveVoice(d.book.slug, this.voice(), this.speed()).subscribe({
+      next: () => this.voiceStatus.set(this.text.voiceSaved),
+      error: () => {
+        this.voiceStatus.set('');
+        this.toasts.show('error', this.text.voiceSaveFailed);
+      },
+    });
+  }
+
+  /** Play opens the player under its row; pressing again on the same row closes it (spec 025 D1). */
+  protected togglePlay(label: string, src: string): void {
+    if (this.playing()?.src === src) {
+      this.playing.set(null);
+      return;
+    }
+    this.play(label, src);
+  }
+
+  protected isOpen(src: string | null | undefined): boolean {
+    return !!src && this.playing()?.src === src;
+  }
+
   protected play(label: string, src: string): void {
     const d = this.data();
     const file = decodeURIComponent(src.split('/').pop() ?? '');
@@ -402,5 +570,19 @@ export class BookPage {
 
   protected audioFailed(): void {
     this.toasts.show('error', STRINGS.common.audioError);
+  }
+}
+
+const TEXT_SIZE_KEY = 'audiobooks.reviewTextSize';
+const TEXT_SIZE_MIN = 16;
+const TEXT_SIZE_MAX = 28;
+const TEXT_SIZE_DEFAULT = 18;
+
+function readTextSize(): number {
+  try {
+    const saved = Number(localStorage.getItem(TEXT_SIZE_KEY));
+    return saved >= TEXT_SIZE_MIN && saved <= TEXT_SIZE_MAX ? saved : TEXT_SIZE_DEFAULT;
+  } catch {
+    return TEXT_SIZE_DEFAULT;
   }
 }

@@ -6,7 +6,6 @@ the script), reads its paragraph progress, then joins the book MP3 with juntar_m
 A job left "running" by a stopped worker goes back to the queue.
 """
 
-import json
 import logging
 import os
 import queue
@@ -26,13 +25,14 @@ from sqlalchemy.orm import Session, sessionmaker
 from .config import Settings
 from .database import engine_for, session_factory
 from .db import database_ok
+from .joining import join_full_book
 from .models import Job
+from .storage import LocalBookStorage
 
 log = logging.getLogger("audiobooks.worker")
 
 STALE_AFTER = timedelta(minutes=3)
 HEARTBEAT_SECONDS = 5.0
-JOIN_TIMEOUT = 1800
 
 
 class Cancelled(Exception):
@@ -83,14 +83,6 @@ def claim(factory: sessionmaker[Session]) -> int | None:
         return job.id
 
 
-def _book_meta(folder: Path) -> tuple[str, str]:
-    try:
-        data = json.loads((folder / "livro.json").read_text(encoding="utf-8"))
-        return str(data.get("title", folder.name)), str(data.get("author", ""))
-    except (OSError, ValueError):
-        return folder.name, ""
-
-
 def _stop_process(proc: subprocess.Popen[str]) -> None:
     try:
         os.killpg(proc.pid, signal.SIGTERM)
@@ -104,20 +96,23 @@ def _stop_process(proc: subprocess.Popen[str]) -> None:
 
 
 def narrate(settings: Settings, factory: sessionmaker[Session], job: Job, stop: threading.Event) -> None:
-    root = settings.books_dir.resolve()
-    folder = (root / job.book_slug).resolve()
-    if not folder.is_relative_to(root) or not folder.is_dir():
+    book = LocalBookStorage(settings.books_dir).book(job.book_slug)
+    if book is None:
         raise RuntimeError("Livro não encontrado.")
     chapters = [int(n) for n in job.payload["chapters"]]
-    title, author = _book_meta(folder)
-    out_dir = folder / "audio" / "capitulos"
+    try:
+        meta = book.read_book()
+        title, author = meta.title, meta.author
+    except (OSError, ValueError):
+        title, author = book.slug, ""
+    out_dir = book.chapters_audio_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     python = os.environ.get("KOKORO_PYTHON") or sys.executable
 
     with tempfile.TemporaryDirectory(prefix="narrate-") as tmp:
         for n in chapters:
-            src = (folder / "texto" / f"capitulo{n:02d}.txt").resolve()
-            if not src.is_relative_to(folder) or not src.is_file():
+            src = book.existing(book.text_path(n))
+            if src is None:
                 raise RuntimeError(f"Capítulo {n} sem texto.")
             shutil.copyfile(src, Path(tmp) / src.name)
         cmd = [
@@ -171,14 +166,7 @@ def narrate(settings: Settings, factory: sessionmaker[Session], job: Job, stop: 
             raise RuntimeError(f"A narração falhou (código {proc.returncode}). {detail}".strip())
 
     _set(factory, job.id, progress=99, message="Juntando o livro completo...", heartbeat_at=_now())
-    join = [
-        str(settings.scripts_dir / "juntar_mp3.sh"), str(out_dir),
-        str(folder / "audio" / f"{folder.name}-completo.mp3"), "-f", "-t", title, "-l", title,
-    ]  # fmt: skip
-    if author:
-        join += ["-a", author]
-    result = subprocess.run(join, capture_output=True, text=True, timeout=JOIN_TIMEOUT, check=False)  # noqa: S603
-    if result.returncode != 0:
+    if not join_full_book(settings.scripts_dir, book, title, author):
         raise RuntimeError("Não foi possível juntar o livro completo.")
 
 
