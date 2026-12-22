@@ -37,6 +37,14 @@ Updated 2026-12-22 by Claude Opus 5.5. Next agent: read this file and specs/READ
 
 ## Tasks
 
+### 2026-12-22 · 016 T3, 022 · Narration from the page with a job queue · DONE · Claude Opus 5.5
+- Done: database layer (SQLAlchemy, Alembic, first migration), job routes and SSE, real worker with paragraph progress, cancel and requeue, generate button and job bar on the page, PostgreSQL service in CI.
+- Files: `api/audiobooks/{models,database,jobs,worker}.py`, `api/audiobooks/migrations/`, `api/tests/test_jobs.py`, `scripts/texto_para_mp3_kokoro.py` (`--progresso`), `requirements/{api.in,api.txt,image.txt}`, `web/src/app/core/jobs.service.ts`, `web/src/app/shared/job-bar.ts`, `web/src/app/features/book/*`, `.github/workflows/ci.yml`, specs 016, 022, this file.
+- Commits/branch: `feat/narration-jobs` (worktree), stacked on `feat/extract-and-save-text` (PR 12), PR into `develop`.
+- How I checked: pytest 82 passed against PostgreSQL 18.7 (narrate and join with fake scripts, cancel while running, failure message, stale requeue, idempotent migration, 503 without database); Vitest 31 passed; on the real stack the api applied migration 0001, the worker took job 1 (chapter 2, 86 paragraphs) and reported paragraph progress through `/api/events`.
+- Missing: upload of a new book from the page; "Marcar como revisado".
+- Watch out: local tests need a PostgreSQL on a user network (this machine's Docker has no default bridge): `docker network create audiobooks-test` and run the container with `--network audiobooks-test -p 127.0.0.1:55432:5432`, then `TEST_DATABASE_URL=postgresql://test:test@127.0.0.1:55432/test`.
+
 ### 2026-12-22 · 016, 018, 022 · Extract and save chapter texts from the page · DONE · Claude Opus 5.5
 - Done: extract selected chapters from the PDF and save the edited text, from the page; protection header for every changing request; spoken titles by the owner's rule; backups in `texto/backup/`.
 - Files: `api/audiobooks/{writing,security,titles}.py`, `api/tests/test_{writing,titles}.py`, `web/src/app/core/write-header.interceptor.ts`, `web/src/app/features/book/*`, `docker-compose.yml` (api writes to the books folder), specs 016, 018, 022, this file.

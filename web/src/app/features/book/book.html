@@ -263,9 +263,17 @@
 
       <section class="panel" id="p05" aria-labelledby="h05">
         <h2 id="h05"><span class="num">05</span> {{ text.p05 }}</h2>
-        <button type="button" class="btn primary" disabled [title]="common.notReady">
-          {{ text.generate }}
-        </button>
+        <div class="actions">
+          <button
+            type="button"
+            class="btn primary"
+            [disabled]="toNarrate().length === 0 || !!activeJob() || starting()"
+            (click)="generate()"
+          >
+            {{ toNarrate().length ? text.generateCount(toNarrate().length) : text.generate }}
+          </button>
+          <span class="muted">{{ text.generateHint }}</span>
+        </div>
         <ol class="tracks">
           @for (c of withAudio(); track c.number) {
             <li class="track">
@@ -314,4 +322,8 @@
       </section>
     </div>
   </div>
+
+  @if (activeJob(); as job) {
+    <app-job-bar [job]="job" (cancel)="cancelJob($event)" />
+  }
 }
