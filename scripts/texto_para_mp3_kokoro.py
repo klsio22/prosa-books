@@ -24,16 +24,18 @@ def ler_paragrafos(caminho: Path) -> list[str]:
     return [linha.strip() for linha in linhas if linha.strip()]
 
 
-def gerar_wav(pipe, paragrafos, voz, velocidade, pausa, destino: Path) -> float:
+def gerar_wav(pipe, paragrafos, voz, velocidade, pausa, destino: Path, ao_paragrafo=None) -> float:
     import numpy as np
     import soundfile as sf
 
     silencio = np.zeros(int(TAXA * pausa), dtype=np.float32)
     partes = []
-    for paragrafo in paragrafos:
+    for n, paragrafo in enumerate(paragrafos, start=1):
         for _, _, audio in pipe(paragrafo, voice=voz, speed=velocidade):
             partes.append(np.asarray(audio, dtype=np.float32))
         partes.append(silencio)
+        if ao_paragrafo:
+            ao_paragrafo(n)
     todo = np.concatenate(partes)
     sf.write(str(destino), todo, TAXA)
     return len(todo) / TAXA
@@ -66,6 +68,11 @@ def main() -> int:
     ap.add_argument("--bitrate", default="64k")
     ap.add_argument("--autor", default="")
     ap.add_argument("--livro", default="")
+    ap.add_argument(
+        "--progresso",
+        action="store_true",
+        help="imprime '@progresso <capítulo> <total> <parágrafo> <parágrafos>' a cada parágrafo (usado pelo app)",
+    )
     args = ap.parse_args()
 
     if not args.entrada.is_dir():
@@ -97,7 +104,11 @@ def main() -> int:
         print(f"[{i}/{len(capitulos)}] gerando {txt.stem} ({len(paragrafos)} parágrafos)...", flush=True)
         with tempfile.TemporaryDirectory(prefix="kokoro-") as tmp:
             wav = Path(tmp) / f"{txt.stem}.wav"
-            dur = gerar_wav(pipe, paragrafos, args.voz, args.velocidade, args.pausa, wav)
+            aviso = None
+            if args.progresso:
+                def aviso(k, i=i, total=len(paragrafos)):
+                    print(f"@progresso {i} {len(capitulos)} {k} {total}", flush=True)
+            dur = gerar_wav(pipe, paragrafos, args.voz, args.velocidade, args.pausa, wav, aviso)
             para_mp3(wav, mp3, txt.stem, args.autor, args.livro, args.bitrate)
         feitos += 1
         audio_total += dur

@@ -238,3 +238,51 @@ describe('BookPage writes', () => {
     expect((page.querySelector('#chapter-text') as HTMLTextAreaElement).value).toBe('Texto corrigido.');
   });
 });
+
+describe('BookPage narration', () => {
+  it('queues the selected chapters with text and shows the job bar', async () => {
+    await TestBed.configureTestingModule({
+      imports: [BookPage],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: 'livro-teste' })) } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(BookPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    const withText = CHAPTERS.map((c) => (c.number === 2 ? { ...c, hasText: true, words: 5 } : c));
+    http.expectOne('/api/books/livro-teste').flush(BOOK);
+    http.expectOne('/api/books/livro-teste/chapters').flush(withText);
+    http.expectOne('/api/books/livro-teste/audio').flush([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.match(() => true).forEach((r) => r.flush({ number: 1, text: 'x' }));
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    const generate = [...page.querySelectorAll('#p05 button')].find((b) => b.textContent?.includes('Gerar')) as HTMLButtonElement;
+    expect(generate.disabled).toBe(true);
+    // Chapter 1 already has audio, chapter 2 has text: only 2 is narrated.
+    const boxes = page.querySelectorAll('#p02 tbody input[type=checkbox]');
+    (boxes[0] as HTMLInputElement).click();
+    (boxes[1] as HTMLInputElement).click();
+    fixture.detectChanges();
+    expect(generate.textContent).toContain('Gerar áudio de 1 capítulo(s)');
+    generate.click();
+    const req = http.expectOne('/api/jobs');
+    expect(req.request.body).toEqual({ kind: 'narrate', book: 'livro-teste', chapters: [2], voice: 'pm_santa', speed: 1 });
+    req.flush({
+      id: 9, kind: 'narrate', book: 'livro-teste', chapters: [2], voice: 'pm_santa', status: 'running',
+      progress: 40, message: 'Capítulo 2: parágrafo 4 de 10', error: '', cancelRequested: false,
+      createdAt: '2026-12-22T00:00:00Z', finishedAt: null,
+    });
+    fixture.detectChanges();
+    const bar = page.querySelector('app-job-bar');
+    expect(bar?.textContent).toContain('Capítulo 2: parágrafo 4 de 10');
+    expect(bar?.textContent).toContain('40%');
+    (bar?.querySelector('button') as HTMLButtonElement).click();
+    expect(http.expectOne('/api/jobs/9/cancel').request.method).toBe('POST');
+  });
+});

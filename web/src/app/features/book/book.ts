@@ -1,10 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { AudioFile, Book, BooksService, Chapter } from '../../core/books.service';
+import { Job, JobsService } from '../../core/jobs.service';
 import { ToastService } from '../../core/toast.service';
+import { JobBar } from '../../shared/job-bar';
 import { STRINGS } from '../../strings';
 import {
   KIND_LABEL,
@@ -26,7 +28,7 @@ type PageState = { status: 'loading' } | { status: 'notFound' } | { status: 'err
 
 @Component({
   selector: 'app-book',
-  imports: [RouterLink],
+  imports: [RouterLink, JobBar],
   templateUrl: './book.html',
   styleUrl: './book.css',
 })
@@ -159,8 +161,76 @@ export class BookPage {
   protected readonly sampleVoice = signal<string | null>(null);
   private sample?: HTMLAudioElement;
 
+  // Narration jobs (live through /api/events).
+  private readonly jobsApi = inject(JobsService);
+  protected readonly activeJob = computed(() => {
+    const slug = this.data()?.book.slug;
+    return this.jobsApi.jobs().find((j) => j.book === slug && (j.status === 'queued' || j.status === 'running')) ?? null;
+  });
+  /** Selected chapters that have text and no audio yet. */
+  protected readonly toNarrate = computed(() =>
+    (this.data()?.chapters ?? []).filter((c) => this.selected().has(c.number) && c.hasText && !c.audioUrl),
+  );
+  protected readonly starting = signal(false);
+  private readonly seenStatus = new Map<number, Job['status']>();
+
   constructor() {
     inject(DestroyRef).onDestroy(() => this.sample?.pause());
+    this.jobsApi.connect();
+    // Tell the listener when a job of this book ends, and reload the chapters to show the new audio.
+    effect(() => {
+      const slug = this.data()?.book.slug;
+      const jobs = this.jobsApi.jobs().filter((j) => j.book === slug);
+      untracked(() => {
+        for (const job of jobs) {
+          const before = this.seenStatus.get(job.id);
+          this.seenStatus.set(job.id, job.status);
+          if (before === undefined || before === job.status) {
+            continue;
+          }
+          if (job.status === 'done') {
+            this.toasts.show('success', STRINGS.jobs.done);
+            this.reload.update((n) => n + 1);
+          } else if (job.status === 'failed') {
+            this.toasts.show('error', STRINGS.jobs.failed(job.error));
+            this.reload.update((n) => n + 1);
+          } else if (job.status === 'cancelled') {
+            this.toasts.show('warning', STRINGS.jobs.cancelled);
+            this.reload.update((n) => n + 1);
+          }
+        }
+      });
+    });
+  }
+
+  protected generate(): void {
+    const d = this.data();
+    const chapters = this.toNarrate().map((c) => c.number);
+    if (!d || this.starting()) {
+      return;
+    }
+    if (chapters.length === 0) {
+      this.toasts.show('warning', STRINGS.jobs.nothingToNarrate);
+      return;
+    }
+    this.starting.set(true);
+    this.jobsApi.narrate(d.book.slug, chapters, this.voice(), this.speed()).subscribe({
+      next: (job) => {
+        this.starting.set(false);
+        this.seenStatus.set(job.id, job.status);
+        this.jobsApi.upsert(job);
+        this.selected.set(new Set());
+        this.toasts.show('success', STRINGS.jobs.queued(chapters.length));
+      },
+      error: () => {
+        this.starting.set(false);
+        this.toasts.show('error', STRINGS.jobs.createFailed);
+      },
+    });
+  }
+
+  protected cancelJob(id: number): void {
+    this.jobsApi.cancel(id).subscribe({ next: (job) => this.jobsApi.upsert(job) });
   }
 
   protected toggle(number: number): void {
