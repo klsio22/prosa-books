@@ -1,0 +1,36 @@
+# Local audiobooks (Kokoro and Piper)
+
+Project to make free audiobooks on the user's computer from PDFs (OCR + Kokoro).
+
+## Language
+
+- Chat with the owner: Brazilian Portuguese.
+- Everything written in the repository is in English: `README.md`, `scripts/README.md`, `specs/`, `specs/HANDOFF.md`, code comments. This overrides the owner's global pt-BR default for docs (owner decision, 2026-12-21), to make the files easy for any AI to read.
+- Dates in files: `YYYY-MM-DD`.
+
+## Documentation rules
+
+- The root `README.md` only has the main idea, status, structure and the basic run.
+- Every script is documented in `scripts/README.md`. Third party tools and where they come from are in `scripts/ENGINES.md`. When you add or change a script, update those files.
+- When a tool is taken from a Git repository, write its link in `scripts/ENGINES.md`.
+
+## Code layout
+
+- `run.sh`: opens the local web interface (checks the tools first).
+- `src/`: the web page of the local interface (plain HTML, CSS and JavaScript, no build step).
+- `scripts/`: scripts, including the interface server (`interface.py`). Every script is documented in `scripts/README.md`.
+
+## Copyright
+
+Books (PDF, extracted text, audio) live only in `livros/`, which git ignores. Never commit, send or publish them. Use is personal.
+
+## Book folders
+
+Each book has `livros/<slug>/` with `<slug>.pdf`, `ocr/` (raw OCR text), `texto/` (clean text, one `.txt` per chapter) and `audio/` (`capitulos/` and `<slug>-completo.mp3`). Work files (page images, logs, tests) go in `.tmp/<topic>/`.
+
+## Hand-off between agents
+
+This project uses `specs/` for plans and `specs/HANDOFF.md` for hand-off between agents.
+1. Before any work, read `specs/HANDOFF.md` (section "Now") and `specs/README.md`.
+2. When you finish or stop a task, add an entry at the top of "Tasks" in `specs/HANDOFF.md`, in the format described in that file, and update "Now".
+3. Tick the task in the spec (`specs/NNN-slug/spec.md`) and update its `Status:` line and the index.
