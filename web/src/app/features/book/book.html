@@ -61,6 +61,10 @@
                 <dd>{{ d.book.chaptersWithAudio }}</dd>
               </div>
               <div>
+                <dt>{{ text.chaptersReviewed }}</dt>
+                <dd>{{ d.book.chaptersReviewed }}</dd>
+              </div>
+              <div>
                 <dt>{{ text.words }}</dt>
                 <dd>{{ d.book.words }}</dd>
               </div>
@@ -167,12 +171,7 @@
                     <td class="n">{{ c.words ?? '' }}</td>
                     <td class="n">{{ c.audioSeconds ? formatSeconds(c.audioSeconds) : '' }}</td>
                     <td>
-                      <span
-                        class="status"
-                        [class]="c.hasText ? 'status s-reviewed' : 'status s-none'"
-                      >
-                        {{ c.hasText ? text.textYes : text.textNo }}
-                      </span>
+                      <span class="status" [class]="'status ' + statusClass(c)">{{ statusText(c) }}</span>
                     </td>
                   </tr>
                 }
@@ -263,6 +262,28 @@
                 </button>
                 @if (dirty()) {
                   <span class="muted">{{ text.unsaved }}</span>
+                }
+                @if (rc.review === 'reviewed') {
+                  <span class="status s-reviewed">{{ text.reviewed }}</span>
+                  <button type="button" class="btn" [disabled]="reviewing()" (click)="setReviewed(rc, false)">
+                    {{ text.unmarkReviewed }}
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn primary"
+                    [disabled]="dirty() || reviewing()"
+                    [attr.aria-describedby]="dirty() ? 'review-reason' : null"
+                    (click)="setReviewed(rc, true)"
+                  >
+                    {{ rc.review === 'changed' ? text.markAgain : text.markReviewed }}
+                  </button>
+                  @if (rc.review === 'changed') {
+                    <span class="status s-changed">{{ text.reviewChanged }}</span>
+                  }
+                }
+                @if (dirty() && rc.review !== 'reviewed') {
+                  <p class="reason" id="review-reason">{{ text.reasonSaveFirst }}</p>
                 }
                 <span class="spacer"></span>
                 <button type="button" class="btn danger-outline" (click)="askDelete('text', rc)">

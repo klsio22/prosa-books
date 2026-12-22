@@ -15,6 +15,7 @@ const BOOK = {
   chapters: 3,
   chaptersWithText: 1,
   chaptersWithAudio: 1,
+  chaptersReviewed: 0,
   words: 7,
   audioSeconds: 1362,
 };
@@ -30,6 +31,7 @@ const CHAPTERS = [
     audioSeconds: 1362,
     audioUrl: '/api/books/livro-teste/audio/chapter01.mp3',
     downloadName: 'livro_de_teste_capitulo_01.mp3',
+    review: 'none',
   },
   {
     number: 2,
@@ -42,6 +44,7 @@ const CHAPTERS = [
     audioSeconds: null,
     audioUrl: null,
     downloadName: null,
+    review: 'none',
   },
   {
     number: 3,
@@ -54,6 +57,7 @@ const CHAPTERS = [
     audioSeconds: null,
     audioUrl: null,
     downloadName: null,
+    review: 'none',
   },
 ];
 
@@ -252,6 +256,38 @@ describe('BookPage writes', () => {
     http.expectOne('/api/books/livro-teste/audio').flush([]);
     const messages = TestBed.inject(ToastService).toasts().map((t) => t.message);
     expect(messages).toContain('Áudio apagado. O livro completo foi refeito.');
+  });
+
+  it('marks the chapter in review as reviewed', async () => {
+    const { fixture, http, page } = await ready();
+    const mark = [...page.querySelectorAll('#p03 button')].find((b) => b.textContent?.includes('Marcar como revisado')) as HTMLButtonElement;
+    // Unsaved edits: the button says why it waits.
+    const area = page.querySelector('#chapter-text') as HTMLTextAreaElement;
+    area.value = 'Outro texto.';
+    area.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(mark.disabled).toBe(true);
+    expect(page.querySelector('#review-reason')?.textContent).toContain('Salve as alterações');
+    area.value = 'Texto real do capítulo.';
+    area.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(mark.disabled).toBe(false);
+    mark.click();
+    const req = http.expectOne('/api/books/livro-teste/chapters/1/review');
+    expect(req.request.method).toBe('PUT');
+    req.flush({ number: 1, review: 'reviewed' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.match('/api/books/livro-teste/positions').forEach((r) => r.flush([]));
+    http.expectOne('/api/books/livro-teste').flush({ ...BOOK, chaptersReviewed: 1 });
+    http.expectOne('/api/books/livro-teste/chapters').flush(CHAPTERS.map((c) => (c.number === 1 ? { ...c, review: 'reviewed' } : c)));
+    http.expectOne('/api/books/livro-teste/audio').flush([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.match(() => true).forEach((r) => r.flush({ number: 1, text: 'Texto real do capítulo.' }));
+    fixture.detectChanges();
+    expect(page.querySelector('#p02 tbody .status')?.textContent).toContain('revisado');
+    expect([...page.querySelectorAll('#p03 button')].some((b) => b.textContent?.includes('Desmarcar revisão'))).toBe(true);
   });
 
   it('changes the review text size and remembers it', async () => {

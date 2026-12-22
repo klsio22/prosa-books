@@ -13,6 +13,7 @@ const BOOK = {
   chapters: 3,
   chaptersWithText: 1,
   chaptersWithAudio: 1,
+  chaptersReviewed: 0,
   words: 7,
   audioSeconds: 1362,
 };

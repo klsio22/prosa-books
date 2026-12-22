@@ -37,6 +37,7 @@ Each spec is one task. Run them in order unless the table says otherwise.
 | 023-playback-position | Resume audio where it stopped (database, with a local copy) | DONE (2026-12-22), owner to try it | 016, 022 |
 | 024-books-storage-layout | `books/` with English names, one storage layer, move without generating again; CI image job on `develop` and `main` | DRAFT (2026-12-22), owner to review | 016, 022, 023 |
 | 025-usability-and-accessibility | Actions next to the selection, player in place, delete with confirmation, readable review panel, WCAG 2.2 AA | DONE (2026-12-22), owner to try it | 022, 024 |
+| 026-mark-as-reviewed | Mark a chapter text as reviewed (database, tied to the text by its hash) | DONE (2026-12-22), owner to try it | 022, 023, 025 |
 
 The `execucao.en.md` files in the spec folders are old English checklists from before the specs were translated. They are redundant now.
 

@@ -296,6 +296,41 @@ export class BookPage {
     });
   }
 
+  protected readonly reviewing = signal(false);
+
+  protected statusClass(c: Chapter): string {
+    if (!c.hasText) {
+      return 's-none';
+    }
+    return c.review === 'reviewed' ? 's-reviewed' : c.review === 'changed' ? 's-changed' : 's-extracted';
+  }
+
+  protected statusText(c: Chapter): string {
+    if (!c.hasText) {
+      return this.text.textNo;
+    }
+    return c.review === 'reviewed' ? this.text.reviewed : c.review === 'changed' ? this.text.reviewChanged : this.text.textYes;
+  }
+
+  protected setReviewed(chapter: Chapter, reviewed: boolean): void {
+    const d = this.data();
+    if (!d || this.reviewing()) {
+      return;
+    }
+    this.reviewing.set(true);
+    this.api.setReviewed(d.book.slug, chapter.number, reviewed).subscribe({
+      next: () => {
+        this.reviewing.set(false);
+        this.toasts.show('success', reviewed ? this.text.markedReviewed : this.text.unmarkedReviewed);
+        this.reload.update((n) => n + 1);
+      },
+      error: () => {
+        this.reviewing.set(false);
+        this.toasts.show('error', this.text.reviewFailed);
+      },
+    });
+  }
+
   protected clearSelection(): void {
     this.selected.set(new Set());
   }

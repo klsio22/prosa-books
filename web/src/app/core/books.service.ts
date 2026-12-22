@@ -13,6 +13,7 @@ export interface Book {
   chapters: number;
   chaptersWithText: number;
   chaptersWithAudio: number;
+  chaptersReviewed: number;
   words: number;
   audioSeconds: number;
 }
@@ -29,6 +30,8 @@ export interface Chapter {
   audioUrl: string | null;
   /** Name offered when saving: book_title_capitulo_NN.mp3 */
   downloadName: string | null;
+  /** Review of the current text (spec 026). */
+  review: 'none' | 'reviewed' | 'changed';
 }
 
 export interface AudioFile {
@@ -85,6 +88,12 @@ export class BooksService {
       `/api/books/${encodeURIComponent(slug)}/chapters/${chapter}/text`,
       { text },
     );
+  }
+
+  /** Mark the current text of a chapter as reviewed, or remove the mark (spec 026). */
+  setReviewed(slug: string, chapter: number, reviewed: boolean): Observable<unknown> {
+    const url = `/api/books/${encodeURIComponent(slug)}/chapters/${chapter}/review`;
+    return reviewed ? this.http.put(url, null) : this.http.delete(url);
   }
 
   /** Delete a chapter's audio (the whole book file is rebuilt) or move its text to the backups. */

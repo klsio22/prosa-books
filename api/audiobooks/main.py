@@ -19,6 +19,7 @@ from .deleting import router as deleting_router
 from .jobs import router as jobs_router
 from .media import router as media_router
 from .positions import router as positions_router
+from .reviews import router as reviews_router
 from .writing import router as writing_router
 
 log = logging.getLogger(__name__)
@@ -123,6 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(jobs_router)
     app.include_router(positions_router)
     app.include_router(deleting_router)
+    app.include_router(reviews_router)
 
     @app.get("/api/{rest:path}", include_in_schema=False)
     def unknown_api(rest: str) -> None:

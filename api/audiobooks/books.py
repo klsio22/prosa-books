@@ -1,18 +1,22 @@
 """Read only book data from the book folders (layout in storage.py, spec 024)."""
 
+import hashlib
 import logging
 import shutil
 import subprocess
 import tempfile
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi import Path as PathParam
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ValidationError
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
+from .models import ChapterReview
 from .naming import chapter_download_name
 from .storage import SLUG_PATTERN, BookFile, BookFolder, ChapterEntry, LocalBookStorage
 
@@ -39,6 +43,7 @@ class Book(BaseModel):
     chapters: int
     chaptersWithText: int  # noqa: N815
     chaptersWithAudio: int  # noqa: N815
+    chaptersReviewed: int  # noqa: N815
     words: int
     audioSeconds: float  # noqa: N815
 
@@ -49,6 +54,8 @@ class Chapter(ChapterEntry):
     audioSeconds: float | None  # noqa: N815
     audioUrl: str | None  # noqa: N815
     downloadName: str | None  # noqa: N815
+    # "reviewed": the current text is the one the owner marked; "changed": it changed since (spec 026).
+    review: Literal["none", "reviewed", "changed"]
 
 
 class ChapterText(BaseModel):
@@ -79,6 +86,29 @@ def read_book(book: BookFolder) -> BookFile:
 
 
 @lru_cache(maxsize=512)
+def text_sha256(path: str, mtime: float, size: int) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _reviews(request: Request | None, slug: str) -> dict[int, str]:
+    """Reviewed chapters of a book (number -> text hash). Empty when the database is not there."""
+    factory = getattr(request.app.state, "sessions", None) if request is not None else None
+    if factory is None:
+        return {}
+    try:
+        with factory() as session:
+            rows = session.execute(
+                select(ChapterReview.chapter, ChapterReview.text_sha256).where(
+                    ChapterReview.book_slug == slug
+                )
+            )
+            return {number: digest for number, digest in rows}
+    except SQLAlchemyError:
+        log.warning("could not read the reviews of %s", slug)
+        return {}
+
+
+@lru_cache(maxsize=512)
 def _word_count(path: str, mtime: float, size: int) -> int:
     if size > MAX_TEXT_BYTES:
         return 0
@@ -105,11 +135,16 @@ def _stat_key(path: Path) -> tuple[str, float, int]:
     return str(path), st.st_mtime, st.st_size
 
 
-def _chapters(book: BookFolder, meta: BookFile) -> list[Chapter]:
+def _chapters(book: BookFolder, meta: BookFile, request: Request | None = None) -> list[Chapter]:
     result = []
+    reviews = _reviews(request, book.slug)
     for entry in meta.chapters:
         text = book.existing(book.text_path(entry.number))
         audio = book.existing(book.audio_path(entry.number))
+        review: Literal["none", "reviewed", "changed"] = "none"
+        if text and entry.number in reviews:
+            same = text_sha256(*_stat_key(text)) == reviews[entry.number]
+            review = "reviewed" if same else "changed"
         result.append(
             Chapter(
                 **entry.model_dump(),
@@ -118,14 +153,15 @@ def _chapters(book: BookFolder, meta: BookFile) -> list[Chapter]:
                 audioSeconds=_duration(*_stat_key(audio)) if audio else None,
                 audioUrl=f"/api/books/{book.slug}/audio/{audio.name}" if audio else None,
                 downloadName=chapter_download_name(meta.title, entry.number) if audio else None,
+                review=review,
             )
         )
     return result
 
 
-def _book(book: BookFolder) -> Book:
+def _book(book: BookFolder, request: Request | None = None) -> Book:
     meta = read_book(book)
-    chapters = _chapters(book, meta)
+    chapters = _chapters(book, meta, request)
     return Book(
         slug=book.slug,
         title=meta.title,
@@ -135,6 +171,7 @@ def _book(book: BookFolder) -> Book:
         chapters=len(chapters),
         chaptersWithText=sum(c.hasText for c in chapters),
         chaptersWithAudio=sum(c.audioSeconds is not None for c in chapters),
+        chaptersReviewed=sum(c.review == "reviewed" for c in chapters),
         words=sum(c.words or 0 for c in chapters),
         audioSeconds=round(sum(c.audioSeconds or 0 for c in chapters), 1),
     )
@@ -149,7 +186,7 @@ def list_books(request: Request) -> list[Book]:
         if book is None:
             continue
         try:
-            books.append(_book(book))
+            books.append(_book(book, request))
         except HTTPException:
             continue
     return books
@@ -157,13 +194,13 @@ def list_books(request: Request) -> list[Book]:
 
 @router.get("/books/{slug}", response_model=Book)
 def get_book(request: Request, slug: Slug) -> Book:
-    return _book(book_folder(request, slug))
+    return _book(book_folder(request, slug), request)
 
 
 @router.get("/books/{slug}/chapters", response_model=list[Chapter])
 def list_chapters(request: Request, slug: Slug) -> list[Chapter]:
     book = book_folder(request, slug)
-    return _chapters(book, read_book(book))
+    return _chapters(book, read_book(book), request)
 
 
 @router.get("/books/{slug}/chapters/{number}/text", response_model=ChapterText)
