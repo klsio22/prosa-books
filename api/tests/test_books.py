@@ -13,30 +13,25 @@ HAS_TOOLS = shutil.which("ffprobe") is not None and shutil.which("pdftoppm") is 
 
 def write_book(books: Path) -> Path:
     book = books / "livro-teste"
-    (book / "texto").mkdir(parents=True)
-    (book / "audio" / "capitulos").mkdir(parents=True)
-    (book / "livro.json").write_text(
-        json.dumps(
-            {
-                "title": "Livro de teste",
-                "author": "Autora",
-                "source": "livro-teste.pdf",
-                "kind": "pdf-text",
-                "pages": 30,
-            }
-        ),
-        encoding="utf-8",
-    )
+    (book / "text").mkdir(parents=True)
+    (book / "audio" / "chapters").mkdir(parents=True)
     chapters = [
         {"number": 1, "part": 1, "chapter": "I", "firstPage": 3, "lastPage": 10},
         {"number": 2, "part": 1, "chapter": "II", "firstPage": 11, "lastPage": 20},
         {"number": 3, "part": 2, "chapter": "I", "firstPage": 21, "lastPage": 30},
     ]
-    (book / "capitulos.json").write_text(json.dumps({"version": 1, "chapters": chapters}), encoding="utf-8")
-    (book / "texto" / "capitulo01.txt").write_text(
-        "Uma frase de teste com sete palavras.\n", encoding="utf-8"
-    )
-    (book / "audio" / "capitulos" / "capitulo01.mp3").write_bytes(b"ID3" + bytes(100))
+    meta = {
+        "version": 1,
+        "title": "Livro de teste",
+        "author": "Autora",
+        "source": "livro-teste.pdf",
+        "kind": "pdf-text",
+        "pages": 30,
+        "chapters": chapters,
+    }
+    (book / "book.json").write_text(json.dumps(meta), encoding="utf-8")
+    (book / "text" / "chapter01.txt").write_text("Uma frase de teste com sete palavras.\n", encoding="utf-8")
+    (book / "audio" / "chapters" / "chapter01.mp3").write_bytes(b"ID3" + bytes(100))
     return book
 
 
@@ -44,7 +39,7 @@ def write_book(books: Path) -> Path:
 def books_client(tmp_path: Path, web_dir: Path):
     books = tmp_path / "books"
     write_book(books)
-    (books / "sem-dados").mkdir()  # folder without livro.json: ignored
+    (books / "sem-dados").mkdir()  # folder without book.json: ignored
     (books / "Nome_Invalido").mkdir()
     app = create_app(Settings(database_url="", web_dir=web_dir, books_dir=books, samples_dir=tmp_path / "s"))
     with TestClient(app, base_url="http://127.0.0.1:8765") as c:
@@ -68,7 +63,7 @@ def test_chapters_with_real_status(books_client):
     chapters = c.get("/api/books/livro-teste/chapters").json()
     assert [ch["number"] for ch in chapters] == [1, 2, 3]
     assert chapters[0]["hasText"] is True and chapters[0]["words"] == 7
-    assert chapters[0]["audioUrl"] == "/api/books/livro-teste/audio/capitulo01.mp3"
+    assert chapters[0]["audioUrl"] == "/api/books/livro-teste/audio/chapter01.mp3"
     assert chapters[0]["downloadName"] == "livro_de_teste_capitulo_01.mp3"
     assert (
         chapters[1]["hasText"] is False and chapters[1]["words"] is None and chapters[1]["audioUrl"] is None
@@ -94,17 +89,20 @@ def test_unknown_and_invalid_books(books_client):
 
 def test_invalid_book_data_gives_safe_error(books_client):
     c, books = books_client
-    (books / "livro-teste" / "capitulos.json").write_text('{"chapters": [{"number": "x"}]}', encoding="utf-8")
+    path = books / "livro-teste" / "book.json"
+    meta = json.loads(path.read_text(encoding="utf-8"))
+    meta["chapters"] = [{"number": "x"}]
+    path.write_text(json.dumps(meta), encoding="utf-8")
     r = c.get("/api/books/livro-teste/chapters")
     assert r.status_code == 500
-    assert r.json() == {"detail": "Chapter data is invalid."}
+    assert r.json() == {"detail": "Book data is invalid."}
 
 
 def test_text_symlink_outside_book_is_refused(books_client, tmp_path):
     c, books = books_client
     secret = tmp_path / "secret.txt"
     secret.write_text("do not serve", encoding="utf-8")
-    (books / "livro-teste" / "texto" / "capitulo02.txt").symlink_to(secret)
+    (books / "livro-teste" / "text" / "chapter02.txt").symlink_to(secret)
     assert c.get("/api/books/livro-teste/chapters/2/text").status_code == 404
 
 
@@ -119,7 +117,8 @@ def test_page_out_of_range_or_missing_pdf(books_client):
 @pytest.mark.skipif(not HAS_TOOLS, reason="needs ffprobe and pdftoppm (present in the image)")
 def test_page_image_rendered_from_pdf(books_client, tmp_path):
     c, books = books_client
-    pdf = books / "livro-teste" / "livro-teste.pdf"
+    pdf = books / "livro-teste" / "source" / "livro-teste.pdf"
+    pdf.parent.mkdir()
     # Minimal one page PDF written by hand (no book material in tests).
     pdf.write_bytes(
         b"%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj "

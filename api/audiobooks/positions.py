@@ -11,7 +11,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
 from .jobs import Sessions
-from .media import CHAPTERS_DIR, FileName, Slug, _book_audio_dir, _inside
+from .media import FileName, Slug, audio_book
 from .models import PlaybackPosition
 from .security import require_write_header
 
@@ -35,8 +35,7 @@ class PositionOut(BaseModel):
 
 
 def _check_file(request: Request, slug: str, name: str) -> None:
-    root, audio = _book_audio_dir(request, slug)
-    if _inside(root, audio / CHAPTERS_DIR / name) is None and _inside(root, audio / name) is None:
+    if audio_book(request, slug).find_audio(name) is None:
         raise HTTPException(status_code=404, detail="Not found.")
 
 
@@ -51,7 +50,7 @@ def _out(row: PlaybackPosition) -> PositionOut:
 
 @router.get("/books/{slug}/positions", response_model=list[PositionOut])
 def list_positions(request: Request, slug: Slug, factory: Sessions) -> list[PositionOut]:
-    _book_audio_dir(request, slug)
+    audio_book(request, slug)
     with factory() as session:
         rows = session.scalars(
             select(PlaybackPosition)

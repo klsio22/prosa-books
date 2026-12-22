@@ -14,7 +14,7 @@ Uso: juntar_mp3.sh <pasta-com-mp3> <saida.mp3> [opções]
   -f         sobrescrever a saída se já existir
   -h         esta ajuda
 
-Os MP3 são juntados em ordem alfabética (capitulo01.mp3, capitulo02.mp3...).
+Os MP3 são juntados em ordem alfabética (chapter01.mp3, chapter02.mp3...).
 Arquivos .parcial.mp3 são ignorados.
 EOF
 }

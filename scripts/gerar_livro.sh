@@ -9,9 +9,9 @@ uso() {
   cat <<'EOF'
 Uso: gerar_livro.sh <nome-do-livro ou pasta> [opções]
 
-Lê livros/<nome>/texto/*.txt e gera:
-  livros/<nome>/audio/capitulos/<capitulo>.mp3
-  livros/<nome>/audio/<nome>-completo.mp3
+Lê books/<nome>/text/*.txt e gera:
+  books/<nome>/audio/chapters/<capítulo>.mp3
+  books/<nome>/audio/<nome>-full.mp3
 
   -v VOZ         voz do Kokoro (padrão pm_santa)
   -s VELOCIDADE  velocidade (padrão 1.0)
@@ -25,7 +25,7 @@ Rode pelo Docker (a imagem tem o Kokoro e o ffmpeg), na raiz do projeto:
 
 Variáveis (já definidas na imagem):
   KOKORO_PYTHON  Python com o Kokoro instalado
-  BOOKS_DIR      pasta com as pastas dos livros (padrão: livros/ na raiz)
+  BOOKS_DIR      pasta com as pastas dos livros (padrão: books/ na raiz)
 EOF
 }
 
@@ -59,17 +59,18 @@ raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if [ -d "$alvo" ]; then
   pasta_livro="$(cd "$alvo" && pwd)"
-elif [ -d "${BOOKS_DIR:-$raiz/livros}/$alvo" ]; then
-  pasta_livro="${BOOKS_DIR:-$raiz/livros}/$alvo"
+elif [ -d "${BOOKS_DIR:-$raiz/books}/$alvo" ]; then
+  pasta_livro="${BOOKS_DIR:-$raiz/books}/$alvo"
 else
-  echo "Livro não encontrado: $alvo (procurei em ${BOOKS_DIR:-$raiz/livros}/$alvo)" >&2
+  echo "Livro não encontrado: $alvo (procurei em ${BOOKS_DIR:-$raiz/books}/$alvo)" >&2
   exit 1
 fi
 
 nome="$(basename "$pasta_livro")"
-texto="$pasta_livro/texto"
-capitulos="$pasta_livro/audio/capitulos"
-completo="$pasta_livro/audio/$nome-completo.mp3"
+# Layout do livro: api/audiobooks/storage.py (spec 024).
+texto="$pasta_livro/text"
+capitulos="$pasta_livro/audio/chapters"
+completo="$pasta_livro/audio/$nome-full.mp3"
 python_kokoro="${KOKORO_PYTHON:-}"
 
 if [ ! -d "$texto" ]; then

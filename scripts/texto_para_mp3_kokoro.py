@@ -5,7 +5,7 @@ Rode dentro da imagem Docker do projeto (tem o Kokoro):
   ./run.sh script texto_para_mp3_kokoro.py <pasta-com-txt> --saida <pasta-mp3>
 
 Regras do texto: um parágrafo por linha, UTF-8. Capítulos em ordem alfabética
-(capitulo01.txt, capitulo02.txt...). Capítulos que já têm MP3 são pulados.
+(chapter01.txt, chapter02.txt...). Capítulos que já têm MP3 são pulados.
 """
 import argparse
 import subprocess

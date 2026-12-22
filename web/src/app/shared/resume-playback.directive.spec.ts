@@ -5,7 +5,7 @@ import { ResumePlayback } from './resume-playback.directive';
 
 @Component({
   imports: [ResumePlayback],
-  template: `<audio appResume book="livro" file="capitulo01.mp3" [startAt]="750"></audio>`,
+  template: `<audio appResume book="livro" file="chapter01.mp3" [startAt]="750"></audio>`,
 })
 class Host {}
 
@@ -30,10 +30,10 @@ describe('ResumePlayback', () => {
     const { audio, playback } = setup();
     audio.currentTime = 800;
     audio.dispatchEvent(new Event('pause'));
-    expect(playback.saveLocal).toHaveBeenCalledWith('livro', 'capitulo01.mp3', 800, 1362);
-    expect(playback.saveRemote).toHaveBeenCalledWith('livro', 'capitulo01.mp3', 800, 1362, false);
+    expect(playback.saveLocal).toHaveBeenCalledWith('livro', 'chapter01.mp3', 800, 1362);
+    expect(playback.saveRemote).toHaveBeenCalledWith('livro', 'chapter01.mp3', 800, 1362, false);
     audio.dispatchEvent(new Event('ended'));
-    expect(playback.clear).toHaveBeenCalledWith('livro', 'capitulo01.mp3');
+    expect(playback.clear).toHaveBeenCalledWith('livro', 'chapter01.mp3');
   });
 
   it('saves while playing, throttled', () => {

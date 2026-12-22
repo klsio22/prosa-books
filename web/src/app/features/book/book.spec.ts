@@ -28,7 +28,7 @@ const CHAPTERS = [
     words: 7,
     hasText: true,
     audioSeconds: 1362,
-    audioUrl: '/api/books/livro-teste/audio/capitulo01.mp3',
+    audioUrl: '/api/books/livro-teste/audio/chapter01.mp3',
     downloadName: 'livro_de_teste_capitulo_01.mp3',
   },
   {
@@ -82,10 +82,10 @@ describe('BookPage', () => {
         .expectOne('/api/books/livro-teste/audio')
         .flush([
           {
-            name: 'livro-teste-completo.mp3',
+            name: 'livro-teste-full.mp3',
             kind: 'book',
             size: 1,
-            url: '/api/books/livro-teste/audio/livro-teste-completo.mp3',
+            url: '/api/books/livro-teste/audio/livro-teste-full.mp3',
             downloadName: 'livro_de_teste_completo.mp3',
           },
         ]);
@@ -138,9 +138,9 @@ describe('BookPage', () => {
     (tracks[0].querySelector('button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(page.querySelector('.player audio')?.getAttribute('src')).toBe(
-      '/api/books/livro-teste/audio/capitulo01.mp3',
+      '/api/books/livro-teste/audio/chapter01.mp3',
     );
-    expect(page.querySelector('a[href$="livro-teste-completo.mp3"]')?.getAttribute('download')).toBe(
+    expect(page.querySelector('a[href$="livro-teste-full.mp3"]')?.getAttribute('download')).toBe(
       'livro_de_teste_completo.mp3',
     );
     expect(tracks[0].querySelector('a')?.getAttribute('download')).toBe('livro_de_teste_capitulo_01.mp3');

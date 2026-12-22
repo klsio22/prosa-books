@@ -1,11 +1,8 @@
 """Read only access to finished audio: chapter and book MP3 files, and voice samples.
 
-Book folders follow the current layout (`<slug>/audio/capitulos/*.mp3` and `<slug>/audio/*.mp3`);
-the English names come with the rename (spec 013 D5).
+Where the files are inside a book folder is decided by storage.py (spec 024).
 """
 
-import json
-import re
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -15,10 +12,9 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from .naming import download_name, slugify
+from .storage import AUDIO_FILE_PATTERN, SLUG_PATTERN, BookFolder, LocalBookStorage
 
-SLUG_PATTERN = r"^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$"
-FILE_PATTERN = r"^[a-z0-9][a-z0-9-]{0,80}\.mp3$"
-CHAPTERS_DIR = "capitulos"  # becomes "chapters" with the rename
+FILE_PATTERN = AUDIO_FILE_PATTERN
 
 Slug = Annotated[str, PathParam(pattern=SLUG_PATTERN)]
 FileName = Annotated[str, PathParam(pattern=FILE_PATTERN)]
@@ -42,67 +38,53 @@ def _inside(root: Path, candidate: Path) -> Path | None:
     return resolved if resolved.is_relative_to(root) and resolved.is_file() else None
 
 
-def _title(audio_dir: Path, slug: str) -> str:
-    """Book title from livro.json, or the folder name when there is none."""
-    meta = audio_dir.parent / "livro.json"
+def _title(book: BookFolder) -> str:
+    """Book title from book.json, or the folder name when it cannot be read."""
     try:
-        if meta.is_file() and meta.stat().st_size < 1_000_000:
-            title = json.loads(meta.read_text(encoding="utf-8")).get("title")
-            if isinstance(title, str) and title.strip():
-                return title
+        return book.read_book().title
     except (OSError, ValueError):
-        pass
-    return slugify(slug)
+        return slugify(book.slug)
 
 
-def _book_audio_dir(request: Request, slug: str) -> tuple[Path, Path]:
-    root = request.app.state.settings.books_dir.resolve()
-    audio = (root / slug / "audio").resolve()
-    if not audio.is_relative_to(root) or not audio.is_dir():
+def audio_book(request: Request, slug: str) -> BookFolder:
+    """The book, when it has an audio folder (404 otherwise)."""
+    book = LocalBookStorage(request.app.state.settings.books_dir).book(slug)
+    if book is None or not book.audio_dir.is_dir():
         raise HTTPException(status_code=404, detail="Not found.")
-    return root, audio
+    return book
 
 
 @router.get("/books/{slug}/audio", response_model=list[AudioFile])
 def list_audio(request: Request, slug: Slug) -> list[AudioFile]:
-    root, audio = _book_audio_dir(request, slug)
-    title = _title(audio, slug)
-    found: list[AudioFile] = []
-    for kind, folder in (("chapter", audio / CHAPTERS_DIR), ("book", audio)):
-        if not folder.is_dir():
-            continue
-        for path in sorted(folder.glob("*.mp3")):
-            safe = _inside(root, path)
-            if safe is None or not re.fullmatch(FILE_PATTERN, path.name):
-                continue
-            found.append(
-                AudioFile(
-                    name=path.name,
-                    kind=kind,  # type: ignore[arg-type]
-                    size=safe.stat().st_size,
-                    url=f"/api/books/{slug}/audio/{path.name}",
-                    downloadName=download_name(title, path.name, kind),
-                )
-            )
-    return found
+    book = audio_book(request, slug)
+    title = _title(book)
+    return [
+        AudioFile(
+            name=path.name,
+            kind=kind,
+            size=path.stat().st_size,
+            url=f"/api/books/{slug}/audio/{path.name}",
+            downloadName=download_name(title, path.name, kind),
+        )
+        for kind, path in book.audio_files()
+    ]
 
 
 @router.get("/books/{slug}/audio/{name}")
 def get_audio(request: Request, slug: Slug, name: FileName) -> FileResponse:
-    root, audio = _book_audio_dir(request, slug)
-    title = _title(audio, slug)
-    for kind, folder in (("chapter", audio / CHAPTERS_DIR), ("book", audio)):
-        safe = _inside(root, folder / name)
-        if safe is not None:
-            # FileResponse answers Range requests (206), so the player can seek.
-            # Inline, so the player can stream it; the name is used when the browser saves it.
-            return FileResponse(
-                safe,
-                media_type="audio/mpeg",
-                filename=download_name(title, name, kind),
-                content_disposition_type="inline",
-            )
-    raise HTTPException(status_code=404, detail="Not found.")
+    book = audio_book(request, slug)
+    found = book.find_audio(name)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Not found.")
+    kind, path = found
+    # FileResponse answers Range requests (206), so the player can seek.
+    # Inline, so the player can stream it; the name is used when the browser saves it.
+    return FileResponse(
+        path,
+        media_type="audio/mpeg",
+        filename=download_name(_title(book), name, kind),
+        content_disposition_type="inline",
+    )
 
 
 @router.get("/voices/{voice}/sample")
