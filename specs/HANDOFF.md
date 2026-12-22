@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-21 by Claude Opus 5.5. Next agent: read this file and specs/README.md.
+Updated 2026-12-21 by Claude Sonnet 5.5. Next agent: read this file and specs/README.md.
 
 > **How to use this file** (for any AI or person)
 > - Read "Now" before starting. Do not redo a DONE task.
@@ -11,18 +11,34 @@ Updated 2026-12-21 by Claude Opus 5.5. Next agent: read this file and specs/READ
 
 ## Now
 - Architecture decided (2026-12-21, spec 016): Angular front end, Python FastAPI backend, PostgreSQL, Docker Compose started by `./run.sh`. Services `api` and `worker` share one Python 3.12 image; `db` is PostgreSQL. Java/Spring Boot was considered and dropped the same day: do not plan Java.
-- Next step: pull request 1, rename folders and scripts to English (`livros/` to `books/`, `texto/` to `text/`, `capitulos/` to `chapters/`, `antigo/` to `old/`, `-completo.mp3` to `-full.mp3`, `capituloNN` to `chapterNN`, script names too; assumed by the agent, owner to confirm in that PR's plan). Add `__pycache__/` to `.gitignore` there. Then the PRs listed at the end of `specs/README.md`.
+- Next steps, in this order (owner decision, 2026-12-21; it replaces the older order that started with the rename to English). Each is one branch, one worktree in `.claude/worktrees/`, one PR:
+  1. `feat/docker-base-and-api`: two stage Dockerfile, `docker-compose.yml`, `.env.example`, `.dockerignore`, `run.sh`, FastAPI with `/api/health`, Angular project in `web/`, tests (pytest, Angular, security), CI (Docker build, gitleaks, Trivy) and `.github/dependabot.yml`. The owner has not yet said "ok" for this step: show the plan in pt-BR first.
+  2. `feat/backend-books-and-jobs`: database, upload, job queue and worker, live progress (SSE), text extraction and audio generation.
+  3. `feat/angular-library-and-panels`: library and panels (a visual draft first, for the owner to approve), with text review beside the PDF page.
+  4. After that: rename folders and scripts to English (`livros/` to `books/`, `texto/` to `text/`, `capitulos/` to `chapters/`, `antigo/` to `old/`, `-completo.mp3` to `-full.mp3`, `capituloNN` to `chapterNN`, script names too; assumed by the agent, owner to confirm in that PR's plan; add `__pycache__/` to `.gitignore` there), then EPUB and voices.
+- PR 1 (`docs/specs-016-022-and-skills`) is merged into `main` (squash commit `99c03d5`). The "order agreed" paragraph at the end of `specs/README.md` still lists the rename first: it is outdated, follow this file.
 - New specs (2026-12-21, written, nothing built): 016 architecture (READY), 018 extractors and EPUB, 019 voice choice, 020 audio check with Whisper, `.vtt` and pause marks, 021 repository practices (`SECURITY.md`, CI), 022 Angular interface (DRAFT). 015 is superseded; 014 is mostly covered by 016. Ideas taken (not code) from ebook2audiobook (Apache-2.0) and Vellichor (MIT), credited in `README.md`.
 - Deferred by the owner (2026-12-21): spec 020 (sentence subtitles, pause marks, Whisper check). Concern recorded there: the recognizer must never change the book text. Focus now: 016 (architecture) and 022 (interface).
 - Assumptions waiting for the owner's confirmation: one voice per book (019 D1); later formats TXT and DOCX in, M4B out (018 D2). Audiobookshelf upload is only a future idea.
-- Done: spec 008, chapter 1 audio approved by the owner. The full book (chapters 2 onward) waits until the interface works (owner's order).
+- Done: spec 008, chapter 1 audio approved by the owner. No chapter is generated for now (owner's order, 2026-12-21): the interface comes first. Chapter 2 (PDF pages 37 to 52) will be the first test, made through the interface itself.
 - Source (2026-12-21): `livros/o-idiota/o-idiota.pdf` is a digital edition (Manuel Silveira, 989 pages) with a real text layer. Use `scripts/pdf_texto.py` (spec 017), not OCR. Chapter 2 starts on PDF page 37.
-- Git: `main` has 6 commits by the owner (2026-12-21, no remote yet; the owner pushes). Agent changes after those commits are uncommitted: the owner decides how they become PRs. Each PR in English, no AI co-author; agent branches in `.claude/worktrees/`.
+- Git: the remote is `klsio22/audios-books` (private). The `origin` URL is HTTPS without credentials, so push with `git push git@github.com:klsio22/audios-books.git <branch>` (SSH) and fetch with `git fetch git@github.com:klsio22/audios-books.git main:refs/remotes/origin/main`. `gh pr edit` fails because of a GitHub CLI bug: use `gh api -X PATCH repos/klsio22/audios-books/pulls/<n>`. A PR title is the branch name. Each PR in English, no AI co-author; agent branches are created with `--no-track` from `origin/main` in `.claude/worktrees/`.
 - Decision (2026-12-21): OCR is tesseract for scanned PDFs; EasyOCR is kept as a fallback and must not be deleted yet. Standing permission: once the owner says they are going ahead with tesseract, delete the EasyOCR leftovers listed in spec 014 T7 (tell the owner first).
 - Waiting for the owner: 013 D1 to D5 (license, name, visibility), 016 D6, 018 D2 and D3, 019 D1 to D3, 020 D1 and D2, 021 D1 and D2, 022 D2 to D4.
 - Do not touch or delete: `livros/o-idiota/antigo/` (old translation, kept), `.tmp/venv-kokoro` (Kokoro, chosen engine), `.tmp/venv-ocr` (EasyOCR), `.tmp/venv` and `.tmp/modelos` (Piper, kept at the owner's request), `.tmp/vozes`, `.tmp/vozes-kokoro`, `.tmp/mp3-teste` (all test audio, kept at the owner's request), `.tmp/ocr/json` (OCR output of the old PDF).
+- Versions checked on 2026-12-21 (re-check at build time, skill `dependency-versions-and-cves`): Python 3.12.16, Node 26.15.1 (LTS, build stage only), PostgreSQL 18.7, Angular 22.3.4, FastAPI 0.168.4. Images: `python:3.12-slim-trixie`, `node:26-slim`, `postgres:18-trixie`. Local tools: Docker 29.10, Compose 5.8, Node 26.13.1, npm 11.20.
+- Waiting for the owner before step 1: confirm PostgreSQL 18 (not 19.0) and Debian trixie; spoken chapter title (keep "Capítulo um." in chapter 1 and say "Parte segunda. Capítulo um." only in the first chapter of each later part?); license (013 D1, MIT recommended); one voice per book (019 D1, assumed). Dependabot security updates is still off in the GitHub settings. Private vulnerability reporting only exists on public repositories: it is in the checklist of spec 013.
+- Book map: `.tmp/book-map/` has 50 chapters in 4 parts (16, 12, 10 and 12 chapters). Chapter 50 ends on PDF page 976; `ranges.json` says 974, which is wrong: fix it when the map is used.
 
 ## Tasks
+
+### 2026-12-21 · docs · Handoff brought up to date for the next chat · DONE · Claude Sonnet 5.5
+- Done: rewrote "Now" in this file: new order (Docker and API first, rename later), chapter generation on hold until the interface works, checked versions, PR title equal to the branch name, SSH push and `gh api` notes, owner questions still open, the `ranges.json` page error.
+- Files: `specs/HANDOFF.md`.
+- Commits/branch: `docs/handoff-next-steps` (worktree `.claude/worktrees/docs-handoff-next-steps`), from `origin/main` at `99c03d5`.
+- How I checked: read `specs/HANDOFF.md` and `specs/README.md`; `git fetch` over SSH showed PR 1 merged; `ranges.json` read (last entry ends at 974).
+- Missing: nothing for this task. `specs/README.md` still lists the rename first in its last paragraph; fix it in the next docs change.
+- Watch out: the main checkout may still be on the merged branch `docs/specs-016-022-and-skills`; it is safe to delete after confirming with the owner.
 
 ### 2026-12-21 · 013, 021 · GitHub security settings checked in the docs · DONE · Claude Opus 5.5
 - Done: read the GitHub Docs: private vulnerability reporting, code scanning, secret scanning, push protection and dependency review are for public repositories (paid on private); Dependabot (alerts, security and version updates) works on private ones and the owner turned it on. Added a "before making it public" checklist to spec 013, a settings table and free CI alternatives (gitleaks, ruff `S`, pip-audit, npm audit, Trivy) to spec 021 (T5), and reworded `SECURITY.md` for the private phase.
