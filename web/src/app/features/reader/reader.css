@@ -283,12 +283,15 @@
 }
 
 .paper {
+  position: relative;
+  /* A finger on a corner lifts the page; pinch zoom still works. */
+  touch-action: pinch-zoom;
   height: 100%;
   box-sizing: border-box;
   padding: clamp(1.5rem, 3vw, 2.75rem) clamp(1.5rem, 3.5vw, 3.5rem);
   color: var(--ink);
-  /* The spine: a soft shade where the two pages meet. */
-  background:
+  /* The spine: a soft shade where the two pages meet (the turn layers paint the same). */
+  --paper-bg:
     linear-gradient(
       to right,
       transparent 46%,
@@ -298,12 +301,44 @@
       transparent 54%
     ),
     var(--page);
+  background: var(--paper-bg);
   border-radius: 0.375rem;
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.12),
     0 10px 30px rgb(0 0 0 / 0.14);
   font-size: var(--size);
   line-height: var(--spacing);
+}
+
+/* Page turn layers: a copy of the spread being left, the back of the lifted page and two shades. */
+.curl {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: inherit;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.curl[hidden] {
+  display: none;
+}
+
+.leaf,
+.shade {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: inherit;
+  border-radius: inherit;
+}
+
+.leaf {
+  background: var(--paper-bg);
+}
+
+.back {
+  transform-origin: 0 0;
 }
 
 .flow {
@@ -517,6 +552,7 @@
   }
 
   .paper {
+    touch-action: auto; /* one scrolling page here: no turns */
     height: auto;
     padding: 1.5rem 1.25rem;
     background: var(--page);

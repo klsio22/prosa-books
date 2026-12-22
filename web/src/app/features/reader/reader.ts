@@ -25,6 +25,7 @@ import { ResumePlayback } from '../../shared/resume-playback.directive';
 import { ThemeToggle } from '../../shared/theme-toggle';
 import { STRINGS } from '../../strings';
 import { KIND_LABEL, VOICES, chapterLabel, formatSeconds, partLabel } from '../book/format';
+import { Pt, clampCorner, ease, foldAt, landing, polygon } from './page-curl';
 
 interface Loaded {
   status: 'ready';
@@ -46,6 +47,23 @@ const PREFS_KEY = 'audiobooks.readerPrefs';
 const DEFAULT_PREFS: ReadingPrefs = { size: 20, serif: true, spacing: 1.6, paper: 'auto' };
 const SIZE_MIN = 16;
 const SIZE_MAX = 32;
+
+/** One page turn in progress (spec 027 D6): copies of the two spreads drawn over the book. */
+interface Turn {
+  from: number;
+  to: number;
+  /** Page width and height of the paper, in pixels. */
+  width: number;
+  height: number;
+  corner: Pt;
+  point: Pt;
+  frame: number;
+  /** Where the running animation ends: true turns the page, false lays it back. */
+  completing: boolean;
+  drag?: { x: number; y: number; moved: boolean };
+  layers: { under: HTMLElement; front: HTMLElement; back: HTMLElement; backShade: HTMLElement };
+}
+const TURN_MS = 650;
 
 /**
  * Reader page (spec 027): the chapter as a book in the middle of the screen (two pages on a
@@ -191,6 +209,10 @@ export class Reader {
 
   // Pages of the open chapter (two per spread on a wide screen).
   private readonly flow = viewChild<ElementRef<HTMLElement>>('flow');
+  private readonly curlLayer = viewChild<ElementRef<HTMLElement>>('curl');
+  private turning: Turn | null = null;
+  /** A corner tap or drag also ends in a click: do not play the sentence under it. */
+  private turnedByPointer = false;
   protected readonly spread = signal(0);
   protected readonly spreads = signal(1);
   protected readonly wide = signal(matchMedia('(min-width: 64rem)').matches);
@@ -297,6 +319,7 @@ export class Reader {
 
   @HostListener('window:resize')
   protected onResize(): void {
+    this.finishTurn();
     this.measure(false);
   }
 
@@ -314,6 +337,7 @@ export class Reader {
   }
 
   private measure(reset: boolean): void {
+    this.finishTurn();
     const el = this.flow()?.nativeElement;
     if (!el || !this.wide()) {
       this.spreads.set(1);
@@ -333,17 +357,226 @@ export class Reader {
   }
 
   protected turn(step: number): void {
+    if (this.wide()) {
+      this.goToSpread(this.spread() + step);
+    }
+  }
+
+  /** Show a spread, turning the page with the curl unless the reader asked for less motion. */
+  private goToSpread(target: number): void {
     const el = this.flow()?.nativeElement;
-    if (!el || !this.wide()) {
+    this.finishTurn();
+    const next = Math.min(this.spreads() - 1, Math.max(0, target));
+    if (!el || next === this.spread()) {
       return;
     }
-    const next = Math.min(this.spreads() - 1, Math.max(0, this.spread() + step));
-    if (next === this.spread()) {
+    if (this.motion() === 'instant' || !this.startTurn(next, false)) {
+      this.spread.set(next);
+      el.scrollTo({ left: next * this.stepOf(el), behavior: 'instant' });
       return;
     }
-    this.spread.set(next);
-    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollTo({ left: next * (el.clientWidth + this.gap(el)), behavior: smooth ? 'smooth' : 'instant' });
+    this.animateTurn(landing(this.turning!.corner, this.turning!.width), TURN_MS, true);
+  }
+
+  private stepOf(el: HTMLElement): number {
+    return el.clientWidth + this.gap(el);
+  }
+
+  /**
+   * Begin a turn to spread `to`: the book itself jumps to the target spread at once, and a copy of
+   * the spread being left (front) and of the target (back of the leaf) are drawn over it.
+   */
+  private startTurn(to: number, top: boolean): boolean {
+    const flow = this.flow()?.nativeElement;
+    const curl = this.curlLayer()?.nativeElement;
+    const paper = curl?.parentElement;
+    if (!flow || !curl || !paper || paper.clientWidth === 0) {
+      return false;
+    }
+    const [under, front, back, backShade] = Array.from(curl.children) as HTMLElement[];
+    const from = this.spread();
+    const width = paper.clientWidth / 2;
+    const height = paper.clientHeight;
+    const corner = { x: to > from ? 2 * width : 0, y: top ? 0 : height };
+    const step = this.stepOf(flow);
+    curl.hidden = false;
+    front.replaceChildren(copyOf(flow));
+    back.replaceChildren(copyOf(flow));
+    (front.firstElementChild as HTMLElement).scrollLeft = from * step;
+    (back.firstElementChild as HTMLElement).scrollLeft = to * step;
+    this.spread.set(to);
+    flow.scrollTo({ left: to * step, behavior: 'instant' });
+    this.turning = {
+      from,
+      to,
+      width,
+      height,
+      corner,
+      point: corner,
+      frame: 0,
+      completing: true,
+      layers: { under, front, back, backShade },
+    };
+    this.drawTurn();
+    return true;
+  }
+
+  private drawTurn(): void {
+    const run = this.turning;
+    if (!run) {
+      return;
+    }
+    const { under, front, back, backShade } = run.layers;
+    const curl = foldAt(run.width, run.height, run.corner, run.point);
+    for (const layer of [under, back, backShade]) {
+      layer.style.visibility = curl ? 'visible' : 'hidden';
+    }
+    if (!curl) {
+      front.style.clipPath = 'none';
+      return;
+    }
+    const r = curl.reach;
+    front.style.clipPath = polygon(curl.front);
+    back.style.clipPath = polygon(curl.back);
+    back.style.transform = `matrix(${curl.matrix.map((v) => v.toFixed(4)).join(', ')})`;
+    backShade.style.clipPath = polygon(curl.backArea);
+    backShade.style.background = `linear-gradient(${curl.backShade.angle}deg, rgb(0 0 0 / 0.2) ${curl.backShade.at}px, rgb(0 0 0 / 0.05) ${curl.backShade.at + r * 0.3}px, rgb(255 255 255 / 0.06) ${curl.backShade.at + r * 0.6}px, transparent ${curl.backShade.at + r}px)`;
+    under.style.clipPath = polygon(curl.uncovered);
+    under.style.background = `linear-gradient(${curl.underShade.angle}deg, rgb(0 0 0 / 0.3) ${curl.underShade.at}px, transparent ${curl.underShade.at + Math.min(r, 90)}px)`;
+  }
+
+  /** Move the lifted corner to `target`; an automatic turn from the flat page arcs a little. */
+  private animateTurn(target: Pt, ms: number, completing: boolean): void {
+    const run = this.turning;
+    if (!run) {
+      return;
+    }
+    cancelAnimationFrame(run.frame);
+    run.completing = completing;
+    const start = { ...run.point };
+    const flat = Math.hypot(start.x - run.corner.x, start.y - run.corner.y) < 1;
+    const lift = flat && completing ? run.height * 0.12 * (run.corner.y === 0 ? 1 : -1) : 0;
+    const began = performance.now();
+    const frame = (now: number) => {
+      const t = Math.min(1, (now - began) / ms);
+      const e = ease(t);
+      const p = {
+        x: start.x + (target.x - start.x) * e,
+        y: start.y + (target.y - start.y) * e + lift * Math.sin(Math.PI * e),
+      };
+      run.point = clampCorner(p, run.corner, run.width, run.height);
+      this.drawTurn();
+      if (t < 1) {
+        run.frame = requestAnimationFrame(frame);
+      } else {
+        this.endTurn(completing);
+      }
+    };
+    run.frame = requestAnimationFrame(frame);
+  }
+
+  /** Take the copies away; a turn laid back puts the book on the spread it started from. */
+  private endTurn(completed: boolean): void {
+    const run = this.turning;
+    const curl = this.curlLayer()?.nativeElement;
+    if (!run) {
+      return;
+    }
+    cancelAnimationFrame(run.frame);
+    this.turning = null;
+    if (!completed) {
+      const flow = this.flow()?.nativeElement;
+      this.spread.set(run.from);
+      flow?.scrollTo({ left: run.from * this.stepOf(flow), behavior: 'instant' });
+    }
+    for (const layer of Object.values(run.layers)) {
+      layer.replaceChildren();
+      layer.removeAttribute('style');
+    }
+    if (curl) {
+      curl.hidden = true;
+    }
+  }
+
+  /** End a running turn at once, where it was going (a new turn, a resize or new text). */
+  private finishTurn(): void {
+    const run = this.turning;
+    if (run) {
+      this.endTurn(run.drag ? false : run.completing);
+    }
+  }
+
+  /** The outer corner under the pointer, if a page can be turned from there. */
+  private cornerAt(paper: HTMLElement, event: PointerEvent): { forward: boolean; top: boolean } | null {
+    const box = paper.getBoundingClientRect();
+    const x = event.clientX - box.left;
+    const y = event.clientY - box.top;
+    const edge = Math.min(box.width * 0.11, 160);
+    const band = Math.min(box.height * 0.22, 200);
+    const forward = x > box.width - edge;
+    if (!forward && x > edge) {
+      return null;
+    }
+    if (y > band && y < box.height - band) {
+      return null;
+    }
+    const to = this.spread() + (forward ? 1 : -1);
+    return to >= 0 && to < this.spreads() ? { forward, top: y <= band } : null;
+  }
+
+  /** Lift a page by its corner with the mouse or a finger (or tap the corner to turn it). */
+  protected dragStart(event: PointerEvent): void {
+    const paper = event.currentTarget as HTMLElement;
+    if (!this.wide() || event.button !== 0 || this.motion() === 'instant') {
+      return;
+    }
+    const zone = this.cornerAt(paper, event);
+    if (!zone) {
+      return;
+    }
+    this.finishTurn();
+    if (!this.startTurn(this.spread() + (zone.forward ? 1 : -1), zone.top)) {
+      return;
+    }
+    event.preventDefault();
+    this.turning!.drag = { x: event.clientX, y: event.clientY, moved: false };
+    paper.setPointerCapture?.(event.pointerId);
+  }
+
+  protected dragMove(event: PointerEvent): void {
+    const run = this.turning;
+    const paper = event.currentTarget as HTMLElement;
+    if (!run?.drag) {
+      if (!this.turning && this.wide()) {
+        paper.style.cursor = this.cornerAt(paper, event) ? 'grab' : '';
+      }
+      return;
+    }
+    const dx = event.clientX - run.drag.x;
+    const dy = event.clientY - run.drag.y;
+    run.drag.moved ||= Math.hypot(dx, dy) > 4;
+    run.point = clampCorner({ x: run.corner.x + dx, y: run.corner.y + dy }, run.corner, run.width, run.height);
+    this.drawTurn();
+  }
+
+  /** Past the spine the page turns; before it, it lays back. A tap turns it. */
+  protected dragEnd(event: PointerEvent): void {
+    const run = this.turning;
+    if (!run?.drag) {
+      return;
+    }
+    const { moved } = run.drag;
+    run.drag = undefined;
+    this.turnedByPointer = true;
+    setTimeout(() => (this.turnedByPointer = false));
+    const forward = run.to > run.from;
+    const past = forward ? run.point.x < run.width : run.point.x > run.width;
+    const done = event.type !== 'pointercancel' && (!moved || past);
+    if (done) {
+      this.animateTurn(landing(run.corner, run.width), moved ? 380 : TURN_MS, true);
+    } else {
+      this.animateTurn(run.corner, 280, false);
+    }
   }
 
   protected openChapter(c: Chapter, panel?: HTMLElement): void {
@@ -426,7 +659,7 @@ export class Reader {
   /** Clicking a sentence plays the chapter from it (when the chapter has timing). */
   protected playSentence(index: number): void {
     const s = this.timing()?.[index];
-    if (s) {
+    if (s && !this.turnedByPointer) {
       this.listenAt(s.start + 1.5);
     }
   }
@@ -445,11 +678,9 @@ export class Reader {
       return;
     }
     // Columns: the sentence's left edge tells which spread holds it.
-    const step = flow.clientWidth + this.gap(flow);
-    const spread = Math.floor((el.offsetLeft + 1) / step);
+    const spread = Math.floor((el.offsetLeft + 1) / this.stepOf(flow));
     if (spread !== this.spread() && spread >= 0 && spread < this.spreads()) {
-      this.spread.set(spread);
-      flow.scrollTo({ left: spread * step, behavior: this.motion() });
+      this.goToSpread(spread);
     }
   }
 
@@ -546,6 +777,14 @@ function readPrefs(): ReadingPrefs {
     // Fall back to the defaults.
   }
   return DEFAULT_PREFS;
+}
+
+/** A copy of the page text for the turn layers: not focusable, not announced. */
+function copyOf(flow: HTMLElement): HTMLElement {
+  const copy = flow.cloneNode(true) as HTMLElement;
+  copy.removeAttribute('tabindex');
+  copy.querySelectorAll('[aria-current]').forEach((el) => el.removeAttribute('aria-current'));
+  return copy;
 }
 
 function plain(text: string): string {

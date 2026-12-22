@@ -217,7 +217,13 @@
           >
             ‹
           </button>
-          <div class="paper">
+          <div
+            class="paper"
+            (pointerdown)="dragStart($event)"
+            (pointermove)="dragMove($event)"
+            (pointerup)="dragEnd($event)"
+            (pointercancel)="dragEnd($event)"
+          >
             <div class="flow" #flow tabindex="0">
               <h2 class="chapter-title">{{ chapterLabel(c.part, c.chapter) }}</h2>
               @if (timedParagraphs(); as groups) {
@@ -242,6 +248,13 @@
                   <p>{{ p }}</p>
                 }
               }
+            </div>
+            <!-- Page turn (spec 027 D6): copies of the pages, drawn only while a page turns. -->
+            <div class="curl" #curl hidden aria-hidden="true" inert>
+              <div class="shade"></div>
+              <div class="leaf"></div>
+              <div class="leaf back"></div>
+              <div class="shade"></div>
             </div>
           </div>
           <button
