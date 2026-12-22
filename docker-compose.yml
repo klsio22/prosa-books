@@ -6,15 +6,20 @@ x-app: &app
   user: "${APP_UID:-1000}:${APP_GID:-1000}"
   environment:
     DATABASE_URL: "postgresql://audiobooks:${POSTGRES_PASSWORD:?run ./run.sh to create .env}@db:5432/audiobooks"
+    # The model is already in the models volume; never try the internet.
+    HF_HUB_OFFLINE: "1"
+    HOME: /tmp
   volumes:
-    - ./books:/app/books
+    # Book folders. Read only until the backend writes jobs output (spec 016 T3).
+    - ${BOOKS_HOST_DIR:-./books}:/app/books:ro
     - models:/models
   depends_on:
     db:
       condition: service_healthy
   read_only: true
   tmpfs:
-    - /tmp
+    # exec: espeakng-loader (Kokoro) unpacks its shared library in /tmp and loads it.
+    - /tmp:exec,mode=1777
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   restart: unless-stopped

@@ -1,11 +1,24 @@
 <header class="top">
-  <h1>{{ text.appName }}</h1>
-  <p>{{ text.tagline }}</p>
+  <div>
+    <h1>
+      <a routerLink="/">{{ text.appName }}</a>
+      <span
+        class="dot"
+        [class]="'dot dot-' + healthState()"
+        role="img"
+        [attr.aria-label]="healthMessage()"
+        [attr.title]="healthMessage()"
+      ></span>
+    </h1>
+    <p>{{ text.tagline }}</p>
+  </div>
+  <div class="tools">
+    <app-theme-toggle />
+  </div>
 </header>
 
 <main>
-  <p class="health" [class]="'health health-' + healthState()" role="status" aria-live="polite">
-    {{ healthMessage() }}
-  </p>
   <router-outlet />
 </main>
+
+<app-toast-stack />

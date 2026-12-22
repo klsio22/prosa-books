@@ -1,6 +1,6 @@
 # 022: Angular interface
 
-Status: IN PROGRESS (2026-12-21). Angular project created in `web/` (part of T2); the screens wait for the mockup (T1).
+Status: IN PROGRESS (2026-12-22). Static mockup at `/` (library) and `/livro/:slug` (book) waiting for the owner's review (T1); the real screens follow the approved mockup.
 Depends on: 016 (API), 018 (extractors and chapter suggestions), 019 (voices). Spec 020 (subtitles, pause marks, Whisper check) is deferred: the player and the review screen are built without it and get its parts later.
 Where to run: `web/` (Angular project)
 
@@ -20,7 +20,7 @@ Mobile layout beyond basic responsiveness, accounts, other languages for the int
 ## Owner decisions
 - [x] D1. Angular (2026-12-21).
 - [ ] D2. Look: own identity inspired by Vellichor's style (different accent color and name), not a copy. Recommendation: yes.
-- [ ] D3. Static mockup first (HTML, no logic, with "O Idiota" and the three voices) for the owner to approve before wiring. Recommendation: yes.
+- [x] D3. Static mockup first (owner agreed, 2026-12-22; built as Angular routes `/` and `/livro/:slug`, owner's request to use the real addresses) (HTML, no logic, with "O Idiota" and the three voices) for the owner to approve before wiring. Recommendation: yes.
 - [ ] D4. Component library: none (own CSS) or Angular Material / CDK. Recommendation: own CSS plus Angular CDK where useful (a11y helpers), no heavy theme.
 
 ## Proposal
@@ -42,7 +42,7 @@ Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast 
 - Both themes pass a contrast check; every action works with the keyboard.
 
 ## Tasks
-- [ ] T1. Static mockup; owner review (D2, D3).
+- [ ] T1. Static mockup; owner review (D2, D3). Mockup built on branch `feat/angular-mockup`; waiting for the owner's review.
 - [ ] T2. Angular project, routing, API client, SSE service. Done: project (Angular 22.3, CLI 22.3.2, zoneless, Vitest, no SSR), router, `HttpClient` with `withFetch()`, health service, strings in `src/app/strings.ts`, `ng serve` proxy to the API. Missing: SSE service and the API clients for books and jobs (with the backend).
 - [ ] T3. Library and upload.
 - [ ] T4. Panels 01 and 02.
@@ -53,3 +53,7 @@ Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast 
 ## Log
 - 2026-12-21: spec created from the owner's decisions and the Vellichor reference.
 - 2026-12-21: Angular project created in `web/` (branch `feat/docker-base-and-api`). The first page only shows the server and database state from `/api/health`. Production build without critical CSS inlining, so the CSP needs no inline scripts. 4 unit tests (Vitest) pass; `npm audit`: 0 vulnerabilities.
+- 2026-12-22: mockup built (branch `feat/angular-mockup`): library (book cards, add book), book page with side steps and panels 01 Source (badge, facts, estimates from 188 words per minute and Kokoro 1.3x), 02 Chapters (table with checkboxes, pages from the book map, text status), 03 Review (page image placeholder beside an editable text, page buttons, removed lines, save and mark reviewed), 04 Voice (three Kokoro voices, speed), 05 Output (track rows: done, running with progress, queued) and a sticky job bar with cancel. Light, dark and system theme switch (`ThemeService`, saved in localStorage). Own CSS: strong borders, offset shadows, accent `#b4410f` (dark theme `#ff8a50`). No book text is used: the review panel shows placeholder text. Checks: build without warnings, 10 Vitest tests pass, screenshots in both themes with headless Chrome (`.tmp/mockup/`).
+- 2026-12-22: owner's review, round 1: the health and mockup messages were permanent boxes; now they are toasts (`ToastService`, `ToastStack`: bottom right, `role=status` or `role=alert`, close button and Esc, no animation with reduced motion). Health is checked every 15 s (`HealthMonitor`): a short success toast on the first ok and on recovery, a persistent alert with "Tentar agora" while the server or the database fails, and a status dot next to the app name. The mockup notice can be closed and stays closed for the tab session. The mockup moved from `/mockup` to `/` and `/livro/:slug` (owner's request). 15 Vitest tests pass; build without warnings.
+- 2026-12-22: owner's review, round 2. Rule (owner): toasts only for results and problems (success, warning, error); plain information never goes in a toast. Removed the mockup notice and the start up "server working" toast; the header dot shows the state, an error alert stays while the server or database fails, and a success toast says when it is back. Play, voice sample and download buttons are disabled with the hint "Disponível na próxima etapa": audio needs the backend (an API route that serves the MP3 files from `books/` with Range requests, and voice samples made by the worker from a neutral sentence). The owner asked for working playback: do it first in the backend PR. 16 Vitest tests pass.
+- 2026-12-22: owner's review, round 3: the mockup now plays real audio. `AudioService` lists the book's MP3 files from the API; chapter 1 play opens an `<audio controls>` player in panel 05 and its download works; the full book file plays and downloads; "Ouvir amostra" plays (and stops) each voice sample. Buttons stay disabled for files the API does not list. 17 Vitest tests pass.

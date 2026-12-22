@@ -65,7 +65,9 @@ specs/                   plans and record of what was done (start with specs/REA
 
 ## Basic run
 
-The app: `./run.sh` builds the image (the first time takes several minutes), starts the containers and prints the address, `http://127.0.0.1:8765/` (only this computer can reach it). For now the page only shows that the server and the database work; the library and panels come with specs 016 and 022. Stop it with `./run.sh stop`.
+The app: `./run.sh` builds the image (the first time takes several minutes), starts the containers and prints the address, `http://127.0.0.1:8765/` (only this computer can reach it). For now the page is a mockup of the library and the book panels (spec 022); what already works for real is playing and downloading the finished MP3 files and the voice samples. Stop it with `./run.sh stop`.
+
+Settings in `.env`: `BOOKS_HOST_DIR` is the folder with the book folders (`./livros` until the rename to English, then `./books`). Voice samples are made once, offline, with `docker compose run --rm worker python -m audiobooks.samples` (the Kokoro voices must already be in the `models` volume; the first download needs `docker run --network host`, see `specs/HANDOFF.md`).
 
 From the terminal:
 

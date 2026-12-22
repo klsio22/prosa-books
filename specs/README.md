@@ -33,7 +33,7 @@ Each spec is one task. Run them in order unless the table says otherwise.
 | 019-voice-choice | Pick one of the three pt-BR Kokoro voices per book, with samples | DRAFT (2026-12-21) | 016, 022 |
 | 020-audio-check-subtitles-pauses | Sentence `.vtt`, pause marks, Whisper check of the finished audio | DEFERRED (2026-12-21), owner postponed | 016, 019 |
 | 021-repository-practices | `SECURITY.md`, `CONTRIBUTING.md`, CI, credits | IN PROGRESS (2026-12-21), license and security scans in CI done | 013, 016 |
-| 022-angular-interface | Library, numbered panels, text review beside the page, player | IN PROGRESS (2026-12-21), Angular project created | 016, 018, 019 |
+| 022-angular-interface | Library, numbered panels, text review beside the page, player | IN PROGRESS (2026-12-22), mockup waiting for the owner's review | 016, 018, 019 |
 
 The `execucao.en.md` files in the spec folders are old English checklists from before the specs were translated. They are redundant now.
 

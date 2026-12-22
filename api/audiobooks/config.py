@@ -17,6 +17,9 @@ class Settings:
     web_dir: Path = Path("/app/web")
     # Host names the API answers to. The port is published only on 127.0.0.1.
     allowed_hosts: list[str] = field(default_factory=lambda: ["127.0.0.1", "localhost"])
+    # Book folders (bind mount of BOOKS_HOST_DIR) and generated voice samples (models volume).
+    books_dir: Path = Path("/app/books")
+    samples_dir: Path = Path("/models/samples")
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -24,4 +27,6 @@ class Settings:
             database_url=os.environ.get("DATABASE_URL", ""),
             web_dir=Path(os.environ.get("WEB_DIR", "/app/web")),
             allowed_hosts=_split(os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost")),
+            books_dir=Path(os.environ.get("BOOKS_DIR", "/app/books")),
+            samples_dir=Path(os.environ.get("SAMPLES_DIR", "/models/samples")),
         )

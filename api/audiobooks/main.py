@@ -12,6 +12,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import __version__
 from .config import Settings
 from .db import database_ok
+from .media import router as media_router
 
 log = logging.getLogger(__name__)
 
@@ -92,6 +93,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             database="ok" if db_ok else "unavailable",
             version=__version__,
         )
+
+    app.include_router(media_router)
 
     @app.get("/api/{rest:path}", include_in_schema=False)
     def unknown_api(rest: str) -> None:

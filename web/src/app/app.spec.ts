@@ -18,33 +18,51 @@ describe('App', () => {
 
   afterEach(() => http.verify());
 
-  async function render(): Promise<HTMLElement> {
+  async function renderWith(respond: (h: HttpTestingController) => void) {
     const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    respond(http);
+    await fixture.whenStable();
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
 
+  const ok = (h: HttpTestingController) =>
+    h.expectOne('/api/health').flush({ status: 'ok', database: 'ok', version: '0.1.0' });
+
   it('shows the app name', async () => {
-    const page = await render();
-    http.expectOne('/api/health').flush({ status: 'ok', database: 'ok', version: '0.1.0' });
+    const page = await renderWith(ok);
     expect(page.querySelector('h1')?.textContent).toContain(STRINGS.appName);
   });
 
-  it('says the server works when the health check passes', async () => {
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    http.expectOne('/api/health').flush({ status: 'ok', database: 'ok', version: '0.1.0' });
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role=status]').textContent).toContain(STRINGS.healthOk);
+  it('shows a passing health check only as a green dot, with no toast', async () => {
+    const page = await renderWith(ok);
+    expect(page.querySelector('.toast')).toBeNull();
+    expect(page.querySelector('.dot')?.classList).toContain('dot-ok');
   });
 
-  it('says the server is unreachable when the request fails', async () => {
+  it('keeps an alert with a retry button when the server is unreachable', async () => {
+    const page = await renderWith((h) =>
+      h.expectOne('/api/health').flush('down', { status: 502, statusText: 'Bad Gateway' }),
+    );
+    const alert = page.querySelector('[role=alert]');
+    expect(alert?.textContent).toContain(STRINGS.healthError);
+    expect(alert?.textContent).toContain(STRINGS.retryNow);
+    expect(page.querySelector('.dot')?.classList).toContain('dot-error');
+  });
+
+  it('retries on demand and says the connection is back', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     http.expectOne('/api/health').flush('down', { status: 502, statusText: 'Bad Gateway' });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role=status]').textContent).toContain(STRINGS.healthError);
+    const page = fixture.nativeElement as HTMLElement;
+    (page.querySelector('[role=alert] .btn') as HTMLButtonElement).click();
+    ok(http);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.querySelector('[role=alert]')).toBeNull();
+    expect(page.querySelector('[role=status]')?.textContent).toContain(STRINGS.healthBack);
   });
 });
