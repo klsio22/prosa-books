@@ -7,7 +7,7 @@ import { STRINGS } from '../strings';
   template: `
     <div class="bar" role="status" aria-live="polite">
       <span class="label">
-        <strong>{{ text.narrating }}</strong>
+        <strong>{{ job().kind === 'check' ? text.checking : text.narrating }}</strong>
         {{ job().message }}
       </span>
       <progress max="100" [value]="job().progress" [attr.aria-label]="text.progress"></progress>

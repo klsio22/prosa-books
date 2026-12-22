@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the local audiobooks app with Docker Compose (spec 016).
-# Usage: ./run.sh [start|stop|logs|status]   (default: start)
+# Usage: ./run.sh [start|stop|logs|status|models]   (default: start; models: only download the models)
 #        ./run.sh generate <book> [options]   narrate a book in the container (scripts/gerar_livro.sh)
 #        ./run.sh script <name> [args]        run one of scripts/ in the container
 # Address: http://127.0.0.1:<AUDIOBOOKS_PORT>/  (only this computer can open it)
@@ -33,9 +33,28 @@ url="http://127.0.0.1:${port}/"
 # Created here so the folder belongs to you, not to root.
 mkdir -p books
 
+env_value() { sed -n "s/^$1=\(.*\)$/\1/p" .env | tail -n 1; }
+
+# Models (spec 020): Kokoro and the Whisper sizes in WHISPER_MODELS, downloaded once into the
+# models volume at pinned revisions and checked by hash. Only this step may use the network;
+# FETCH_NETWORK in .env picks the Docker network for it (default: bridge).
+fetch_models() {
+  local whisper network
+  # Missing line: both sizes. An empty value (WHISPER_MODELS=) means no Whisper model.
+  if grep -q '^WHISPER_MODELS=' .env; then whisper="$(env_value WHISPER_MODELS)"; else whisper="small,medium"; fi
+  network="$(env_value FETCH_NETWORK)"
+  docker volume create audiobooks_models >/dev/null
+  docker run --rm --network "${network:-bridge}" -v audiobooks_models:/models \
+    --cap-drop ALL --security-opt no-new-privileges:true \
+    audiobooks-app:local python -m audiobooks.fetch_models --whisper "$whisper" \
+    || die "could not get the models. Check the internet connection (FETCH_NETWORK in .env) and run ./run.sh again."
+}
+
 case "${1:-start}" in
   start)
-    docker compose up --build -d
+    docker compose build
+    fetch_models
+    docker compose up -d
     printf "Waiting for the app"
     for _ in $(seq 1 90); do
       if curl -fsS "${url}api/health" >/dev/null 2>&1; then
@@ -69,5 +88,6 @@ case "${1:-start}" in
       docker compose run --rm --no-deps worker "scripts/$name" "$@"
     fi
     ;;
-  *) die "unknown command '$1'. Use: start, stop, logs, status, generate or script." ;;
+  models) docker compose build && fetch_models ;;
+  *) die "unknown command '$1'. Use: start, stop, logs, status, models, generate or script." ;;
 esac

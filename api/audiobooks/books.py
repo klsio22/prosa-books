@@ -1,6 +1,7 @@
 """Read only book data from the book folders (layout in storage.py, spec 024)."""
 
 import hashlib
+import json
 import logging
 import shutil
 import subprocess
@@ -58,6 +59,9 @@ class Chapter(ChapterEntry):
     downloadName: str | None  # noqa: N815
     # "reviewed": the current text is the one the owner marked; "changed": it changed since (spec 026).
     review: Literal["none", "reviewed", "changed"]
+    # Whisper check (spec 020): number of differences found, None when not checked; timing for read along.
+    checkIssues: int | None  # noqa: N815
+    hasTiming: bool  # noqa: N815
 
 
 class ChapterText(BaseModel):
@@ -110,6 +114,24 @@ def _reviews(request: Request | None, slug: str) -> dict[int, str]:
         return {}
 
 
+def _check_issues(book: BookFolder, number: int) -> int | None:
+    path = book.existing(book.check_path(number))
+    if path is None:
+        return None
+    return _issue_count(*_stat_key(path))
+
+
+@lru_cache(maxsize=512)
+def _issue_count(path: str, mtime: float, size: int) -> int | None:
+    if size > 20_000_000:
+        return None
+    try:
+        issues = json.loads(Path(path).read_text(encoding="utf-8")).get("issues", [])
+        return len(issues) if isinstance(issues, list) else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 @lru_cache(maxsize=512)
 def _word_count(path: str, mtime: float, size: int) -> int:
     if size > MAX_TEXT_BYTES:
@@ -156,6 +178,8 @@ def _chapters(book: BookFolder, meta: BookFile, request: Request | None = None) 
                 audioUrl=f"/api/books/{book.slug}/audio/{audio.name}" if audio else None,
                 downloadName=chapter_download_name(meta.title, entry.number) if audio else None,
                 review=review,
+                checkIssues=_check_issues(book, entry.number) if audio else None,
+                hasTiming=audio is not None and book.existing(book.timing_path(entry.number)) is not None,
             )
         )
     return result

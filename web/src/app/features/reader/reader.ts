@@ -16,8 +16,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { AudioFile, Book, BooksService, Chapter } from '../../core/books.service';
-import { JobsService } from '../../core/jobs.service';
+import { AudioFile, Book, BooksService, Chapter, CheckIssue, CheckReport } from '../../core/books.service';
+import { JobsService, WhisperSize } from '../../core/jobs.service';
 import { ToastService } from '../../core/toast.service';
 import { JobBar } from '../../shared/job-bar';
 import { ResumePlayback } from '../../shared/resume-playback.directive';
@@ -149,6 +149,22 @@ export class Reader {
   });
   protected readonly busy = signal(false);
 
+  // Whisper check (spec 020): the owner picks small or medium; only downloaded ones are offered.
+  protected readonly whisperModels = toSignal(
+    this.api.whisperModels().pipe(catchError(() => of([] as { size: WhisperSize; ready: boolean }[]))),
+    { initialValue: [] as { size: WhisperSize; ready: boolean }[] },
+  );
+  protected readonly readyModels = computed(() => this.whisperModels().filter((m) => m.ready).map((m) => m.size));
+  private readonly modelChoice = signal<WhisperSize | null>(null);
+  protected readonly whisperModel = computed<WhisperSize | null>(() => {
+    const ready = this.readyModels();
+    const choice = this.modelChoice();
+    return choice && ready.includes(choice) ? choice : ready.includes('medium') ? 'medium' : (ready[0] ?? null);
+  });
+  protected readonly report = signal<CheckReport | null>(null);
+  private readonly player = viewChild<ElementRef<HTMLAudioElement>>('player');
+  private pendingSeek: number | null = null;
+
   constructor() {
     this.jobsApi.connect();
     const media = matchMedia('(min-width: 64rem)');
@@ -226,6 +242,7 @@ export class Reader {
   protected openChapter(c: Chapter, panel?: HTMLElement): void {
     this.chosen.set(c.number);
     this.listening.set(false);
+    this.report.set(null);
     panel?.hidePopover?.();
   }
 
@@ -289,6 +306,66 @@ export class Reader {
         this.toasts.show('error', STRINGS.jobs.createFailed);
       },
     });
+  }
+
+  protected chooseModel(event: Event): void {
+    this.modelChoice.set((event.target as HTMLSelectElement).value as WhisperSize);
+  }
+
+  protected runCheck(c: Chapter): void {
+    const d = this.data();
+    const model = this.whisperModel();
+    if (!d || !model || this.busy() || this.activeJob()) {
+      return;
+    }
+    this.busy.set(true);
+    this.jobsApi.check(d.book.slug, [c.number], model).subscribe({
+      next: (job) => {
+        this.busy.set(false);
+        this.jobsApi.upsert(job);
+        this.toasts.show('success', this.text.checkQueued);
+      },
+      error: () => {
+        this.busy.set(false);
+        this.toasts.show('error', STRINGS.jobs.createFailed);
+      },
+    });
+  }
+
+  /** Load the check report of the open chapter (when its panel opens). */
+  protected loadReport(c: Chapter): void {
+    const d = this.data();
+    this.report.set(null);
+    if (d && c.checkIssues !== null) {
+      this.api.checkReport(d.book.slug, c.number).subscribe({ next: (r) => this.report.set(r) });
+    }
+  }
+
+  protected issueLabel(issue: CheckIssue): string {
+    return issue.kind === 'missing' ? this.text.issueMissing : issue.kind === 'changed' ? this.text.issueChanged : this.text.issueExtra;
+  }
+
+  /** Play the chapter from a little before a difference, to hear it. */
+  protected listenAt(seconds: number): void {
+    const at = Math.max(0, seconds - 1.5);
+    const audio = this.player()?.nativeElement;
+    if (this.listening() && audio) {
+      audio.currentTime = at;
+      void audio.play?.()?.catch?.(() => undefined);
+      return;
+    }
+    this.pendingSeek = at;
+    this.listening.set(true);
+  }
+
+  protected applySeek(event: Event): void {
+    const audio = event.target as HTMLAudioElement;
+    const at = this.pendingSeek;
+    this.pendingSeek = null;
+    if (at !== null) {
+      // After the resume directive restored the saved position.
+      setTimeout(() => (audio.currentTime = at));
+    }
   }
 
   protected cancelJob(id: number): void {

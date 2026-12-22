@@ -91,6 +91,79 @@ describe('Reader', () => {
     });
   });
 
+  it('checks a chapter with the chosen Whisper model and shows the report', async () => {
+    await TestBed.configureTestingModule({
+      imports: [Reader],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ slug: 'livro-teste' })) },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(Reader);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/whisper-models').flush([
+      { size: 'small', ready: true },
+      { size: 'medium', ready: true },
+    ]);
+    const withAudio = {
+      ...chapter(1, true),
+      audioUrl: '/api/books/livro-teste/audio/chapter01.mp3',
+      audioSeconds: 60,
+      checkIssues: 1,
+    };
+    http.expectOne('/api/books/livro-teste').flush(BOOK);
+    http.expectOne('/api/books/livro-teste/chapters').flush([withAudio, chapter(2, false)]);
+    http.expectOne('/api/books/livro-teste/audio').flush([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http
+      .expectOne('/api/books/livro-teste/chapters/1/text')
+      .flush({ number: 1, text: 'Um texto.' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    // Medium is the default; the owner can pick small.
+    const select = page.querySelector('#whisper-model') as HTMLSelectElement;
+    expect(select.value).toBe('medium');
+    select.value = 'small';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const run = [...page.querySelectorAll('.audio-bar button')].find((b) =>
+      b.textContent?.includes('Conferir com o Whisper'),
+    ) as HTMLButtonElement;
+    run.click();
+    const req = http.expectOne('/api/jobs');
+    expect(req.request.body).toEqual({
+      kind: 'check',
+      book: 'livro-teste',
+      chapters: [1],
+      model: 'small',
+    });
+    // The report of the earlier check.
+    const see = [...page.querySelectorAll('.audio-bar button')].find((b) =>
+      b.textContent?.includes('Conferência: 1'),
+    ) as HTMLButtonElement;
+    see.click();
+    http.expectOne('/api/books/livro-teste/chapters/1/check').flush({
+      model: 'medium',
+      words: 3,
+      heard: 2,
+      matched: 2,
+      issues: [{ kind: 'missing', text: 'texto', heard: '', start: 12.3, sentence: 0 }],
+    });
+    fixture.detectChanges();
+    const panel = page.querySelector('#check-panel') as HTMLElement;
+    expect(panel.textContent).toContain('2 de 3 palavras conferem (Whisper medium).');
+    expect(panel.textContent).toContain('Falta no áudio');
+    expect(panel.textContent).toContain('texto');
+  });
+
   it('filters the chapter list', async () => {
     const { fixture, page } = await render();
     const search = page.querySelector('#chapters-panel .search') as HTMLInputElement;

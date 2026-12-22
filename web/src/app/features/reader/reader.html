@@ -173,6 +173,37 @@
     }
   </aside>
 
+  <!-- Whisper check report of the open chapter (spec 020). -->
+  <aside id="check-panel" popover class="side" [attr.aria-label]="text.checkTitle">
+    <div class="side-head">
+      <h2>{{ text.checkTitle }}</h2>
+      <button type="button" class="icon-btn" popovertarget="check-panel" popovertargetaction="hide" [attr.aria-label]="text.close">✕</button>
+    </div>
+    @if (report(); as r) {
+      <p class="muted">{{ text.checkSummary(r.matched, r.words, r.model) }}</p>
+      @if (r.issues.length === 0) {
+        <p>{{ text.noIssues }}</p>
+      }
+      <ul class="issues">
+        @for (issue of r.issues; track $index) {
+          <li>
+            <span class="status" [class]="'status ' + (issue.kind === 'extra' ? 's-extracted' : 's-changed')">{{ issueLabel(issue) }}</span>
+            <span class="n muted">{{ formatSeconds(issue.start) }}</span>
+            @if (issue.text) {
+              <q>{{ issue.text }}</q>
+            }
+            @if (issue.heard) {
+              <span class="muted">{{ text.heardAs }}</span> <q>{{ issue.heard }}</q>
+            }
+            <button type="button" class="btn small" (click)="listenAt(issue.start)">▶ {{ text.listenHere }}</button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="muted" role="status">{{ common.loading }}</p>
+    }
+  </aside>
+
   <!-- Audio of the open chapter, at the bottom (like the narration job bar). -->
   @if (chapter(); as c) {
     <div class="audio-bar" [class.playing]="listening()" role="region" [attr.aria-label]="text.audio">
@@ -182,9 +213,11 @@
       @if (c.audioUrl; as url) {
         @if (listening()) {
           <audio
+            #player
             controls
             autoplay
             preload="metadata"
+            (loadedmetadata)="applySeek($event)"
             [src]="url"
             appResume
             [book]="d.book.slug"
@@ -196,6 +229,26 @@
           <button type="button" class="btn primary" (click)="listening.set(true)">
             ▶ {{ text.listenChapter }} ({{ formatSeconds(c.audioSeconds ?? 0) }})
           </button>
+        }
+        @if (c.checkIssues !== null) {
+          <button type="button" class="btn small" popovertarget="check-panel" (click)="loadReport(c)">
+            {{ text.seeCheck(c.checkIssues) }}
+          </button>
+        }
+        @if (readyModels().length) {
+          <span class="check-run">
+            <label class="sr-only" for="whisper-model">{{ text.whisperModel }}</label>
+            <select id="whisper-model" (change)="chooseModel($event)">
+              @for (m of whisperModels(); track m.size) {
+                <option [value]="m.size" [disabled]="!m.ready" [selected]="whisperModel() === m.size">
+                  {{ m.size === 'small' ? text.small : text.medium }}{{ m.ready ? '' : ' (' + text.notDownloaded + ')' }}
+                </option>
+              }
+            </select>
+            <button type="button" class="btn small" [disabled]="busy() || !!activeJob()" (click)="runCheck(c)">
+              {{ text.checkWith }}
+            </button>
+          </span>
         }
       } @else if (c.hasText) {
         <button type="button" class="btn primary" [disabled]="busy() || !!activeJob()" (click)="narrate(c)">

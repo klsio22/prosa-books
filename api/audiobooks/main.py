@@ -12,6 +12,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
 from .books import router as books_router
+from .checks import router as checks_router
 from .config import Settings
 from .database import engine_for, migrate, session_factory
 from .db import database_ok
@@ -125,6 +126,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(positions_router)
     app.include_router(deleting_router)
     app.include_router(reviews_router)
+    app.include_router(checks_router)
 
     @app.get("/api/{rest:path}", include_in_schema=False)
     def unknown_api(rest: str) -> None:

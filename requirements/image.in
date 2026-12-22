@@ -1,7 +1,9 @@
-# Everything installed in the app image (api and worker): the API and the Kokoro engine.
+# Everything installed in the app image (api and worker): the API, the Kokoro engine and faster-whisper.
 # Compile with:
 #   uv pip compile requirements/image.in --python-version 3.12 \
 #     --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match \
 #     --generate-hashes -o requirements/image.txt
 -r api.in
 -r kokoro.txt
+# Audio check and read along timing (spec 020): Whisper through CTranslate2, MIT.
+faster-whisper==1.2.1

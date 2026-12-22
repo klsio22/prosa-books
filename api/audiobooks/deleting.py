@@ -47,6 +47,9 @@ def delete_audio(request: Request, slug: Slug, number: ChapterNumber, factory: S
     if book.existing(target) is None:
         raise HTTPException(status_code=404, detail="Not found.")
     target.unlink()
+    # The check report and the sentence timing belong to the deleted audio.
+    book.check_path(number).unlink(missing_ok=True)
+    book.timing_path(number).unlink(missing_ok=True)
     with factory() as session:
         session.execute(
             delete(PlaybackPosition).where(

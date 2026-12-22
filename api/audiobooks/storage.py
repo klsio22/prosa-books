@@ -6,6 +6,8 @@ Layout of one book, under BOOKS_DIR:
     <slug>/text/chapterNN.txt        clean text, one file per chapter
     <slug>/text/backup/              copies made before a text is replaced
     <slug>/audio/chapters/chapterNN.mp3
+    <slug>/audio/chapters/chapterNN.check.json    Whisper check report (spec 020)
+    <slug>/audio/chapters/chapterNN.timing.json   start and end of each sentence (read along)
     <slug>/audio/<slug>-full.mp3     the whole book
     <slug>/ocr/                      raw OCR text, only for scanned books
 
@@ -38,6 +40,9 @@ MAX_JSON_BYTES = 1_000_000
 
 # Kokoro pt-BR voices (spec 019) and the speed range the narration accepts.
 Voice = Literal["pf_dora", "pm_alex", "pm_santa"]
+# Whisper sizes for the audio check (spec 020); the owner picks one on the page.
+WhisperSize = Literal["small", "medium"]
+DEFAULT_WHISPER: WhisperSize = "medium"
 DEFAULT_VOICE: Voice = "pm_santa"
 MIN_SPEED = 0.5
 MAX_SPEED = 2.0
@@ -131,6 +136,12 @@ class BookFolder:
 
     def audio_path(self, number: int) -> Path:
         return self.chapters_audio_dir / chapter_audio_name(number)
+
+    def check_path(self, number: int) -> Path:
+        return self.chapters_audio_dir / f"chapter{number:02d}.check.json"
+
+    def timing_path(self, number: int) -> Path:
+        return self.chapters_audio_dir / f"chapter{number:02d}.timing.json"
 
     def source_path(self, name: str) -> Path:
         return self.root / SOURCE_DIR / name

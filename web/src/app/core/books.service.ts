@@ -35,6 +35,26 @@ export interface Chapter {
   downloadName: string | null;
   /** Review of the current text (spec 026). */
   review: 'none' | 'reviewed' | 'changed';
+  /** Whisper check (spec 020): differences found, null when not checked. */
+  checkIssues: number | null;
+  /** Sentence timing exists (read along, spec 027). */
+  hasTiming: boolean;
+}
+
+export interface CheckIssue {
+  kind: 'missing' | 'changed' | 'extra';
+  text: string;
+  heard: string;
+  start: number;
+  sentence: number;
+}
+
+export interface CheckReport {
+  model: string;
+  words: number;
+  heard: number;
+  matched: number;
+  issues: CheckIssue[];
 }
 
 export interface AudioFile {
@@ -98,6 +118,14 @@ export class BooksService {
       voice,
       speed,
     });
+  }
+
+  checkReport(slug: string, chapter: number): Observable<CheckReport> {
+    return this.http.get<CheckReport>(`/api/books/${encodeURIComponent(slug)}/chapters/${chapter}/check`);
+  }
+
+  whisperModels(): Observable<{ size: 'small' | 'medium'; ready: boolean }[]> {
+    return this.http.get<{ size: 'small' | 'medium'; ready: boolean }[]>('/api/whisper-models');
   }
 
   /** Mark the current text of a chapter as reviewed, or remove the mark (spec 026). */

@@ -443,3 +443,32 @@
 .audio-bar .voice-pick {
   flex-wrap: nowrap;
 }
+
+.check-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.check-run select {
+  min-height: 2rem;
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 2px solid var(--fg);
+  border-radius: 0.375rem;
+}
+
+.issues {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.issues li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}

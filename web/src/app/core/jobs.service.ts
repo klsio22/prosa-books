@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, NgZone, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 
+export type WhisperSize = 'small' | 'medium';
+
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 
 export interface Job {
@@ -49,6 +51,11 @@ export class JobsService {
 
   narrate(book: string, chapters: number[], voice: string, speed: number): Observable<Job> {
     return this.http.post<Job>('/api/jobs', { kind: 'narrate', book, chapters, voice, speed });
+  }
+
+  /** Whisper check of finished chapters (spec 020): report and sentence timing. */
+  check(book: string, chapters: number[], model: WhisperSize): Observable<Job> {
+    return this.http.post<Job>('/api/jobs', { kind: 'check', book, chapters, model });
   }
 
   cancel(id: number): Observable<Job> {
