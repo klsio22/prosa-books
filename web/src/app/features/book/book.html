@@ -85,6 +85,56 @@
 
       <section class="panel" id="p02" aria-labelledby="h02">
         <h2 id="h02"><span class="num">02</span> {{ text.p02 }}</h2>
+        <div class="selection-bar" role="group" [attr.aria-label]="text.selectionBar">
+          <p class="sel-count" role="status">
+            @if (selected().size) {
+              <strong>{{ text.selectedCount(selected().size) }}</strong>
+              <button type="button" class="link" (click)="clearSelection()">{{ text.clearSelection }}</button>
+            } @else {
+              {{ text.selectHint }}
+            }
+          </p>
+          @if (selected().size) {
+            <div class="sel-actions">
+              <div class="sel-action">
+                <button
+                  type="button"
+                  class="btn"
+                  [disabled]="toExtract().length === 0 || extracting()"
+                  [attr.aria-describedby]="extractReason() ? 'extract-reason' : null"
+                  (click)="extractSelected()"
+                >
+                  {{ extracting() ? text.extracting : text.extractCount(toExtract().length || selected().size) }}
+                </button>
+                <label class="check">
+                  <input type="checkbox" [checked]="overwrite()" (change)="overwrite.set(!overwrite())" />
+                  {{ text.overwrite }}
+                </label>
+                @if (extractReason(); as why) {
+                  <p class="reason" id="extract-reason">{{ why }}</p>
+                }
+              </div>
+              <div class="sel-action">
+                <button
+                  type="button"
+                  class="btn primary"
+                  [disabled]="toNarrate().length === 0 || !!activeJob() || starting()"
+                  [attr.aria-describedby]="generateReason() ? 'generate-reason' : null"
+                  (click)="generate()"
+                >
+                  {{ toNarrate().length ? text.generateCount(toNarrate().length) : text.generate }}
+                </button>
+                <span class="muted">
+                  {{ text.withVoice(voiceName(), speed()) }} ·
+                  <a routerLink="." fragment="p04">{{ text.changeVoice }}</a>
+                </span>
+                @if (generateReason(); as why) {
+                  <p class="reason" id="generate-reason">{{ why }}</p>
+                }
+              </div>
+            </div>
+          }
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -130,25 +180,12 @@
             }
           </table>
         </div>
-        <div class="actions">
-          <button
-            type="button"
-            class="btn"
-            [disabled]="selected().size === 0 || extracting()"
-            (click)="extractSelected()"
-          >
-            {{ extracting() ? text.extracting : text.extractSelected }}
-          </button>
-          <label class="check">
-            <input type="checkbox" [checked]="overwrite()" (change)="overwrite.set(!overwrite())" />
-            {{ text.overwrite }}
-          </label>
-        </div>
       </section>
 
       <section class="panel" id="p03" aria-labelledby="h03">
         <h2 id="h03"><span class="num">03</span> {{ text.p03 }}</h2>
         @if (reviewChapter(); as rc) {
+          <div class="review-head">
           <label class="pick">
             {{ text.reviewChapter }}:
             <select (change)="chooseReview($event)">
@@ -159,8 +196,30 @@
               }
             </select>
           </label>
+            <div class="size" role="group" [attr.aria-label]="text.textSize">
+              <span class="muted">{{ text.textSize }}</span>
+              <button
+                type="button"
+                class="btn small"
+                [disabled]="textSize() <= 16"
+                (click)="changeTextSize(-2)"
+              >
+                A−<span class="sr-only">: {{ text.smaller }}</span>
+              </button>
+              <span class="n" aria-live="polite">{{ textSize() }} px</span>
+              <button
+                type="button"
+                class="btn small"
+                [disabled]="textSize() >= 28"
+                (click)="changeTextSize(2)"
+              >
+                A+<span class="sr-only">: {{ text.bigger }}</span>
+              </button>
+            </div>
+          </div>
           <div class="review">
             <figure class="page">
+              <figcaption class="col-label">{{ text.pageLabel(page() ?? rc.firstPage, rc.firstPage, rc.lastPage) }}</figcaption>
               @if (pageUrl(); as src) {
                 <img
                   class="page-img"
@@ -169,7 +228,7 @@
                   loading="lazy"
                 />
               }
-              <figcaption>
+              <div class="page-nav">
                 <button
                   type="button"
                   class="btn small"
@@ -187,13 +246,14 @@
                 >
                   {{ text.nextPage }} ›
                 </button>
-              </figcaption>
+              </div>
             </figure>
             <div class="editor">
-              <label for="chapter-text">{{ text.reviewText }}</label>
+              <label class="col-label" for="chapter-text">{{ text.reviewText }}</label>
               <textarea
                 id="chapter-text"
                 rows="12"
+                [style.font-size.px]="textSize()"
                 [value]="draft() ?? reviewText()"
                 (input)="edit($event)"
               ></textarea>
@@ -204,8 +264,9 @@
                 @if (dirty()) {
                   <span class="muted">{{ text.unsaved }}</span>
                 }
-                <button type="button" class="btn primary" disabled [title]="common.notReady">
-                  {{ text.markReviewed }}
+                <span class="spacer"></span>
+                <button type="button" class="btn danger-outline" (click)="askDelete('text', rc)">
+                  {{ text.deleteText }}
                 </button>
               </div>
             </div>
@@ -263,72 +324,105 @@
 
       <section class="panel" id="p05" aria-labelledby="h05">
         <h2 id="h05"><span class="num">05</span> {{ text.p05 }}</h2>
-        <div class="actions">
-          <button
-            type="button"
-            class="btn primary"
-            [disabled]="toNarrate().length === 0 || !!activeJob() || starting()"
-            (click)="generate()"
-          >
-            {{ toNarrate().length ? text.generateCount(toNarrate().length) : text.generate }}
-          </button>
-          <span class="muted">{{ text.generateHint }}</span>
-        </div>
+        <p class="muted">
+          {{ text.makeMore }} <a routerLink="." fragment="p02">{{ text.goToChapters }}</a>
+        </p>
         <ol class="tracks">
           @for (c of withAudio(); track c.number) {
-            <li class="track">
-              <span class="num">{{ c.number < 10 ? '0' + c.number : c.number }}</span>
-              <span class="t-name">{{ chapterLabel(c.part, c.chapter) }}</span>
-              <span class="spacer"></span>
-              <span class="n">{{ c.audioSeconds ? formatSeconds(c.audioSeconds) : '' }}</span>
-              @if (c.audioUrl; as url) {
-                <button
-                  type="button"
-                  class="btn small"
-                  [attr.aria-label]="text.play + ': ' + chapterLabel(c.part, c.chapter)"
-                  (click)="play(chapterLabel(c.part, c.chapter), url)"
-                >
-                  ▶
-                </button>
-                <a class="btn small" [href]="url" [attr.download]="c.downloadName">{{ text.download }}</a>
+            <li class="track" [class.open]="isOpen(c.audioUrl)">
+              <div class="track-row">
+                <span class="num">{{ c.number < 10 ? '0' + c.number : c.number }}</span>
+                <span class="t-name">{{ chapterLabel(c.part, c.chapter) }}</span>
+                <span class="spacer"></span>
+                <span class="n">{{ c.audioSeconds ? formatSeconds(c.audioSeconds) : '' }}</span>
+                @if (c.audioUrl; as url) {
+                  <button
+                    type="button"
+                    class="btn small"
+                    [class.primary]="isOpen(url)"
+                    [attr.aria-expanded]="isOpen(url)"
+                    [attr.aria-label]="(isOpen(url) ? text.closePlayer : text.play) + ': ' + chapterLabel(c.part, c.chapter)"
+                    (click)="togglePlay(chapterLabel(c.part, c.chapter), url)"
+                  >
+                    {{ isOpen(url) ? '■ ' + text.closePlayer : '▶ ' + text.play }}
+                  </button>
+                  <a class="btn small" [href]="url" [attr.download]="c.downloadName">{{ text.download }}</a>
+                  <button
+                    type="button"
+                    class="btn small danger-outline"
+                    [attr.aria-label]="text.deleteAudio + ': ' + chapterLabel(c.part, c.chapter)"
+                    (click)="askDelete('audio', c)"
+                  >
+                    {{ text.deleteAudio }}
+                  </button>
+                }
+              </div>
+              @if (isOpen(c.audioUrl)) {
+                <ng-container *ngTemplateOutlet="player" />
               }
             </li>
           } @empty {
             <li class="muted">{{ text.noAudioYet }}</li>
           }
-        </ol>
-        @if (playing(); as now) {
-          <div class="player">
-            <p>
-              {{ now.autoplay ? text.nowPlaying : text.resumeHere }}: <strong>{{ now.label }}</strong>
-              @if (now.startAt > 0) {
-                <span class="muted">· {{ text.resumeFrom(formatSeconds(now.startAt)) }}</span>
+          @if (fullBook(); as file) {
+            <li class="track whole" [class.open]="isOpen(file.url)">
+              <div class="track-row">
+                <span class="num" aria-hidden="true">∑</span>
+                <span class="t-name"><strong>{{ d.book.title }}</strong></span>
+                <span class="spacer"></span>
+                <button
+                  type="button"
+                  class="btn small"
+                  [class.primary]="isOpen(file.url)"
+                  [attr.aria-expanded]="isOpen(file.url)"
+                  [attr.aria-label]="(isOpen(file.url) ? text.closePlayer : text.play) + ': ' + d.book.title"
+                  (click)="togglePlay(d.book.title, file.url)"
+                >
+                  {{ isOpen(file.url) ? '■ ' + text.closePlayer : '▶ ' + text.play }}
+                </button>
+                <a class="btn small" [href]="file.url" [attr.download]="file.downloadName">{{ text.downloadBook }}</a>
+              </div>
+              @if (isOpen(file.url)) {
+                <ng-container *ngTemplateOutlet="player" />
               }
-            </p>
-            <audio
-              controls
-              preload="metadata"
-              [autoplay]="now.autoplay"
-              [src]="now.src"
-              appResume
-              [book]="d.book.slug"
-              [file]="now.file"
-              [startAt]="now.startAt"
-              (error)="audioFailed()"
-            ></audio>
-          </div>
-        }
-        @if (fullBook(); as file) {
-          <span class="actions">
-            <button type="button" class="btn" (click)="play(d.book.title, file.url)">
-              ▶ {{ d.book.title }}
-            </button>
-            <a class="btn" [href]="file.url" [attr.download]="file.downloadName">{{ text.downloadBook }}</a>
-          </span>
-        }
+            </li>
+          }
+        </ol>
+        <ng-template #player>
+          @if (playing(); as now) {
+            <div class="player">
+              <p>
+                {{ now.autoplay ? text.nowPlaying : text.resumeHere }}: <strong>{{ now.label }}</strong>
+                @if (now.startAt >= 1) {
+                  <span class="muted">· {{ text.resumeFrom(formatSeconds(now.startAt)) }}</span>
+                }
+              </p>
+              <audio
+                controls
+                preload="metadata"
+                [autoplay]="now.autoplay"
+                [src]="now.src"
+                appResume
+                [book]="d.book.slug"
+                [file]="now.file"
+                [startAt]="now.startAt"
+                (error)="audioFailed()"
+              ></audio>
+            </div>
+          }
+        </ng-template>
       </section>
     </div>
   </div>
+
+  @if (confirm(); as c) {
+    <app-confirm-dialog
+      [title]="c.what === 'audio' ? text.confirmDeleteAudioTitle(c.label) : text.confirmDeleteTextTitle(c.label)"
+      [message]="c.what === 'audio' ? text.confirmDeleteAudio : text.confirmDeleteText"
+      [confirmLabel]="c.what === 'audio' ? text.deleteAudio : text.deleteText"
+      (done)="confirmed($event)"
+    />
+  }
 
   @if (activeJob(); as job) {
     <app-job-bar [job]="job" (cancel)="cancelJob($event)" />

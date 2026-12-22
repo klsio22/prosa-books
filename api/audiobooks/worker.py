@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from .config import Settings
 from .database import engine_for, session_factory
 from .db import database_ok
+from .joining import join_full_book
 from .models import Job
 from .storage import LocalBookStorage
 
@@ -32,7 +33,6 @@ log = logging.getLogger("audiobooks.worker")
 
 STALE_AFTER = timedelta(minutes=3)
 HEARTBEAT_SECONDS = 5.0
-JOIN_TIMEOUT = 1800
 
 
 class Cancelled(Exception):
@@ -166,14 +166,7 @@ def narrate(settings: Settings, factory: sessionmaker[Session], job: Job, stop: 
             raise RuntimeError(f"A narração falhou (código {proc.returncode}). {detail}".strip())
 
     _set(factory, job.id, progress=99, message="Juntando o livro completo...", heartbeat_at=_now())
-    join = [
-        str(settings.scripts_dir / "juntar_mp3.sh"), str(out_dir),
-        str(book.full_audio), "-f", "-t", title, "-l", title,
-    ]  # fmt: skip
-    if author:
-        join += ["-a", author]
-    result = subprocess.run(join, capture_output=True, text=True, timeout=JOIN_TIMEOUT, check=False)  # noqa: S603
-    if result.returncode != 0:
+    if not join_full_book(settings.scripts_dir, book, title, author):
         raise RuntimeError("Não foi possível juntar o livro completo.")
 
 

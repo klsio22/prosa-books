@@ -87,6 +87,11 @@ export class BooksService {
     );
   }
 
+  /** Delete a chapter's audio (the whole book file is rebuilt) or move its text to the backups. */
+  deleteChapterFile(slug: string, chapter: number, what: 'audio' | 'text'): Observable<void> {
+    return this.http.delete<void>(`/api/books/${encodeURIComponent(slug)}/chapters/${chapter}/${what}`);
+  }
+
   pageUrl(slug: string, page: number): string {
     return `/api/books/${encodeURIComponent(slug)}/pages/${page}.png`;
   }
