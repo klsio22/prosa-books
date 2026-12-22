@@ -30,6 +30,14 @@ Updated 2026-12-22 by Claude Opus 5.5 (Now rewritten after PR 16). Next agent: r
 
 ## Tasks
 
+### 2026-12-22 · 027 · Reader interface, first structure · PARTIAL · Claude Opus 5.5
+- Done: release PR #22 (`develop` into `main`) opened; branch `feat/reader-interface` from `develop`, checked out in the main folder (owner's request, they work on it too); spec 027 got the owner's layout (D1 to D4) and references; first structure of the reader at `/ler/:slug` (see the spec 027 log).
+- Files: `web/src/app/features/reader/{reader.ts,reader.html,reader.css,reader.spec.ts}`, `web/src/app/{app.ts,app.html,app.css,app.routes.ts,strings.ts}`, spec 027, `specs/README.md`, this file.
+- Commits/branch: `feat/reader-interface` (not merged; PR into `develop` when the owner approves).
+- How I checked: Vitest 44 passed; screenshots and axe with puppeteer-core through `ng serve --port 4300` (proxy to the app on 8765).
+- Missing: owner's review; D5 to D8 (page flip animation, read along granularity, timing of old chapters); read along (T1b); review mode (PDF page beside the text) and the other per chapter actions in the panel; replacing `/livro/:slug` when approved.
+- Watch out: chapter 3 was narrated by the owner from the page meanwhile (done). Do not run `./run.sh` while a narration runs: it recreates the worker. The open questions to the owner from the previous turn still wait: timing file in the narration now, upload with PDF outline and a chapter editor, deleting `livros/o-idiota/antigo/`.
+
 ### 2026-12-22 · 019 T2, 027, favicon · Voice per book, redesign spec, favicon · DONE · Claude Opus 5.5
 - Done: `voice` and `speed` in `book.json` (`storage.py` `BookFile`, atomic `write_book`), `PUT /api/books/{slug}/voice`, shared `Voice` type in `storage.py` (jobs and media use it); the page starts from the book's choice and saves each change (status line, no toast). Spec 027 written as a draft from the owner's Apple Books reference. Favicon replaced by `web/public/favicon.svg`.
 - Files: `api/audiobooks/{storage,books,writing,jobs,media}.py`, `api/tests/test_writing.py`, `web/src/app/core/books.service.ts`, `web/src/app/features/book/*`, `web/src/app/features/library/library.spec.ts`, `web/src/app/strings.ts`, `web/public/favicon.svg`, `web/src/index.html`, specs 019 and 027, `specs/README.md`, this file.

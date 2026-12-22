@@ -61,3 +61,9 @@
 main {
   padding-top: 1.5rem;
 }
+
+/* The reader (spec 027) takes the whole width and draws its own bar. */
+:host(.reader) {
+  max-width: none;
+  padding: 0;
+}

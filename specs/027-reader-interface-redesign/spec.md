@@ -50,10 +50,11 @@ New features (they come from their own specs); changing colors.
 ## Tasks
 - [ ] T1. Owner answers D5 to D8 (D1 to D4 answered on 2026-12-22).
 - [ ] T1b. Timing file per chapter (`audio/chapters/chapterNN.timing.json`: sentence, start, end), written by the narration; alignment job for older chapters (with spec 020).
-- [ ] T2. Static mockup in a branch; owner review.
+- [ ] T2. First structure in the branch (real data, not a static mockup); owner review. Done by the agent on 2026-12-22: route `/ler/:slug` (`web/src/app/features/reader/`), see the log; missing: the owner's review.
 - [ ] T3. Build, tests, axe, keyboard and 390 px checks; PR into `develop`.
 
 ## Log
 - 2026-12-22: spec written from the owner's request and the Apple Books screenshot (not stored in the repository: it shows text of a copyrighted book).
 - 2026-12-22: owner's idea added: the book in the middle of the screen with page turns, read along that marks the passage being spoken and turns the page by itself; timing file needed (D6 to D8, T1b).
 - 2026-12-22: owner's layout recorded (book in the middle like the Open Library BookReader, floating chapter button, book information and "Aa" menus, voice drop down, audio bar at the bottom, simpler mobile with vertical text); D1 to D4 answered; references added. Branch `feat/reader-interface` created from `develop`; release PR #22 (`develop` into `main`) opened first.
+- 2026-12-22: first structure built on `feat/reader-interface`: route `/ler/:slug` next to the old page (the global header hides there). Top bar (back, title and chapter, "Livro" information menu, "Aa" menu with size 16 to 32 px, serif or sans, spacing and theme, kept in `localStorage`; on a phone one "Menu" with all of it plus the voice). The chapter as a book: two columns of light paper with a spine line, turned with the side buttons or the arrow keys (columns scrolled by exactly one spread; smooth unless reduced motion), "Páginas 3 e 4 de 26". Floating "Capítulos" button opens a side panel (popover) with search, parts, "com áudio" / "com texto" and the first page. Chapter without text: "Extrair o texto deste capítulo" in place of the book. Bottom bar: voice drop down and "Ouvir este capítulo" (player with resume) or "Gerar o áudio deste capítulo"; the narration job bar floats above it. Phone: one column scrolling vertically. Checks: Vitest 44 (3 new), axe no violations, no horizontal scroll at 390 px; screenshots `.tmp/ux-check/reader-*.png`, seen through `ng serve --port 4300` (proxy to the running app, so the chapter 3 narration was not interrupted).

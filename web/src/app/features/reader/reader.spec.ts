@@ -1,0 +1,104 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { Reader } from './reader';
+
+const BOOK = {
+  slug: 'livro-teste',
+  title: 'Livro de teste',
+  author: 'Autora',
+  kind: 'pdf-text',
+  pages: 30,
+  chapters: 2,
+  chaptersWithText: 1,
+  chaptersWithAudio: 0,
+  chaptersReviewed: 0,
+  voice: 'pf_dora',
+  speed: 1,
+  words: 7,
+  audioSeconds: 0,
+};
+const chapter = (number: number, hasText: boolean) => ({
+  number,
+  part: 1,
+  chapter: number === 1 ? 'I' : 'II',
+  firstPage: number,
+  lastPage: number,
+  words: hasText ? 7 : null,
+  hasText,
+  audioSeconds: null,
+  audioUrl: null,
+  downloadName: null,
+  review: 'none',
+});
+
+describe('Reader', () => {
+  async function render() {
+    await TestBed.configureTestingModule({
+      imports: [Reader],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ slug: 'livro-teste' })) },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(Reader);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/books/livro-teste').flush(BOOK);
+    http.expectOne('/api/books/livro-teste/chapters').flush([chapter(1, true), chapter(2, false)]);
+    http.expectOne('/api/books/livro-teste/audio').flush([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http
+      .expectOne('/api/books/livro-teste/chapters/1/text')
+      .flush({ number: 1, text: 'Primeiro parágrafo.\nSegundo parágrafo.' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { fixture, http, page: fixture.nativeElement as HTMLElement };
+  }
+
+  it('opens the first chapter with text as a book, with the saved voice', async () => {
+    const { page } = await render();
+    expect(page.querySelector('.bar .title')?.textContent).toContain('Livro de teste');
+    expect([...page.querySelectorAll('.flow p')].map((p) => p.textContent)).toEqual([
+      'Primeiro parágrafo.',
+      'Segundo parágrafo.',
+    ]);
+    expect((page.querySelector('.voice-pick select') as HTMLSelectElement).value).toBe('pf_dora');
+    expect(page.querySelector('.audio-bar')?.textContent).toContain('Gerar o áudio deste capítulo');
+  });
+
+  it('lists the chapters in the side panel and offers to extract a chapter without text', async () => {
+    const { fixture, http, page } = await render();
+    const buttons = page.querySelectorAll('#chapters-panel .chapter');
+    expect(buttons.length).toBe(2);
+    (buttons[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const extract = page.querySelector('.empty button') as HTMLButtonElement;
+    expect(extract.textContent).toContain('Extrair o texto deste capítulo');
+    extract.click();
+    expect(http.expectOne('/api/books/livro-teste/chapters/extract').request.body).toEqual({
+      chapters: [2],
+      overwrite: false,
+    });
+  });
+
+  it('filters the chapter list', async () => {
+    const { fixture, page } = await render();
+    const search = page.querySelector('#chapters-panel .search') as HTMLInputElement;
+    search.value = 'capitulo ii';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(
+      [...page.querySelectorAll('#chapters-panel .chapter')].map((b) => b.textContent?.trim()),
+    ).toEqual([expect.stringContaining('capítulo II')]);
+  });
+});

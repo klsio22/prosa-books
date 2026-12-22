@@ -11,5 +11,10 @@ export const routes: Routes = [
     title: 'Audiolivros: livro',
     loadComponent: () => import('./features/book/book').then((m) => m.BookPage),
   },
+  {
+    path: 'ler/:slug',
+    title: 'Audiolivros: leitura',
+    loadComponent: () => import('./features/reader/reader').then((m) => m.Reader),
+  },
   { path: '**', redirectTo: '' },
 ];
