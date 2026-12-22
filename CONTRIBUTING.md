@@ -24,15 +24,22 @@ Thank you for your interest. This project turns books into audiobooks on your ow
 
 ## Checks
 
-At the moment (before the Docker and Angular work, specs 016 and 022):
-
 ```bash
 bash -n scripts/*.sh run.sh                      # shell syntax
 python3 -m py_compile scripts/*.py               # Python syntax
-node --check src/app.js                          # JavaScript syntax
+
+# API (Python 3.12; any virtual environment)
+pip install --require-hashes -r requirements/api.txt -r requirements/dev.txt
+(cd api && ruff check . && ruff format --check . && pytest -q)
+
+# Angular page
+(cd web && npm ci && npx ng build && npx ng test --watch=false && npm audit --audit-level=high)
+
+# Image
+docker build --target app -t audiobooks-app:local .
 ```
 
-The same checks run on every pull request (`.github/workflows/ci.yml`). When the new app lands, `./run.sh test` will run the full suite (pytest for the API, the Angular tests and an end to end test); see `specs/023-testing-strategy` once it exists.
+The same checks run on every pull request (`.github/workflows/ci.yml`), plus gitleaks on the whole history and a Trivy scan of the image (HIGH or CRITICAL issues with a fix fail the build). End to end tests come with the Angular panels (spec 022).
 
 ## Adding a dependency
 

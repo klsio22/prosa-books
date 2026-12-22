@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-21 by Claude Sonnet 5.5. Next agent: read this file and specs/README.md.
+Updated 2026-12-21 by Claude Opus 5.5. Next agent: read this file and specs/README.md.
 
 > **How to use this file** (for any AI or person)
 > - Read "Now" before starting. Do not redo a DONE task.
@@ -12,11 +12,11 @@ Updated 2026-12-21 by Claude Sonnet 5.5. Next agent: read this file and specs/RE
 ## Now
 - Architecture decided (2026-12-21, spec 016): Angular front end, Python FastAPI backend, PostgreSQL, Docker Compose started by `./run.sh`. Services `api` and `worker` share one Python 3.12 image; `db` is PostgreSQL. Java/Spring Boot was considered and dropped the same day: do not plan Java.
 - Next steps, in this order (owner decision, 2026-12-21; it replaces the older order that started with the rename to English). Each is one branch, one worktree in `.claude/worktrees/`, one PR:
-  1. `feat/docker-base-and-api`: two stage Dockerfile, `docker-compose.yml`, `.env.example`, `.dockerignore`, `run.sh`, FastAPI with `/api/health`, Angular project in `web/`, tests (pytest, Angular, security), CI (Docker build, gitleaks, Trivy) and `.github/dependabot.yml`. The owner has not yet said "ok" for this step: show the plan in pt-BR first.
-  2. `feat/backend-books-and-jobs`: database, upload, job queue and worker, live progress (SSE), text extraction and audio generation.
+  1. `feat/docker-base-and-api`: DONE, PR open (see the task entry below). `./run.sh` brings up `api`, `worker` and `db`; the page only shows the health check.
+  2. NEXT: `feat/backend-books-and-jobs`: database, upload, job queue and worker, live progress (SSE), text extraction and audio generation.
   3. `feat/angular-library-and-panels`: library and panels (a visual draft first, for the owner to approve), with text review beside the PDF page.
   4. After that: rename folders and scripts to English (`livros/` to `books/`, `texto/` to `text/`, `capitulos/` to `chapters/`, `antigo/` to `old/`, `-completo.mp3` to `-full.mp3`, `capituloNN` to `chapterNN`, script names too; assumed by the agent, owner to confirm in that PR's plan; add `__pycache__/` to `.gitignore` there), then EPUB and voices.
-- PR 1 (`docs/specs-016-022-and-skills`) is merged into `main` (squash commit `99c03d5`). The "order agreed" paragraph at the end of `specs/README.md` still lists the rename first: it is outdated, follow this file.
+- PRs 1 (specs) and 2 (handoff) are merged. Owner rule (2026-12-21): never open a PR only for the handoff; handoff and spec updates go inside the PR that executes the work. The owner also wants the work done in the main checkout (switch it to the new branch) so they can see the changes in the editor, not in a hidden worktree.
 - New specs (2026-12-21, written, nothing built): 016 architecture (READY), 018 extractors and EPUB, 019 voice choice, 020 audio check with Whisper, `.vtt` and pause marks, 021 repository practices (`SECURITY.md`, CI), 022 Angular interface (DRAFT). 015 is superseded; 014 is mostly covered by 016. Ideas taken (not code) from ebook2audiobook (Apache-2.0) and Vellichor (MIT), credited in `README.md`.
 - Deferred by the owner (2026-12-21): spec 020 (sentence subtitles, pause marks, Whisper check). Concern recorded there: the recognizer must never change the book text. Focus now: 016 (architecture) and 022 (interface).
 - Assumptions waiting for the owner's confirmation: one voice per book (019 D1); later formats TXT and DOCX in, M4B out (018 D2). Audiobookshelf upload is only a future idea.
@@ -27,10 +27,21 @@ Updated 2026-12-21 by Claude Sonnet 5.5. Next agent: read this file and specs/RE
 - Waiting for the owner: 013 D1 to D5 (license, name, visibility), 016 D6, 018 D2 and D3, 019 D1 to D3, 020 D1 and D2, 021 D1 and D2, 022 D2 to D4.
 - Do not touch or delete: `livros/o-idiota/antigo/` (old translation, kept), `.tmp/venv-kokoro` (Kokoro, chosen engine), `.tmp/venv-ocr` (EasyOCR), `.tmp/venv` and `.tmp/modelos` (Piper, kept at the owner's request), `.tmp/vozes`, `.tmp/vozes-kokoro`, `.tmp/mp3-teste` (all test audio, kept at the owner's request), `.tmp/ocr/json` (OCR output of the old PDF).
 - Versions checked on 2026-12-21 (re-check at build time, skill `dependency-versions-and-cves`): Python 3.12.16, Node 26.15.1 (LTS, build stage only), PostgreSQL 18.7, Angular 22.3.4, FastAPI 0.168.4. Images: `python:3.12-slim-trixie`, `node:26-slim`, `postgres:18-trixie`. Local tools: Docker 29.10, Compose 5.8, Node 26.13.1, npm 11.20.
-- Waiting for the owner before step 1: confirm PostgreSQL 18 (not 19.0) and Debian trixie; spoken chapter title (keep "Capítulo um." in chapter 1 and say "Parte segunda. Capítulo um." only in the first chapter of each later part?); license (013 D1, MIT recommended); one voice per book (019 D1, assumed). Dependabot security updates is still off in the GitHub settings. Private vulnerability reporting only exists on public repositories: it is in the checklist of spec 013.
+- Defaults accepted by the owner on 2026-12-21 ("continue" after the agent listed them): PostgreSQL 18 and Debian trixie; license MIT; one voice per book (019 D1); spoken title "Capítulo um." in chapter 1 and "Parte segunda. Capítulo um." only in the first chapter of each later part (apply when chapters are generated). Dependabot security updates is still off in the GitHub settings. Private vulnerability reporting only exists on public repositories: it is in the checklist of spec 013.
+- Docker on this machine: `/etc/docker/daemon.json` has `"bridge": "none"`, `"ip-forward": false`, `"iptables": false` (owner's system setting, do not change it). Containers have no internet; builds use `build.network: host`; downloading models needs `docker run --network host`. The Kokoro model is already in the `audiobooks_models` volume.
+- The old interface v1 (`scripts/interface.py`, `src/`) was removed on 2026-12-22 at the owner's request. Until the Angular panels land there is no screen to make chapters: the new page only shows the health check.
+- Next, recommended to the owner (2026-12-22): a static mockup of the panels first (spec 022 T1), then the backend PR.
 - Book map: `.tmp/book-map/` has 50 chapters in 4 parts (16, 12, 10 and 12 chapters). Chapter 50 ends on PDF page 976; `ranges.json` says 974, which is wrong: fix it when the map is used.
 
 ## Tasks
+
+### 2026-12-21 · 016 T2, 021 T4 T5, 022 T2, 013 D1 · Docker base, API health, Angular project, CI · DONE · Claude Opus 5.5
+- Done: `Dockerfile` (Angular build stage plus Python 3.12 runtime with Kokoro, tesseract, poppler, ffmpeg; UID 1000), `docker-compose.yml` (`api`, `worker`, `db` PostgreSQL 18.7; internal network; port only on 127.0.0.1; read only root file system), `.env.example`, `.dockerignore` (allow list), new `run.sh`. FastAPI package `api/audiobooks/` (`/api/health` with database check, security headers, CSP, trusted hosts, page fallback; idle worker). Angular project `web/` (health page in Portuguese). Pinned requirements with hashes: `requirements/api.txt`, `dev.txt`, `image.txt`; `kokoro.txt` network packages raised to fixed versions. CI jobs for secrets, API, web and image; `dependabot.yml`; `LICENSE` (MIT). Docs: `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `scripts/README.md`, `scripts/ENGINES.md` (versions, digests, licenses, checks; fixed the tesseract link).
+- Files: those above, plus specs 013, 016, 021, 022, `specs/README.md` and this file.
+- Commits/branch: `feat/docker-base-and-api` (main checkout), PR in English with the branch name as title.
+- How I checked: pytest 19 passed, ruff clean; Angular build and 4 Vitest tests pass; `npm audit` 0; pip-audit clean on api, dev and image requirements; ShellCheck clean on `run.sh`; `docker compose config` valid; `./run.sh` brings the stack up and `/api/health` answers `{"status":"ok","database":"ok"}`; wrong Host gets 400; UID 1000; read only root; worker without internet; no book file in the image; Trivy 0.77.0: no HIGH or CRITICAL with a fix; gitleaks: no leaks; Kokoro 1.27x to 1.30x real time in the container against 1.20x locally (472 word test text).
+- Missing: backend T3 (database models, Alembic, upload, queue, SSE, `gerar_livro.sh` reading the Python path from an environment variable, a `preload` command for the models). The CI has not run on GitHub yet: check the PR checks.
+- Watch out: image size 2.95 GB on the system disk. Follow up on 2026-12-22 (owner's request): old interface removed (`scripts/interface.py`, `src/`, its CI step and docs), its running process stopped, `.env` back to port 8765, stack running on http://127.0.0.1:8765/.
 
 ### 2026-12-21 · docs · Handoff brought up to date for the next chat · DONE · Claude Sonnet 5.5
 - Done: rewrote "Now" in this file: new order (Docker and API first, rename later), chapter generation on hold until the interface works, checked versions, PR title equal to the branch name, SSH push and `gh api` notes, owner questions still open, the `ranges.json` page error.

@@ -1,0 +1,11 @@
+<header class="top">
+  <h1>{{ text.appName }}</h1>
+  <p>{{ text.tagline }}</p>
+</header>
+
+<main>
+  <p class="health" [class]="'health health-' + healthState()" role="status" aria-live="polite">
+    {{ healthMessage() }}
+  </p>
+  <router-outlet />
+</main>

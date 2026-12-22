@@ -1,0 +1,7 @@
+# Test and lint tools (not in the image). Compile with:
+#   uv pip compile requirements/dev.in -c requirements/api.txt -c requirements/image.txt --python-version 3.12 \
+#     --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match \
+#     --generate-hashes -o requirements/dev.txt
+pytest==9.2.0
+httpx2==2.18.1
+ruff==0.17.8

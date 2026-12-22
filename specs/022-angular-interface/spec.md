@@ -1,8 +1,8 @@
 # 022: Angular interface
 
-Status: DRAFT (2026-12-21)
+Status: IN PROGRESS (2026-12-21). Angular project created in `web/` (part of T2); the screens wait for the mockup (T1).
 Depends on: 016 (API), 018 (extractors and chapter suggestions), 019 (voices). Spec 020 (subtitles, pause marks, Whisper check) is deferred: the player and the review screen are built without it and get its parts later.
-Where to run: project root, folder for the Angular project decided in the backend PR (proposal: `web/`)
+Where to run: `web/` (Angular project)
 
 ## Context
 - Version 1 (spec 015, plain HTML/CSS/JS) opened straight into a book, stacked every step on one page, and the owner found it poor.
@@ -43,7 +43,7 @@ Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast 
 
 ## Tasks
 - [ ] T1. Static mockup; owner review (D2, D3).
-- [ ] T2. Angular project, routing, API client, SSE service.
+- [ ] T2. Angular project, routing, API client, SSE service. Done: project (Angular 22.3, CLI 22.3.2, zoneless, Vitest, no SSR), router, `HttpClient` with `withFetch()`, health service, strings in `src/app/strings.ts`, `ng serve` proxy to the API. Missing: SSE service and the API clients for books and jobs (with the backend).
 - [ ] T3. Library and upload.
 - [ ] T4. Panels 01 and 02.
 - [ ] T5. Panel 03 (review).
@@ -52,3 +52,4 @@ Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast 
 
 ## Log
 - 2026-12-21: spec created from the owner's decisions and the Vellichor reference.
+- 2026-12-21: Angular project created in `web/` (branch `feat/docker-base-and-api`). The first page only shows the server and database state from `/api/health`. Production build without critical CSS inlining, so the CSP needs no inline scripts. 4 unit tests (Vitest) pass; `npm audit`: 0 vulnerabilities.

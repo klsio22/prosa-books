@@ -23,11 +23,14 @@ This repository does **not** contain books, PDFs, extracted text or audio of boo
 | OCR and text cleanup (scanned PDFs) | working on one book, text needs human review |
 | EPUB input | planned (`specs/018-text-extractors-and-epub`) |
 | Piper as an optional alternative voice (`faber`) | installed, optional |
-| Local web interface (`./run.sh`) | version 1 works but is being replaced: Angular, FastAPI, PostgreSQL in Docker (`specs/016-app-architecture`) |
+| New app: Angular, FastAPI, PostgreSQL in Docker (`./run.sh`, `specs/016-app-architecture`) | base running: containers, health check and a first page; books, jobs and panels come next |
 | One command from PDF to audiobook | planned (`specs/009-reusable-script`) |
 
 ## Requirements
 
+For the app (`./run.sh`): Linux and [Docker](https://docs.docker.com/engine/install/) with Compose v2. Everything else is inside the image (about 3 GB).
+
+For the scripts from the terminal:
 - Linux (only tested on Linux)
 - [uv](https://docs.astral.sh/uv/) (installs a separate Python 3.12 for the engines)
 - `ffmpeg`, `pdftoppm` (poppler) and `tesseract` with Portuguese data (`sudo apt install tesseract-ocr tesseract-ocr-por` on Ubuntu)
@@ -38,7 +41,14 @@ Engines, versions, sources and install commands: [scripts/ENGINES.md](scripts/EN
 ## Structure
 
 ```
-run.sh                   opens the local web interface
+run.sh                   starts the app with Docker Compose (./run.sh stop | logs | status)
+Dockerfile               one image for the api and worker (Angular build stage + Python runtime)
+docker-compose.yml       services api, worker and db (PostgreSQL); port only on 127.0.0.1
+.env.example             settings; run.sh copies it to .env with a random database password
+api/                     FastAPI app and job worker (Python package audiobooks/, tests/)
+web/                     Angular page, built into the image
+requirements/            pinned Python packages (api, dev, image, engines)
+books/                   (git ignored) book files used by the app
 livros/<book>/           (git ignored, copyright)
 ├── <book>.pdf           original PDF
 ├── ocr/                 raw OCR text
@@ -47,7 +57,6 @@ livros/<book>/           (git ignored, copyright)
     ├── capitulos/       one MP3 per chapter
     └── <book>-completo.mp3
 
-src/                     web page of the local interface (HTML, CSS, JavaScript)
 scripts/                 reusable scripts and the interface server, all documented in scripts/README.md
 specs/                   plans and record of what was done (start with specs/README.md)
 .claude/                 reference files for Claude Code
@@ -56,7 +65,7 @@ specs/                   plans and record of what was done (start with specs/REA
 
 ## Basic run
 
-The easiest way: `./run.sh` opens a local web page (only this computer can reach it) where you pick the PDF pages of a chapter, run the OCR, review the text next to the page image, generate the audio and listen. Details in [scripts/README.md](scripts/README.md).
+The app: `./run.sh` builds the image (the first time takes several minutes), starts the containers and prints the address, `http://127.0.0.1:8765/` (only this computer can reach it). For now the page only shows that the server and the database work; the library and panels come with specs 016 and 022. Stop it with `./run.sh stop`.
 
 From the terminal:
 

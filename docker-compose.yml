@@ -1,0 +1,70 @@
+# Local audiobooks (spec 016). Start with ./run.sh; values come from .env.
+name: audiobooks
+
+x-app: &app
+  image: audiobooks-app:local
+  user: "${APP_UID:-1000}:${APP_GID:-1000}"
+  environment:
+    DATABASE_URL: "postgresql://audiobooks:${POSTGRES_PASSWORD:?run ./run.sh to create .env}@db:5432/audiobooks"
+  volumes:
+    - ./books:/app/books
+    - models:/models
+  depends_on:
+    db:
+      condition: service_healthy
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *app
+    build:
+      context: .
+      target: app
+      # Build steps (npm ci, pip, apt) use the host network, so the build also works when the
+      # Docker daemon has no default bridge or NAT ("bridge": "none", "iptables": false).
+      network: host
+    networks: [internal, public]
+    ports:
+      # Only this computer can open the page. Never a bare "8765:8000".
+      - "127.0.0.1:${AUDIOBOOKS_PORT:-8765}:8000"
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "audiobooks.worker"]
+    networks: [internal]
+    healthcheck:
+      disable: true
+
+  db:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    environment:
+      POSTGRES_USER: audiobooks
+      POSTGRES_DB: audiobooks
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?run ./run.sh to create .env}"
+    volumes:
+      # PostgreSQL 18 images keep data under /var/lib/postgresql/18/docker.
+      - db-data:/var/lib/postgresql
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U audiobooks -d audiobooks"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+networks:
+  # No way out to the internet or the LAN for db and worker.
+  internal:
+    internal: true
+  # Only used to publish the api port on 127.0.0.1.
+  public: {}
+
+volumes:
+  db-data:
+  models:

@@ -1,6 +1,6 @@
 # 015: Local web interface
 
-Status: SUPERSEDED (2026-12-21) by spec 016 (Angular, FastAPI, PostgreSQL, Docker). Version 1 stays in the repository until the backend PR of 016 replaces it.
+Status: REMOVED (2026-12-22). Superseded by 016; `scripts/interface.py` and `src/` deleted at the owner's request.
 Depends on: 009 and 014 were planned as prerequisites, but the owner asked to start now (2026-12-21). It calls the scripts that exist today and the engines in `.tmp/`; paths will need an update when spec 014 moves the engines.
 Where to run: project root
 
@@ -58,3 +58,4 @@ Use over the internet, user accounts, other computers on the network, mobile app
 - 2026-12-21: version 1 built. Files: `scripts/interface.py`, `run.sh` (first created as `scripts/interface.sh`, moved to the root at the owner's request), `src/index.html`, `src/style.css`, `src/app.js`; `scripts/limpar_ocr.py` got `--inicio N`. Tested with curl: pages served from `src/`; page image (200, image/png); wrong Host gives 403; POST without `X-Interface` gives 403; non JSON gives 415; `../` in book, file or text name gives 400; unknown book 404; page out of range 400; invalid voice 400; PUT 405; server listens only on 127.0.0.1. Real OCR job from the API on page 12 (marker 2 to 3) made the expected text; a second job at the same time got 409; overwriting without the box got 409; save through the API wrote the file and a backup (test files deleted afterwards). Audio generation job through the API on a fake book made 2 chapter MP3s and a joined MP3; Range requests gave 206 and an invalid range 416. NOT tested: clicking in a real browser (the assistant cannot open one here), cancel button, very long jobs.
 - 2026-12-21: front end folder renamed from `interface/` to `src/` at the owner's request.
 - 2026-12-21: superseded. The owner asked for a better interface; after discussing Spring Boot, the decision was Angular, FastAPI and PostgreSQL in Docker (spec 016, 022).
+- 2026-12-22: owner asked to remove version 1. `scripts/interface.py` and `src/` deleted on branch `feat/docker-base-and-api`; the CI step `node --check src/app.js` removed. Its ideas live on in spec 022.

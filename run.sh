@@ -1,29 +1,53 @@
 #!/usr/bin/env bash
-# Opens the local web interface of the project.
-# Usage: ./run.sh [port]     (default port 8765)
-# Address: http://127.0.0.1:<port>/  (only this computer can open it)
+# Starts the local audiobooks app with Docker Compose (spec 016).
+# Usage: ./run.sh [start|stop|logs|status]   (default: start)
+# Address: http://127.0.0.1:<AUDIOBOOKS_PORT>/  (only this computer can open it)
 
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-port="${1:-8765}"
+cd "$root"
 
-missing=0
-for tool in ffmpeg pdftoppm tesseract; do
-  if ! command -v "$tool" >/dev/null 2>&1; then
-    echo "Warning: '$tool' not found. See scripts/ENGINES.md." >&2
-    missing=1
-  fi
-done
-tesseract_langs=""
-command -v tesseract >/dev/null 2>&1 && tesseract_langs="$(tesseract --list-langs 2>/dev/null || true)"
-if command -v tesseract >/dev/null 2>&1 && ! grep -qx "por" <<<"$tesseract_langs"; then
-  echo "Warning: tesseract has no Portuguese data. Install: sudo apt install tesseract-ocr-por" >&2
-  missing=1
-fi
-if [ ! -x "$root/.tmp/venv-kokoro/bin/python" ]; then
-  echo "Warning: Kokoro environment not found (.tmp/venv-kokoro). See scripts/ENGINES.md." >&2
-  missing=1
-fi
-[ "$missing" -eq 1 ] && echo "The page opens anyway, but the steps that need the missing tools will fail." >&2
+die() { echo "Error: $*" >&2; exit 1; }
 
-exec python3 -I "$root/scripts/interface.py" --porta "$port" --abrir
+command -v docker >/dev/null 2>&1 || die "Docker is not installed. See https://docs.docker.com/engine/install/"
+docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is not available ('docker compose')."
+docker info >/dev/null 2>&1 || die "Cannot talk to Docker. Is the service running and is your user in the 'docker' group?"
+
+# First run: create .env with a random database password, readable only by you.
+if [ ! -f .env ]; then
+  password="$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32 || true)"
+  [ "${#password}" -eq 32 ] || die "could not generate a password."
+  umask 077
+  sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=${password}/" \
+      -e "s/^APP_UID=.*/APP_UID=$(id -u)/" \
+      -e "s/^APP_GID=.*/APP_GID=$(id -g)/" .env.example > .env
+  echo "Created .env (database password generated)."
+fi
+
+port="$(sed -n 's/^AUDIOBOOKS_PORT=\([0-9]\{1,5\}\)$/\1/p' .env | tail -n 1)"
+port="${port:-8765}"
+url="http://127.0.0.1:${port}/"
+
+# Created here so the folder belongs to you, not to root.
+mkdir -p books
+
+case "${1:-start}" in
+  start)
+    docker compose up --build -d
+    printf "Waiting for the app"
+    for _ in $(seq 1 90); do
+      if curl -fsS "${url}api/health" >/dev/null 2>&1; then
+        printf "\nReady: %s\n" "$url"
+        exit 0
+      fi
+      printf "."
+      sleep 2
+    done
+    printf "\n"
+    die "the app did not answer in time. See: ./run.sh logs"
+    ;;
+  stop) docker compose down ;;
+  logs) docker compose logs -f --tail=200 ;;
+  status) docker compose ps ;;
+  *) die "unknown command '$1'. Use: start, stop, logs or status." ;;
+esac

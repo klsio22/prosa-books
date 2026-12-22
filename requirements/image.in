@@ -1,0 +1,7 @@
+# Everything installed in the app image (api and worker): the API and the Kokoro engine.
+# Compile with:
+#   uv pip compile requirements/image.in --python-version 3.12 \
+#     --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match \
+#     --generate-hashes -o requirements/image.txt
+-r api.in
+-r kokoro.txt

@@ -1,0 +1,19 @@
+# Allow list: only what the image needs. Books, audio, .env and work files never enter an image.
+*
+!api/audiobooks/
+!requirements/image.txt
+!scripts/
+!web/
+
+**/__pycache__/
+**/*.pyc
+web/node_modules/
+web/dist/
+web/.angular/
+web/.vscode/
+**/*.pdf
+**/*.epub
+**/*.mp3
+**/*.wav
+**/*.m4b
+**/.env

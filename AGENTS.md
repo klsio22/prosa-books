@@ -16,9 +16,11 @@ Project to make free audiobooks on the user's computer from PDFs (OCR + Kokoro).
 
 ## Code layout
 
-- `run.sh`: opens the local web interface (checks the tools first).
-- `src/`: the web page of the local interface (plain HTML, CSS and JavaScript, no build step).
-- `scripts/`: scripts, including the interface server (`interface.py`). Every script is documented in `scripts/README.md`.
+- `run.sh`: starts the app with Docker Compose (`Dockerfile`, `docker-compose.yml`, `.env.example`).
+- `api/`: FastAPI app and job worker (Python package `audiobooks/`, tests in `api/tests/`).
+- `web/`: Angular front end, built in the Docker image and served by the API.
+- `requirements/`: pinned Python packages with hashes (`*.in` are the inputs, `*.txt` are compiled with `uv pip compile`).
+- `scripts/`: scripts (text extraction, OCR, narration, joining). Every script is documented in `scripts/README.md`.
 
 ## Copyright
 

@@ -54,10 +54,11 @@ Free tools that work on a private repository, to run in CI instead (proposal, ow
 - [x] T1. `.gitignore` additions (`__pycache__/`, `.env`, `node_modules/`, Angular output, caches).
 - [x] T2. `SECURITY.md`, `CONTRIBUTING.md`, issue templates, pull request template (no code of conduct yet, D1).
 - [x] T3. CI workflow `.github/workflows/ci.yml` (first version: no tracked book material, `bash -n`, ShellCheck, `py_compile`, `node --check`; actions pinned by commit SHA, versions read from GitHub on 2026-12-21). Next: pytest, Angular tests, Docker build and Trivy when those exist.
-- [ ] T4. Owner answers spec 013 D1 (license); add `LICENSE`.
-- [ ] T5. Add the free security checks above to CI as the code appears (gitleaks now; the rest with the backend, Docker and Angular PRs), and `.github/dependabot.yml`.
+- [x] T4. Owner answers spec 013 D1 (license); add `LICENSE`. MIT, the recommended default accepted by the owner on 2026-12-21.
+- [x] T5. Add the free security checks above to CI as the code appears (gitleaks now; the rest with the backend, Docker and Angular PRs), and `.github/dependabot.yml`.
 
 ## Log
 - 2026-12-21: spec created from the ideas the owner chose from ebook2audiobook.
 - 2026-12-21: implemented T1 to T3. `run.sh` got a small ShellCheck fix (SC2337). ShellCheck clean on all scripts (run through the `koalaman/shellcheck` image). Owner still needs to enable private vulnerability reporting in the repository settings and decide the license (013 D1).
 - 2026-12-21: checked the GitHub Docs: private vulnerability reporting and the code and secret scanning features are for public repositories; Dependabot works on private ones. Added the table, the free CI alternatives and T5. The earlier note that Secret Protection is free was wrong for a private repository.
+- 2026-12-21: T4 and T5 done on branch `feat/docker-base-and-api`: `LICENSE` (MIT); CI jobs `secrets` (gitleaks v8.30.1 on the whole history), `api` (ruff with the `S` security rules, pytest, pip-audit), `web` (build, Vitest, `npm audit --audit-level=high`), `image` (build, UID and no book files check, Trivy 0.77.0 failing on HIGH or CRITICAL with a fix), compose validation and a check that no `.env` is tracked; `.github/dependabot.yml` (pip, npm, docker, docker-compose, github-actions). gitleaks run locally: 13 commits, no leaks.

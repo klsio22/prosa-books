@@ -1,7 +1,7 @@
 # 016: App architecture (Angular, FastAPI, PostgreSQL, Docker)
 
-Status: READY (2026-12-21). Plan approved by the owner; nothing built yet.
-Depends on: the rename to English (folders and scripts, spec 013 D5) should land first, so the new code uses `books/` from day one.
+Status: IN PROGRESS (2026-12-21). T2 done on branch `feat/docker-base-and-api`: image, Compose, `run.sh`, health check, Kokoro speed measured. Next: T3 (backend).
+Depends on: nothing. The owner changed the order on 2026-12-21: Docker and API first, the rename to English (spec 013 D5) after the interface. The new code already uses `books/`; the old scripts keep `livros/` until the rename.
 Supersedes: 015 (local web interface v1, Python standard library server). Covers most of 014 (the Docker images become the installer).
 Where to run: project root
 
@@ -24,7 +24,7 @@ Use over the internet or by other computers, user accounts, mobile app, Java. Th
 - [x] D3. Database: PostgreSQL (owner, 2026-12-21). Holds metadata and the job queue only; book files stay on disk.
 - [x] D4. Docker Compose started by `./run.sh` (owner, 2026-12-21).
 - [x] D5. Order (owner, 2026-12-21): Docker and backend first, then the interface (022), then the full book.
-- [ ] D6. Port on the host. Recommendation: keep `8765` (same as version 1).
+- [x] D6. Port on the host: `8765` by default (recommendation followed, 2026-12-21), changeable with `AUDIOBOOKS_PORT` in `.env`.
 
 ## Proposal
 
@@ -79,7 +79,7 @@ Use over the internet or by other computers, user accounts, mobile app, Java. Th
 - `scripts/gerar_livro.sh` (after the rename, its English name) reads the Python path from an environment variable, so it works inside and outside the container.
 
 ### What happens to version 1
-`scripts/interface.py` and `src/` (spec 015) are deleted in the backend PR, after the new API covers their routes. The old `.tmp/venv-*` environments stay until the owner says so (spec 014 D2).
+`scripts/interface.py` and `src/` (spec 015) were deleted on 2026-12-22 (owner's request, in the T2 PR), before the new API covers their routes. The old `.tmp/venv-*` environments stay until the owner says so (spec 014 D2).
 
 ## Acceptance criteria
 - On a machine with only Docker, `./run.sh` brings the app up; nothing else needs installing.
@@ -91,10 +91,10 @@ Use over the internet or by other computers, user accounts, mobile app, Java. Th
 
 ## Tasks
 - [ ] T1. PR: rename folders and scripts to English (spec 013 D5).
-- [ ] T2. PR: Dockerfile, `docker-compose.yml`, `.dockerignore` (keeps `books/`, `.tmp/` and `.env` out of the image), `.env.example`, new `run.sh`; reproduce Kokoro, tesseract and pdftotext in the image; measure speed.
-- [ ] T3. PR: FastAPI app, models, Alembic migration, worker loop, SSE, upload, tests. Delete `scripts/interface.py` and `src/`.
+- [x] T2. PR: Dockerfile, `docker-compose.yml`, `.dockerignore` (keeps `books/`, `.tmp/` and `.env` out of the image), `.env.example`, new `run.sh`; reproduce Kokoro, tesseract and pdftotext in the image; measure speed.
+- [ ] T3. PR: FastAPI app, models, Alembic migration, worker loop, SSE, upload, tests. (`scripts/interface.py` and `src/` already deleted in the T2 PR.)
 - [ ] T4. NVIDIA override file, documented, tested only if a GPU is available.
-- [ ] T5. Docs: `README.md`, `scripts/README.md`, `scripts/ENGINES.md` (Docker, FastAPI, PostgreSQL, Angular: links and licenses), `AGENTS.md` (code layout).
+- [ ] T5. Docs (partly done in the T2 PR: `README.md`, `scripts/README.md`, `scripts/ENGINES.md`, `AGENTS.md`, `CONTRIBUTING.md`; finish with T3): `README.md`, `scripts/README.md`, `scripts/ENGINES.md` (Docker, FastAPI, PostgreSQL, Angular: links and licenses), `AGENTS.md` (code layout).
 
 ## Risks
 - Image size and the system disk (41 GB free): prune old images; keep the CPU wheel.
@@ -104,3 +104,5 @@ Use over the internet or by other computers, user accounts, mobile app, Java. Th
 
 ## Log
 - 2026-12-21: spec created from the owner's decisions (D1 to D5). Spring Boot plan dropped the same day.
+- 2026-12-21: T2 done (branch `feat/docker-base-and-api`). `Dockerfile` (stage `web`: Node 26.15.1 builds Angular; stage `app`: Python 3.12.16 slim trixie with ffmpeg, poppler-utils, tesseract `por`, Kokoro and CPU torch from `requirements/image.txt` with hashes; UID 1000), `docker-compose.yml` (`api`, `worker`, `db` PostgreSQL 18.7; `db` and `worker` on an internal network without internet; only `127.0.0.1` published; read only root file system, `cap_drop: ALL`, `no-new-privileges` for `api` and `worker`), `.env.example`, allow list `.dockerignore`, new `run.sh` (`start`, `stop`, `logs`, `status`; creates `.env` with a random password, mode 600). FastAPI `/api/health` (checks PostgreSQL), security headers and CSP, trusted hosts, page fallback for Angular routes; worker waits for the database and stays idle until T3. Checks: image 2.95 GB; Trivy 0.77.0 found no HIGH or CRITICAL issue with a fix; UID 1000; no book file in the image; port only on 127.0.0.1; worker has no internet; Kokoro speed on a 472 word test text: 1.27x to 1.30x real time in the container against 1.20x in `.tmp/venv-kokoro` (same audio length, 143.2 s), and the second run worked with `--network none` from the `models` volume.
+- 2026-12-21: this machine's Docker daemon has `"bridge": "none"`, `"ip-forward": false`, `"iptables": false` in `/etc/docker/daemon.json`. Containers have no internet (fine for the app), and the build needs `build.network: host` (set in `docker-compose.yml`). Downloading the Kokoro model into the `models` volume needs `--network host` too; the backend PR adds a `preload` command for it.

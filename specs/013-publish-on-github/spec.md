@@ -1,6 +1,6 @@
 # 013: Prepare the project to be opened on GitHub
 
-Status: IN PROGRESS (2026-12-21). Repository created and pushed as PRIVATE (`klsio22/audios-books`). Still open: license (D1) and making it public.
+Status: IN PROGRESS (2026-12-21). Repository created and pushed as PRIVATE (`klsio22/audios-books`). License MIT (D1). Still open: making it public.
 Depends on: nothing to plan; execute only when the owner asks
 Where to run: project root
 
@@ -20,7 +20,7 @@ A repository ready to publish: no copyrighted material, with README, license and
 Creating the GitHub repository, branch, commit and PR.
 
 ## Owner decisions
-- [ ] D1. Code license. Options: MIT, Apache 2.0, GPL 3. Recommendation: MIT. Check the Piper and Kokoro licenses first (the project only calls them as programs).
+- [x] D1. Code license: MIT (recommended default accepted by the owner, 2026-12-21; `LICENSE` added on branch `feat/docker-base-and-api`). Options were: MIT, Apache 2.0, GPL 3. Recommendation: MIT. Check the Piper and Kokoro licenses first (the project only calls them as programs).
 - [x] D2. English (owner decision for all repository files, 2026-12-21). README language. Now English; Portuguese version optional (`README.pt-BR.md`).
 - [x] D3. `audios-books`, private (owner created it, 2026-12-21). Repository name and visibility. Recommendation: start private, review, then open.
 - [x] D4. Yes: specs are committed (2026-12-21). Keep `specs/` in the repository. Recommendation: yes (project record), after checking for personal data.
@@ -45,7 +45,7 @@ Creating the GitHub repository, branch, commit and PR.
 ## Tasks
 - [ ] T1. Owner answers D1 to D5.
 - [ ] T2. Review the README and docs.
-- [ ] T3. Create `LICENSE`.
+- [x] T3. Create `LICENSE`.
 - [x] T4. Scan for copyrighted material and personal data (2026-12-21: no book files in the index or history; no e-mail, home path or secret in tracked files).
 - [x] T5. `main` with 6 commits by the owner's identity, no AI trailer (2026-12-21, commits `468fc18` to `943c76e`).
 - [x] T6. Repository created by the owner and `main` pushed, private (2026-12-21, https://github.com/klsio22/audios-books). Making it public waits for D1, LICENSE and the clean install check (now `run.sh` with Docker, spec 016).

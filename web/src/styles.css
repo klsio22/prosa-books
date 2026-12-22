@@ -1,0 +1,29 @@
+/* Global styles. Light and dark follow the system setting (spec 022 adds a switch). */
+:root {
+  color-scheme: light dark;
+  --bg: #fafaf7;
+  --fg: #1d1d1b;
+  --muted: #55554f;
+  --line: #d4d4cc;
+  --ok: #2e7d32;
+  --warn: #b26a00;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161614;
+    --fg: #ecece6;
+    --muted: #b4b4ac;
+    --line: #3a3a36;
+    --ok: #81c784;
+    --warn: #ffb74d;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}

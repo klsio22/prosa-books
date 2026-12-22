@@ -32,26 +32,7 @@ OCR is never perfect. Typical errors seen in this project: commas read as semico
 
 ## Web interface
 
-Run the whole flow from the browser, on this computer only.
-
-```bash
-./run.sh          # at the project root; opens http://127.0.0.1:8765/
-./run.sh 9000     # another port
-```
-`run.sh` (at the project root) checks that the tools are installed, warns about what is missing, and starts `interface.py`, a small server written with the Python standard library (no extra install). The page lives in `src/` (`index.html`, `style.css`, `app.js`: plain HTML, CSS and JavaScript, no build step). The page only starts the scripts below; the work is done by them.
-
-What the page does:
-1. **New chapter from the PDF:** type the chapter number and the PDF page range, optionally the markers where the chapter starts and ends inside the pages, and run OCR (`ocr_paginas_tesseract.py` and `limpar_ocr.py`). It refuses to overwrite an existing text unless you tick the box, and keeps a backup in `.tmp/interface/<book>/backup/`.
-2. **Chapters with text:** list with word counts.
-3. **Review:** the PDF page image beside the editable text. Save writes to `livros/<book>/texto/<name>.txt` (backup of the old version first).
-4. **Generate audio:** voice, speed, author and title; runs `gerar_livro.sh`. Finished chapters are skipped.
-5. **Listen:** player with seeking and download for every chapter MP3 and for the joined book.
-
-Long jobs run in the background of the server, one at a time. Closing the browser does not stop them; reopening shows the progress. Stopping the server (Ctrl+C) cancels the running job, and the scripts resume where they stopped.
-
-Safety: the server listens only on `127.0.0.1`; it refuses requests with another `Host`; changing requests need the header `X-Interface: 1` and a JSON body; book and file names are validated and never leave `livros/`; the only voices accepted are the three Kokoro pt-BR voices. The page text is Portuguese.
-
-Test with a different books folder: `INTERFACE_LIVROS=/path/to/livros python3 -I scripts/interface.py --porta 8799`.
+The app (Angular, FastAPI, PostgreSQL) is started by `./run.sh` with Docker (spec 016, see the root `README.md`). It calls the scripts below; the work is done by them. The old interface v1 (`interface.py` and `src/`, spec 015) was removed on 2026-12-22 at the owner's request.
 
 ## Scripts
 
@@ -81,9 +62,6 @@ Renders PDF pages to images (200 dpi, through `pdftoppm`) and runs OCR on them. 
 .tmp/venv-ocr/bin/python -I scripts/ocr_paginas.py livros/o-idiota/o-idiota.pdf 2 12 .tmp/ocr/paginas .tmp/ocr/json
 ```
 Pages already done are skipped, so it can be run again after an interruption. About 28 s per page on CPU. Page numbers are the PDF page numbers, not the printed ones.
-
-### `interface.py`
-The server of the web interface. See "Web interface" above. Started by `run.sh` at the project root.
 
 ### `limpar_ocr.py` (Python, no extra packages)
 Turns the OCR JSON into clean text, one paragraph per line: groups boxes into lines, drops page numbers, headers and footnotes, splits paragraphs by the indentation of the first line, joins lines, and fixes common OCR errors. It stops at the marker of the next chapter.
@@ -148,5 +126,6 @@ Measures how fast Kokoro runs on this machine (seconds of audio per second of wo
 ```
 
 ## Notes
+- Inside Docker: the app image has Kokoro, tesseract, poppler and ffmpeg, and the scripts are in `/app/scripts`. Example: `docker compose run --rm worker python scripts/pdf_texto.py --help`. `gerar_livro.sh` still points to `.tmp/venv-kokoro`; it learns to use the image's Python in the backend PR.
 - The scripts that use an engine need its environment. For now the environments are in `.tmp/venv-kokoro`, `.tmp/venv-ocr` and `.tmp/venv` (spec 014 will move them and add an installer).
 - Never put books in the repository. Book files live in `livros/`, which git ignores.
