@@ -1,41 +1,21 @@
 # Engines and where they come from
 
-The project uses three third party tools. None of their code is copied into this repository: they are installed with `pip` into separate Python environments and called as programs. Check each license before any use other than personal.
+The project uses these third party tools. None of their code is copied into this repository: they are installed in the app image (`Dockerfile`) and called as programs or libraries. Check each license before any use other than personal.
 
-| Tool | What it is for | Required? | Source | Package license (read from the installed package) |
-|---|---|---|---|---|
-| Kokoro | Text to speech. Default voice `pm_santa` (pt-BR). | Required to make audio | Code: https://github.com/hexgrad/kokoro. Model: https://huggingface.co/hexgrad/Kokoro-82M | Package: Apache License. Model license: not checked. |
-| tesseract | OCR, reads text from page images. **The OCR the project uses.** | Required for PDFs with a scrambled text layer | https://github.com/tesseract-ocr/tesseract (Debian package `tesseract-ocr`, data `tesseract-ocr-por`) | Apache License 2.0 |
-| Piper | Text to speech, alternative. Voice `faber` (pt-BR). Faster, less natural. | Optional | https://github.com/OHF-Voice/piper1-gpl (the old `rhasspy/piper` is archived). Voices: https://huggingface.co/rhasspy/piper-voices | GPL-3.0-or-later (package). Voice licenses: not checked. |
-| EasyOCR | Older OCR option, no admin rights needed. Worse on this book (more dropped words, commas read as semicolons) and slower. Kept as a fallback until tesseract is proven on more chapters (spec 014, D3). | Optional | https://github.com/JaidedAI/EasyOCR | Apache License 2.0 |
-| ffmpeg, poppler (`pdftoppm`) | Audio conversion and PDF to image. | Required | System packages (`apt`) | System packages |
+| Tool | What it is for | Source | License |
+|---|---|---|---|
+| Kokoro | Text to speech. Default voice `pm_santa` (pt-BR); also `pf_dora` and `pm_alex`. | Code: https://github.com/hexgrad/kokoro. Model: https://huggingface.co/hexgrad/Kokoro-82M | Package: Apache License. Model license: not checked. |
+| tesseract | OCR for scanned PDFs (Portuguese data). | https://github.com/tesseract-ocr/tesseract (Debian packages `tesseract-ocr`, `tesseract-ocr-por`) | Apache License 2.0 |
+| poppler (`pdftotext`, `pdftoppm`, `pdfinfo`) | Text from digital PDFs, page images. | Debian package `poppler-utils` | GPL-2.0 or later (run as a separate program) |
+| ffmpeg (`ffmpeg`, `ffprobe`) | MP3 encoding, joining, durations. | Debian package `ffmpeg` | LGPL / GPL (run as a separate program) |
 
-## Versions tested here (2026-12-21)
-- Kokoro 0.9.4 on Python 3.12. It did not install on Python 3.14 (an older version pinned `numpy==1.26.4`), so it lives in its own environment created with `uv`.
-- EasyOCR 1.7.2 on Python 3.12, CPU torch.
-- Piper (`piper-tts`) 1.9.2 on Python 3.14.
+Removed on 2026-12-22 (owner's decision): EasyOCR (old OCR fallback) and Piper (alternative voice `faber`), with their environments and `requirements/ocr.txt`, `requirements/piper.txt`. The old `.tmp/venv-*` environments are gone: everything runs in the app image.
 
-## Install (current state)
-Environments are in `.tmp/` for now (spec 014 will move them into the project with an installer and pinned `requirements/` files).
-
-```bash
-# Kokoro
-uv venv --python 3.12 .tmp/venv-kokoro
-uv pip install --python .tmp/venv-kokoro/bin/python kokoro soundfile torch --extra-index-url https://download.pytorch.org/whl/cpu
-
-# EasyOCR
-uv venv --python 3.12 .tmp/venv-ocr
-uv pip install --python .tmp/venv-ocr/bin/python easyocr --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
-
-# Piper (optional)
-python3 -m venv .tmp/venv
-.tmp/venv/bin/pip install piper-tts
-.tmp/venv/bin/python -m piper_tts.download_voices pt_BR-faber-medium --data-dir .tmp/modelos
-```
-Each Python environment is about 1.2 to 1.3 GB. The Kokoro model is downloaded on first use into the Hugging Face cache of the user (outside the project).
+## Versions
+- Kokoro 0.9.4 on Python 3.12 (it does not install on Python 3.14). Pinned in `requirements/kokoro.txt` and, with hashes, in `requirements/image.txt`.
+- The model and voices are downloaded once into the `models` Docker volume (`HF_HOME=/models/huggingface`); after that, generation needs no internet (`HF_HUB_OFFLINE=1`).
 
 ## Notes on licenses
-- Piper is GPL-3.0-or-later. This project only runs it as a separate program. Think about this before choosing the license of this repository (spec 013).
 - The voice models have their own licenses. They are not in this repository.
 
 ## App image and its dependencies (spec 016, checked 2026-12-21)

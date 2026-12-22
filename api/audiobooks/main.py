@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
+from .books import router as books_router
 from .config import Settings
 from .db import database_ok
 from .media import router as media_router
@@ -94,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             version=__version__,
         )
 
+    app.include_router(books_router)
     app.include_router(media_router)
 
     @app.get("/api/{rest:path}", include_in_schema=False)

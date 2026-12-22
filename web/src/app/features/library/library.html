@@ -1,0 +1,44 @@
+<h2>{{ text.title }}</h2>
+
+@switch (state().status) {
+  @case ('loading') {
+    <p class="muted" role="status">{{ common.loading }}</p>
+  }
+  @case ('error') {
+    <p role="alert">{{ common.loadError }}</p>
+  }
+  @default {
+    <ul class="grid">
+      @if (state(); as s) {
+        @if (s.status === 'ready') {
+          @for (book of s.books; track book.slug) {
+            <li class="panel book">
+              <div class="cover" aria-hidden="true">{{ book.title.charAt(0) }}</div>
+              <div class="info">
+                <span class="badge">{{ kindLabel[book.kind] }}</span>
+                <h3>{{ book.title }}</h3>
+                <p class="muted">{{ book.author }}</p>
+                <p>
+                  {{ book.chaptersWithAudio }} / {{ book.chapters }} {{ text.chaptersWithAudio }}
+                  @if (book.audioSeconds) {
+                    · {{ formatSeconds(book.audioSeconds) }}
+                  }
+                </p>
+                <a class="btn" [routerLink]="['/livro', book.slug]">{{ text.open }}</a>
+              </div>
+            </li>
+          } @empty {
+            <li class="muted">{{ text.empty }}</li>
+          }
+        }
+      }
+      <li class="panel add">
+        <button type="button" class="add-btn" disabled [title]="common.notReady">
+          <span class="plus" aria-hidden="true">+</span>
+          <span>{{ text.addBook }}</span>
+          <span class="muted">{{ text.addBookHint }}</span>
+        </button>
+      </li>
+    </ul>
+  }
+}

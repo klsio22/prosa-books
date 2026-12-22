@@ -42,6 +42,18 @@ def test_get_chapter_audio(media_client):
     assert r.status_code == 200
     assert r.headers["content-type"] == "audio/mpeg"
     assert r.content == MP3
+    # No livro.json in this fixture: the folder name gives the download name.
+    assert r.headers["content-disposition"] == 'inline; filename="o_idiota_capitulo_01.mp3"'
+
+
+def test_download_names_in_list(media_client):
+    files = media_client.get("/api/books/o-idiota/audio").json()
+    pairs = sorted((f["name"], f["downloadName"]) for f in files)
+    expected = [
+        ("capitulo01.mp3", "o_idiota_capitulo_01.mp3"),  # gitleaks:allow (file name, not a secret)
+        ("o-idiota-completo.mp3", "o_idiota_completo.mp3"),
+    ]
+    assert pairs == expected
 
 
 def test_range_request_for_seeking(media_client):

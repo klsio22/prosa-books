@@ -22,45 +22,40 @@ This repository does **not** contain books, PDFs, extracted text or audio of boo
 | Text from a digital PDF (no OCR) | working, chapter 1 of the first book done and approved |
 | OCR and text cleanup (scanned PDFs) | working on one book, text needs human review |
 | EPUB input | planned (`specs/018-text-extractors-and-epub`) |
-| Piper as an optional alternative voice (`faber`) | installed, optional |
 | New app: Angular, FastAPI, PostgreSQL in Docker (`./run.sh`, `specs/016-app-architecture`) | base running: containers, health check and a first page; books, jobs and panels come next |
 | One command from PDF to audiobook | planned (`specs/009-reusable-script`) |
 
 ## Requirements
 
-For the app (`./run.sh`): Linux and [Docker](https://docs.docker.com/engine/install/) with Compose v2. Everything else is inside the image (about 3 GB).
+Linux and [Docker](https://docs.docker.com/engine/install/) with Compose v2. Everything else (Kokoro, tesseract, poppler, ffmpeg) is inside the app image, about 3 GB, and every script runs in it (`./run.sh script`, `./run.sh generate`).
 
-For the scripts from the terminal:
-- Linux (only tested on Linux)
-- [uv](https://docs.astral.sh/uv/) (installs a separate Python 3.12 for the engines)
-- `ffmpeg`, `pdftoppm` (poppler) and `tesseract` with Portuguese data (`sudo apt install tesseract-ocr tesseract-ocr-por` on Ubuntu)
-- About 3 GB of disk space for the engines and models
-
-Engines, versions, sources and install commands: [scripts/ENGINES.md](scripts/ENGINES.md).
+Engines, versions and sources: [scripts/ENGINES.md](scripts/ENGINES.md).
 
 ## Structure
 
 ```
-run.sh                   starts the app with Docker Compose (./run.sh stop | logs | status)
+run.sh                   starts the app (stop | logs | status | generate <book> | script <name>)
 Dockerfile               one image for the api and worker (Angular build stage + Python runtime)
 docker-compose.yml       services api, worker and db (PostgreSQL); port only on 127.0.0.1
 .env.example             settings; run.sh copies it to .env with a random database password
 api/                     FastAPI app and job worker (Python package audiobooks/, tests/)
 web/                     Angular page, built into the image
 requirements/            pinned Python packages (api, dev, image, engines)
-books/                   (git ignored) book files used by the app
-livros/<book>/           (git ignored, copyright)
-├── <book>.pdf           original PDF
-├── ocr/                 raw OCR text
-├── texto/               clean text, one .txt per chapter (capitulo01.txt, capitulo02.txt...)
-└── audio/
-    ├── capitulos/       one MP3 per chapter
-    └── <book>-completo.mp3
+books/ or livros/        (git ignored, copyright) book folders; BOOKS_HOST_DIR in .env says which
+└── <book>/
+    ├── livro.json       title, author, source file, kind, pages
+    ├── capitulos.json   chapter map: part, chapter, first and last PDF page
+    ├── <book>.pdf       original PDF
+    ├── ocr/             raw OCR text
+    ├── texto/           clean text, one .txt per chapter (capitulo01.txt, capitulo02.txt...)
+    └── audio/
+        ├── capitulos/   one MP3 per chapter
+        └── <book>-completo.mp3
 
-scripts/                 reusable scripts and the interface server, all documented in scripts/README.md
+scripts/                 text extraction, OCR, narration and joining scripts, documented in scripts/README.md
 specs/                   plans and record of what was done (start with specs/README.md)
 .claude/                 reference files for Claude Code
-.tmp/                    work files (git ignored)
+.tmp/                    work files (git ignored), for example page images used while reviewing
 ```
 
 ## Basic run
@@ -69,14 +64,12 @@ The app: `./run.sh` builds the image (the first time takes several minutes), sta
 
 Settings in `.env`: `BOOKS_HOST_DIR` is the folder with the book folders (`./livros` until the rename to English, then `./books`). Voice samples are made once, offline, with `docker compose run --rm worker python -m audiobooks.samples` (the Kokoro voices must already be in the `models` volume; the first download needs `docker run --network host`, see `specs/HANDOFF.md`).
 
-From the terminal:
+From the terminal (the narration runs in the app container, so only Docker is needed):
 
 Text format: UTF-8, one paragraph per line, chapters named `capitulo01.txt`, `capitulo02.txt`... Then:
 
 ```bash
-mkdir -p .tmp/logs
-nohup scripts/gerar_livro.sh <book> -a "Author" -l "Book title" > .tmp/logs/<book>.log 2>&1 &
-tail -f .tmp/logs/<book>.log
+./run.sh generate <book> -a "Author" -l "Book title"
 ```
 
 Finished chapters can be played while the next ones are being made. If it stops, run the same command again: chapters that already have an MP3 are skipped. How to get the text from a PDF (OCR), every script and every option: [scripts/README.md](scripts/README.md).

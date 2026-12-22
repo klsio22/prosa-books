@@ -1,6 +1,6 @@
 # 022: Angular interface
 
-Status: IN PROGRESS (2026-12-22). Static mockup at `/` (library) and `/livro/:slug` (book) waiting for the owner's review (T1); the real screens follow the approved mockup.
+Status: IN PROGRESS (2026-12-22). The screens show only real data from the API (library, book facts, chapters by part, text beside the PDF page, audio, voice samples); actions that need the backend (add book, extract, save, generate, job bar) are disabled until it exists.
 Depends on: 016 (API), 018 (extractors and chapter suggestions), 019 (voices). Spec 020 (subtitles, pause marks, Whisper check) is deferred: the player and the review screen are built without it and get its parts later.
 Where to run: `web/` (Angular project)
 
@@ -42,7 +42,7 @@ Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast 
 - Both themes pass a contrast check; every action works with the keyboard.
 
 ## Tasks
-- [ ] T1. Static mockup; owner review (D2, D3). Mockup built on branch `feat/angular-mockup`; waiting for the owner's review.
+- [x] T1. Static mockup; owner review (D2, D3). Reviewed in PR 10; then replaced by real data. Mockup built on branch `feat/angular-mockup`; waiting for the owner's review.
 - [ ] T2. Angular project, routing, API client, SSE service. Done: project (Angular 22.3, CLI 22.3.2, zoneless, Vitest, no SSR), router, `HttpClient` with `withFetch()`, health service, strings in `src/app/strings.ts`, `ng serve` proxy to the API. Missing: SSE service and the API clients for books and jobs (with the backend).
 - [ ] T3. Library and upload.
 - [ ] T4. Panels 01 and 02.
@@ -57,3 +57,5 @@ Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast 
 - 2026-12-22: owner's review, round 1: the health and mockup messages were permanent boxes; now they are toasts (`ToastService`, `ToastStack`: bottom right, `role=status` or `role=alert`, close button and Esc, no animation with reduced motion). Health is checked every 15 s (`HealthMonitor`): a short success toast on the first ok and on recovery, a persistent alert with "Tentar agora" while the server or the database fails, and a status dot next to the app name. The mockup notice can be closed and stays closed for the tab session. The mockup moved from `/mockup` to `/` and `/livro/:slug` (owner's request). 15 Vitest tests pass; build without warnings.
 - 2026-12-22: owner's review, round 2. Rule (owner): toasts only for results and problems (success, warning, error); plain information never goes in a toast. Removed the mockup notice and the start up "server working" toast; the header dot shows the state, an error alert stays while the server or database fails, and a success toast says when it is back. Play, voice sample and download buttons are disabled with the hint "Disponível na próxima etapa": audio needs the backend (an API route that serves the MP3 files from `books/` with Range requests, and voice samples made by the worker from a neutral sentence). The owner asked for working playback: do it first in the backend PR. 16 Vitest tests pass.
 - 2026-12-22: owner's review, round 3: the mockup now plays real audio. `AudioService` lists the book's MP3 files from the API; chapter 1 play opens an `<audio controls>` player in panel 05 and its download works; the full book file plays and downloads; "Ouvir amostra" plays (and stops) each voice sample. Buttons stay disabled for files the API does not list. 17 Vitest tests pass.
+- 2026-12-22: sample data removed (owner: keep only real data). `features/library` and `features/book` replace `mockup/`; `BooksService` reads the read only API. The job bar was removed until jobs exist. 26 Vitest tests pass; headless Chrome screenshot checked (50 chapters in 4 parts, chapter 1 text beside PDF page 20).
+- 2026-12-22: download names (owner's request): `<book title>_capitulo_<NN>.mp3` and `<book title>_completo.mp3`, lowercase, no accents, underscores (`o_idiota_capitulo_01.mp3`). The server sends them in `Content-Disposition` (inline, so the player still streams) and in `downloadName` of the chapter and audio lists; the page uses them in the `download` attribute. Files on disk keep their names. Resuming playback moved to its own spec, 023.

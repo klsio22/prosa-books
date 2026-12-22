@@ -17,10 +17,10 @@ Thank you for your interest. This project turns books into audiobooks on your ow
 ## Making a change
 
 1. Open an issue, or pick a task from a spec.
-2. Branch from `main`, for example `feat/epub-extractor`.
+2. Branch from `develop`, for example `feat/epub-extractor`. Branch flow (owner's decision, 2026-12-22): feature branches open pull requests into `develop`; when `develop` is tested and stable, it is merged into `main`. The pull request title is the branch name.
 3. Make small, focused commits using [Conventional Commits](https://www.conventionalcommits.org/): `feat(text): ...`, `fix(audio): ...`, `docs(specs): ...`, `chore: ...`.
 4. Run the checks (below) and write or update tests.
-5. Open a pull request into `main` and fill in the template. Keep it to one idea.
+5. Open a pull request into `develop` and fill in the template. Keep it to one idea.
 
 ## Checks
 

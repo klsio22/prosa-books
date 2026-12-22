@@ -10,7 +10,7 @@ x-app: &app
     HF_HUB_OFFLINE: "1"
     HOME: /tmp
   volumes:
-    # Book folders. Read only until the backend writes jobs output (spec 016 T3).
+    # Book folders: read only here (api); the worker overrides it with write access.
     - ${BOOKS_HOST_DIR:-./books}:/app/books:ro
     - models:/models
   depends_on:
@@ -42,6 +42,10 @@ services:
     <<: *app
     command: ["python", "-m", "audiobooks.worker"]
     networks: [internal]
+    volumes:
+      # The worker writes chapter audio into the book folders; the api only reads them.
+      - ${BOOKS_HOST_DIR:-./books}:/app/books
+      - models:/models
     healthcheck:
       disable: true
 
