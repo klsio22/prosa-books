@@ -46,6 +46,6 @@ def pg_url() -> Iterator[str]:
         pytest.skip("TEST_DATABASE_URL not set")
     engine = create_engine(url.replace("postgresql://", "postgresql+psycopg://", 1))
     with engine.begin() as conn:
-        conn.execute(text("DROP TABLE IF EXISTS jobs, alembic_version CASCADE"))
+        conn.execute(text("DROP TABLE IF EXISTS playback_positions, jobs, alembic_version CASCADE"))
     engine.dispose()
     yield url

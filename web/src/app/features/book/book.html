@@ -300,13 +300,20 @@
         @if (playing(); as now) {
           <div class="player">
             <p>
-              {{ text.nowPlaying }}: <strong>{{ now.label }}</strong>
+              {{ now.autoplay ? text.nowPlaying : text.resumeHere }}: <strong>{{ now.label }}</strong>
+              @if (now.startAt > 0) {
+                <span class="muted">· {{ text.resumeFrom(formatSeconds(now.startAt)) }}</span>
+              }
             </p>
             <audio
               controls
-              autoplay
               preload="metadata"
+              [autoplay]="now.autoplay"
               [src]="now.src"
+              appResume
+              [book]="d.book.slug"
+              [file]="now.file"
+              [startAt]="now.startAt"
               (error)="audioFailed()"
             ></audio>
           </div>
