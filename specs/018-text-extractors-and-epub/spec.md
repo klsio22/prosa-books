@@ -1,6 +1,6 @@
 # 018: Text extractors by format (digital PDF, scanned PDF, EPUB)
 
-Status: DRAFT (2026-12-21)
+Status: IN PROGRESS (2026-12-23) on branch `feat/add-book`, together with spec 022 T3.
 Depends on: 017 (digital PDF, DONE), 016 (the worker runs the extractors)
 Where to run: project root, in `scripts/`
 
@@ -20,8 +20,10 @@ Narration, voices, the screens. TXT, DOCX and ODT input (listed below as later).
 
 ## Owner decisions
 - [x] D1. EPUB support (owner, 2026-12-21).
-- [ ] D2. Later formats. Assumed (2026-12-21, owner to confirm): input TXT and DOCX later; output M4B with chapter marks as a future idea.
-- [ ] D3. Non narratable filter: remove footnote markers and notes by default, and show the removed lines in the review screen so nothing disappears silently. Recommendation: yes.
+- [x] D2. Later formats (owner, 2026-12-23: TXT, DOCX and M4B stay out of this branch): input TXT and DOCX later; output M4B with chapter marks as a future idea.
+- [x] D3. (Owner, 2026-12-23: yes.) Non narratable filter: remove footnote markers and notes by default, and show the removed lines in the review screen so nothing disappears silently. Recommendation: yes.
+
+- [x] D4. Export to EPUB (owner, 2026-12-23): "Baixar em EPUB" on the book settings page builds an EPUB from the clean chapter texts (cover, contents, chapters that have text).
 
 ## Proposal
 ```
@@ -47,6 +49,7 @@ every extractor ──► filter (non narratable) ──► chapter .txt
 - [ ] T2. `scripts/epub_texto.py` with the security limits and tests (including malicious zip fixtures made in the test).
 - [ ] T3. Kind detection and chapter suggestions (EPUB navigation, PDF outline, title lines).
 - [ ] T4. Wire the extractors as worker jobs (spec 016).
+- [ ] T6. EPUB export (D4).
 - [ ] T5. Document in `scripts/README.md`; `pypdf` in `scripts/ENGINES.md`.
 
 ## Risks
