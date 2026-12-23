@@ -8,7 +8,7 @@ export const routes: Routes = [
   },
   {
     path: 'livro/:slug',
-    title: 'Audiolivros: livro',
+    title: 'Audiolivros: ajustes do livro',
     loadComponent: () => import('./features/book/book').then((m) => m.BookPage),
   },
   {
