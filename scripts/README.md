@@ -37,13 +37,31 @@ The app (Angular, FastAPI, PostgreSQL) is started by `./run.sh` with Docker (spe
 ## Scripts
 
 ### `pdf_text.py` (Python, pdftotext): text from a PDF that already has text
-For PDFs with a real text layer (made from Word or similar, not scanned). No OCR, so the words are exact. Runs `pdftotext -layout` on a page range, drops running headers written with spaced letters (`O   I D I O T A`, `C A P Í T U L O`), page numbers and the lone Roman chapter number, splits paragraphs by the indent of their first line and joins the lines. Output: one paragraph per line, UTF-8, ready for `narrate_kokoro.py`.
+For PDFs with a real text layer (made from Word or similar, not scanned). No OCR, so the words are exact. Runs `pdftotext -layout` on a page range; drops running headers and footers, page numbers, headings with spaced letters (`C A P Í T U L O`), footnotes, links and note markers; joins words cut at the end of lines; splits paragraphs by the indent of their first line or, in books without indents, by blank lines. Output: one paragraph per line, UTF-8, ready for `narrate_kokoro.py`.
 
 ```bash
 ./run.sh script pdf_text.py /app/books/o-idiota/source/o-idiota.pdf --from 20 --to 36 \
   --output /app/books/o-idiota/text/chapter01.txt --title "Capítulo um."
 ```
-Options: `--title` (first spoken line), `--overwrite` (replace an existing output). It warns when the range holds more than one chapter title and stops when the pages have almost no text (scanned PDF: use OCR). `pdftotext` is in the image. Tuned to books whose paragraphs start with an indent; check the paragraph count against the PDF.
+Options: `--title` (first spoken line), `--start-title` and `--stop-title` (the chapter starts or ends inside a page, at this printed heading), `--removed` (file with what was taken out), `--overwrite`. It stops when the pages have almost no text (scanned PDF: use OCR). Not made for pages in two columns.
+
+### `pdf_chapters.py` (Python, poppler): suggest the chapters of a PDF
+Prints JSON with the kind (`pdf-text` or `pdf-scan`), title, author, pages and chapters with their page ranges. The chapters come from the outline of the PDF or, without one, from the lines that look like headings. The page "Adicionar livro" runs it.
+
+```bash
+./run.sh script pdf_chapters.py /app/books/o-idiota/source/o-idiota.pdf
+```
+
+### `epub_text.py` (Python, no extra packages): chapters and text of an EPUB
+`--list` prints JSON with title, author and the entries of the table of contents; `--item N` writes the text of one entry. The file is untrusted: read in memory, with limits on entries and sizes, no XML entities, never unpacked to disk. Books with DRM are refused.
+
+```bash
+./run.sh script epub_text.py /app/books/<book>/source/<book>.epub --list
+./run.sh script epub_text.py /app/books/<book>/source/<book>.epub --item 3 --output /tmp/a.txt --title "Capítulo um."
+```
+
+### `text_filter.py` (Python module)
+What the two extractors take out of the text (links, e-mail addresses, emoji, note markers, footnotes). Every piece is returned, and the review page lists it.
 
 ### `ocr_pages.py` (Python, tesseract): the OCR the project uses
 Renders PDF pages to images (200 dpi) and runs tesseract in Portuguese. Saves one JSON per page (text boxes with positions) for `clean_ocr.py`. About 4 s per page. Pages already done are skipped.
