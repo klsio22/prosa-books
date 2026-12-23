@@ -58,7 +58,7 @@ describe('App', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
-    (page.querySelector('[role=alert] .btn') as HTMLButtonElement).click();
+    (page.querySelector('[role=alert] .app-btn') as HTMLButtonElement).click();
     ok(http);
     await fixture.whenStable();
     fixture.detectChanges();

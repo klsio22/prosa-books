@@ -1,9 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { ToastService } from '../core/toast.service';
 import { STRINGS } from '../strings';
+import { Button } from './button';
 
 @Component({
   selector: 'app-toast-stack',
+  imports: [Button],
   host: { '(document:keydown.escape)': 'closeLast()' },
   template: `
     <div class="stack">
@@ -15,9 +17,17 @@ import { STRINGS } from '../strings';
         >
           <span class="msg">{{ toast.message }}</span>
           @if (toast.action; as action) {
-            <button type="button" class="btn small" (click)="action.run()">{{ action.label }}</button>
+            <button type="button" appButton size="sm" (click)="action.run()">{{ action.label }}</button>
           }
-          <button type="button" class="close" [attr.aria-label]="text.close" (click)="toasts.dismiss(toast.id)">
+          <button
+            type="button"
+            appButton
+            variant="ghost"
+            size="sm"
+            icon
+            [attr.aria-label]="text.close"
+            (click)="toasts.dismiss(toast.id)"
+          >
             ×
           </button>
         </div>
@@ -50,15 +60,6 @@ import { STRINGS } from '../strings';
     .t-success { border-left-color: var(--ok); }
     .t-warning, .t-error { border-left-color: var(--warn); }
     .msg { flex: 1; }
-    .close {
-      border: 0;
-      background: transparent;
-      color: var(--fg);
-      font-size: 1.4rem;
-      line-height: 1;
-      padding: 0 0.35rem;
-      cursor: pointer;
-    }
     @keyframes enter {
       from { transform: translateY(0.5rem); opacity: 0; }
     }
