@@ -2,15 +2,15 @@
 """Tira o texto de um capítulo de um PDF digital (com texto embutido, sem OCR).
 
 Uso:
-  python3 -I scripts/pdf_texto.py <livro.pdf> --de 20 --ate 36 \
-      --saida books/<livro>/text/chapter01.txt --titulo "Capítulo um."
+  python3 -I scripts/pdf_text.py <livro.pdf> --from 20 --to 36 \
+      --output books/<livro>/text/chapter01.txt --title "Capítulo um."
 
 Passos: roda `pdftotext -layout` nas páginas pedidas, tira cabeçalhos com letras
 espaçadas ("O   I D I O T A", "C A P Í T U L O"), números de página e o número
 romano do capítulo, separa parágrafos pelo recuo da primeira linha e junta as
-linhas: um parágrafo por linha, UTF-8 (o formato que texto_para_mp3_kokoro.py lê).
+linhas: um parágrafo por linha, UTF-8 (o formato que narrate_kokoro.py lê).
 Use só em PDF que já tem texto. PDF escaneado (só imagem) precisa de OCR
-(ocr_paginas_tesseract.py e limpar_ocr.py).
+(ocr_pages.py e clean_ocr.py).
 """
 import argparse
 import re
@@ -92,11 +92,11 @@ def juntar(linhas: list[str]) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pdf", type=Path)
-    ap.add_argument("--de", type=int, required=True, help="primeira página do PDF")
-    ap.add_argument("--ate", type=int, required=True, help="última página do PDF")
-    ap.add_argument("--saida", type=Path, required=True)
-    ap.add_argument("--titulo", default="", help='primeira linha falada, por exemplo "Capítulo um."')
-    ap.add_argument("--sobrescrever", action="store_true", help="substituir a saída se já existir")
+    ap.add_argument("--from", dest="first", type=int, required=True, help="primeira página do PDF")
+    ap.add_argument("--to", dest="last", type=int, required=True, help="última página do PDF")
+    ap.add_argument("--output", type=Path, required=True)
+    ap.add_argument("--title", default="", help='primeira linha falada, por exemplo "Capítulo um."')
+    ap.add_argument("--overwrite", action="store_true", help="substituir a saída se já existir")
     args = ap.parse_args()
 
     if shutil.which("pdftotext") is None:
@@ -105,14 +105,14 @@ def main() -> int:
     if not args.pdf.is_file():
         print(f"PDF não encontrado: {args.pdf}", file=sys.stderr)
         return 1
-    if args.de < 1 or args.ate < args.de:
+    if args.first < 1 or args.last < args.first:
         print("Faixa de páginas inválida.", file=sys.stderr)
         return 1
-    if args.saida.exists() and not args.sobrescrever:
-        print(f"Já existe: {args.saida} (use --sobrescrever)", file=sys.stderr)
+    if args.output.exists() and not args.overwrite:
+        print(f"Já existe: {args.output} (use --overwrite)", file=sys.stderr)
         return 1
 
-    texto = extrair(args.pdf, args.de, args.ate)
+    texto = extrair(args.pdf, args.first, args.last)
     if len(texto.strip()) < 50:
         print("Quase nenhum texto nessas páginas: o PDF pode ser escaneado (use OCR).", file=sys.stderr)
         return 1
@@ -121,13 +121,13 @@ def main() -> int:
     if titulos > 1:
         print(f"Aviso: {titulos} títulos de capítulo na faixa; confira se ela pega só um capítulo.",
               file=sys.stderr)
-    if args.titulo:
-        paragrafos.insert(0, args.titulo.strip())
+    if args.title:
+        paragrafos.insert(0, args.title.strip())
 
-    args.saida.parent.mkdir(parents=True, exist_ok=True)
-    args.saida.write_text("\n".join(paragrafos) + "\n", encoding="utf-8")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text("\n".join(paragrafos) + "\n", encoding="utf-8")
     palavras = sum(len(p.split()) for p in paragrafos)
-    print(f"OK: {args.saida} ({len(paragrafos)} parágrafos, {palavras} palavras)")
+    print(f"OK: {args.output} ({len(paragrafos)} parágrafos, {palavras} palavras)")
     return 0
 
 

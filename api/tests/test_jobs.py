@@ -22,19 +22,19 @@ FAKE_NARRATOR = textwrap.dedent(
     """\
     import argparse, pathlib, sys, time, os
     ap = argparse.ArgumentParser()
-    ap.add_argument("entrada"); ap.add_argument("--saida"); ap.add_argument("--voz")
-    ap.add_argument("--velocidade"); ap.add_argument("--autor"); ap.add_argument("--livro")
-    ap.add_argument("--progresso", action="store_true")
+    ap.add_argument("entrada"); ap.add_argument("--output"); ap.add_argument("--voice")
+    ap.add_argument("--speed"); ap.add_argument("--author"); ap.add_argument("--book")
+    ap.add_argument("--progress", action="store_true")
     a = ap.parse_args()
     files = sorted(pathlib.Path(a.entrada).glob("*.txt"))
     for i, f in enumerate(files, 1):
-        out = pathlib.Path(a.saida) / (f.stem + ".mp3")
+        out = pathlib.Path(a.output) / (f.stem + ".mp3")
         if out.exists():
             print(f"[{i}/{len(files)}] pulando {f.stem} (já existe)", flush=True); continue
         for k in range(1, 4):
-            print(f"@progresso {i} {len(files)} {k} 3", flush=True)
+            print(f"@progress {i} {len(files)} {k} 3", flush=True)
             time.sleep(float(os.environ.get("FAKE_DELAY", "0")))
-        out.write_bytes(b"ID3" + a.voz.encode())
+        out.write_bytes(b"ID3" + a.voice.encode())
     """
 )
 FAKE_JOIN = '#!/bin/sh\nprintf joined > "$2"\n'
@@ -54,8 +54,8 @@ def setup(tmp_path: Path, web_dir: Path, pg_url: str):
     (book / "text" / "chapter01.txt").write_text("Capítulo um.\nUma frase.\n", encoding="utf-8")
     scripts = tmp_path / "scripts"
     scripts.mkdir()
-    (scripts / "texto_para_mp3_kokoro.py").write_text(FAKE_NARRATOR, encoding="utf-8")
-    join = scripts / "juntar_mp3.sh"
+    (scripts / "narrate_kokoro.py").write_text(FAKE_NARRATOR, encoding="utf-8")
+    join = scripts / "join_mp3.sh"
     join.write_text(FAKE_JOIN, encoding="utf-8")
     join.chmod(join.stat().st_mode | stat.S_IEXEC)
     settings = Settings(
@@ -170,7 +170,7 @@ def test_worker_cancels_a_running_job(setup, monkeypatch):
 
 def test_failed_narration_is_reported(setup):
     settings, _ = setup
-    (settings.scripts_dir / "texto_para_mp3_kokoro.py").write_text(
+    (settings.scripts_dir / "narrate_kokoro.py").write_text(
         "import sys; print('motor quebrou', file=sys.stderr); sys.exit(3)", encoding="utf-8"
     )
     factory = factory_for(settings)

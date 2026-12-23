@@ -70,17 +70,17 @@ def _run_extractor(
     cmd = [
         sys.executable,
         "-I",
-        str(scripts / "pdf_texto.py"),
+        str(scripts / "pdf_text.py"),
         str(pdf),
-        "--de",
+        "--from",
         str(first),
-        "--ate",
+        "--to",
         str(last),
-        "--saida",
+        "--output",
         str(out),
-        "--titulo",
+        "--title",
         title,
-        "--sobrescrever",
+        "--overwrite",
     ]
     result = subprocess.run(cmd, capture_output=True, text=True, timeout=EXTRACT_TIMEOUT, check=False)  # noqa: S603
     # stderr holds short messages from the script (never book text).

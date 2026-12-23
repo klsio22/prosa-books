@@ -2,7 +2,7 @@
 """OCR de páginas de PDF com tesseract (português). Mesmo formato de saída do ocr_paginas.py.
 
 Uso:
-  python3 -I scripts/ocr_paginas_tesseract.py <livro.pdf> <primeira> <ultima> <pasta-imagens> <pasta-json>
+  python3 -I scripts/ocr_pages.py <livro.pdf> <primeira> <ultima> <pasta-imagens> <pasta-json>
 
 Requer: tesseract e tesseract-ocr-por (sudo apt install tesseract-ocr tesseract-ocr-por) e pdftoppm.
 Salva um JSON por página com uma caixa por linha de texto e a posição dela.

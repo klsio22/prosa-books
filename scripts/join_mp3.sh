@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Junta todos os MP3 de uma pasta, em ordem alfabética, em um único MP3 (sem recodificar).
-# Uso: scripts/juntar_mp3.sh <pasta-com-mp3> <saida.mp3> [-t titulo] [-a autor] [-l album] [-f]
+# Uso: scripts/join_mp3.sh <pasta-com-mp3> <saida.mp3> [-t titulo] [-a autor] [-l album] [-f]
 
 set -euo pipefail
 
 uso() {
   cat <<'EOF'
-Uso: juntar_mp3.sh <pasta-com-mp3> <saida.mp3> [opções]
+Uso: join_mp3.sh <pasta-com-mp3> <saida.mp3> [opções]
 
   -t TITULO  título nos metadados
   -a AUTOR   autor nos metadados

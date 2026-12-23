@@ -18,12 +18,11 @@ This repository does **not** contain books, PDFs, extracted text or audio of boo
 | Step | State |
 |---|---|
 | Text to speech (Kokoro, voice `pm_santa`) | working |
-| Chapter by chapter generation and joining into one MP3 | working, tested on a fake book |
-| Text from a digital PDF (no OCR) | working, chapter 1 of the first book done and approved |
-| OCR and text cleanup (scanned PDFs) | working on one book, text needs human review |
-| EPUB input | planned (`specs/018-text-extractors-and-epub`) |
-| New app: Angular, FastAPI, PostgreSQL in Docker (`./run.sh`, `specs/016-app-architecture`) | base running: containers, health check and a first page; books, jobs and panels come next |
-| One command from PDF to audiobook | planned (`specs/009-reusable-script`) |
+| Chapter by chapter generation and joining into one MP3 | working |
+| Text from a digital PDF (no OCR) | working |
+| OCR and text cleanup (scanned PDFs) | scripts only, tuned to one book; in the app: in progress (`specs/018-text-extractors-and-epub`) |
+| Adding a book from the page, EPUB input | in progress (`specs/018-text-extractors-and-epub`) |
+| New app: Angular, FastAPI, PostgreSQL in Docker (`./run.sh`, `specs/016-app-architecture`) | working: bookcase, reader with read along, text review beside the PDF page, voices, narration queue |
 
 ## Requirements
 
@@ -65,7 +64,7 @@ Settings in `.env`: `BOOKS_HOST_DIR` is the folder with the book folders (`./boo
 
 From the terminal (the narration runs in the app container, so only Docker is needed):
 
-Text format: UTF-8, one paragraph per line, chapters named `capitulo01.txt`, `capitulo02.txt`... Then:
+Text format: UTF-8, one paragraph per line, chapters named `chapter01.txt`, `chapter02.txt`... Then:
 
 ```bash
 ./run.sh generate <book> -a "Author" -l "Book title"

@@ -1,4 +1,4 @@
-"""Join the chapter MP3 files of a book into its whole book file (scripts/juntar_mp3.sh)."""
+"""Join the chapter MP3 files of a book into its whole book file (scripts/join_mp3.sh)."""
 
 import subprocess
 from pathlib import Path
@@ -15,7 +15,7 @@ def join_full_book(scripts_dir: Path, book: BookFolder, title: str, author: str)
         book.full_audio.unlink(missing_ok=True)
         return True
     cmd = [
-        str(scripts_dir / "juntar_mp3.sh"), str(chapters), str(book.full_audio),
+        str(scripts_dir / "join_mp3.sh"), str(chapters), str(book.full_audio),
         "-f", "-t", title, "-l", title,
     ]  # fmt: skip
     if author:
