@@ -9,37 +9,111 @@
     <p role="alert">{{ common.loadError }}</p>
   }
   @default {
-    <ul class="grid">
-      @if (state(); as s) {
-        @if (s.status === 'ready') {
-          @for (book of s.books; track book.slug) {
-            <li class="panel book">
-              <div class="cover" aria-hidden="true">{{ book.title.charAt(0) }}</div>
-              <div class="info">
-                <span class="badge">{{ kindLabel[book.kind] }}</span>
-                <h3>{{ book.title }}</h3>
-                <p class="muted">{{ book.author }}</p>
-                <p>
-                  {{ book.chaptersWithAudio }} / {{ book.chapters }} {{ text.chaptersWithAudio }}
-                  @if (book.audioSeconds) {
-                    · {{ formatSeconds(book.audioSeconds) }}
-                  }
-                </p>
-                <a class="btn" [routerLink]="['/livro', book.slug]">{{ text.open }}</a>
+    @if (bookCount() === 0) {
+      <p class="muted">{{ text.empty }}</p>
+    }
+    <!--
+      The bookcase (spec 027 T4), in real 3D: every shelf is a box seen from the front and a little
+      above (back panel set back, side walls and the shelf turned 90 degrees). The books stand at
+      half depth, their details beside them. One list for keyboards and screen readers.
+    -->
+    <div class="case" #case [style.--cols]="columns()">
+      <div class="shelves" role="list" [attr.aria-label]="text.shelf">
+        @for (row of shelves(); track $index) {
+          <div class="niche" role="none">
+            <div class="box" role="none">
+              <div class="back" aria-hidden="true"></div>
+              <div class="wall left" aria-hidden="true"></div>
+              <div class="wall right" aria-hidden="true"></div>
+              <div class="floor" aria-hidden="true"></div>
+              <div class="row" role="none">
+                @for (place of row; track place.key) {
+                  <div class="slot" role="listitem">
+                    @if (place.book; as book) {
+                      <div class="stand">
+                        <!-- The cover repeats the "Ler" link for the mouse; keyboard and screen readers use the link. -->
+                        <a
+                          class="book"
+                          data-open
+                          [attr.data-slug]="book.slug"
+                          [routerLink]="['/ler', book.slug]"
+                          tabindex="-1"
+                          aria-hidden="true"
+                        >
+                          <span class="spine"></span>
+                          <span class="face">
+                            @if (book.kind !== 'epub' && !noCover().has(book.slug)) {
+                              <img
+                                [src]="'/api/books/' + book.slug + '/cover.png'"
+                                alt=""
+                                width="160"
+                                height="240"
+                                (error)="coverFailed(book.slug)"
+                              />
+                            } @else {
+                              <span class="plain">
+                                <strong>{{ book.title }}</strong>
+                                <span>{{ book.author }}</span>
+                              </span>
+                            }
+                          </span>
+                        </a>
+                        <div class="label">
+                          <h2>{{ book.title }}</h2>
+                          <p class="author">{{ book.author }}</p>
+                          <p class="facts">
+                            {{ text.audioOf(book.chaptersWithAudio, book.chapters) }}
+                            @if (book.audioSeconds) {
+                              <br />{{ formatSeconds(book.audioSeconds) }}
+                            }
+                            <br /><span class="kind">{{ kindLabel[book.kind] }}</span>
+                          </p>
+                          <div class="actions">
+                            <a
+                              appButton
+                              size="sm"
+                              variant="primary"
+                              data-open
+                              [attr.data-slug]="book.slug"
+                              [routerLink]="['/ler', book.slug]"
+                              [attr.aria-label]="text.read(book.title)"
+                              >{{ text.readShort }}</a
+                            >
+                            <a
+                              appButton
+                              size="sm"
+                              class="gear"
+                              [routerLink]="['/livro', book.slug]"
+                              [attr.aria-label]="text.settings(book.title)"
+                            >
+                              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                                <path
+                                  fill="currentColor"
+                                  d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.3 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.3-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
+                                />
+                              </svg>
+                              {{ text.settingsShort }}
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    } @else {
+                      <div class="stand">
+                        <button type="button" class="add" disabled [title]="common.notReady">
+                          <span class="plus" aria-hidden="true">+</span>
+                          <span>{{ text.addBook }}</span>
+                          <span class="hint">{{ text.addBookHint }}</span>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
               </div>
-            </li>
-          } @empty {
-            <li class="muted">{{ text.empty }}</li>
-          }
+            </div>
+            <div class="lip" aria-hidden="true"></div>
+          </div>
         }
-      }
-      <li class="panel add">
-        <button type="button" class="add-btn" disabled [title]="common.notReady">
-          <span class="plus" aria-hidden="true">+</span>
-          <span>{{ text.addBook }}</span>
-          <span class="muted">{{ text.addBookHint }}</span>
-        </button>
-      </li>
-    </ul>
+      </div>
+    </div>
   }
 }

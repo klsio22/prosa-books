@@ -1,3 +1,10 @@
+:host {
+  /* Fill the page under the bar: the bookcase takes the rest of the height. */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .page-title {
   margin: 0.5rem 0 0.25rem;
   font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
@@ -7,73 +14,323 @@
   margin: 0 0 1.5rem;
 }
 
-.grid {
-  list-style: none;
-  padding: 0;
-  margin: 1rem 0 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: 1.25rem;
-}
-
-.book {
+/*
+ * The bookcase: a wooden frame (flat, at the front) around the shelves. Each shelf is a 3D box
+ * seen from the front and a little above: the back panel is set back by --depth, the side walls
+ * and the shelf floor are turned 90 degrees, so the perspective draws them as trapezoids.
+ * --col-min and --row-min (in rem) are read by the page to count columns and shelves.
+ */
+.case {
+  --frame: clamp(0.9rem, 1.6vw, 1.35rem);
+  --depth: 5rem;
+  --lip: 0.9rem;
+  --book-w: 7;
+  --col-min: 25;
+  --row-min: 12;
+  flex: 1;
   display: flex;
-  gap: 1rem;
+  flex-direction: column;
+  min-height: 20rem;
+  box-sizing: border-box;
+  padding: var(--frame);
+  border-radius: 0.5rem;
+  color: var(--wall-ink);
+  background: linear-gradient(135deg, var(--plank-top), var(--plank) 55%, var(--plank-edge));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 -2px 0 rgb(0 0 0 / 0.2),
+    0 2px 4px rgb(0 0 0 / 0.2),
+    0 16px 32px rgb(0 0 0 / 0.22);
 }
 
-.cover {
+.shelves {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.niche {
+  position: relative;
+  flex: 1 0 calc(var(--row-min) * 1rem);
+  display: flex;
+  flex-direction: column;
+  /* The eye at the top middle of each shelf: the floor shows, both walls show. */
+  perspective: 60rem;
+  perspective-origin: 50% 0%;
+  overflow: clip;
+}
+
+.box {
+  position: relative;
+  flex: 1;
+  transform-style: preserve-3d;
+  /* The box is a plane at the front: let the mouse reach the books set back inside it. */
+  pointer-events: none;
+}
+
+.back,
+.wall,
+.floor {
+  position: absolute;
+  backface-visibility: visible;
+}
+
+/* The back panel, wood grain, shaded at the top by the shelf above. */
+.back {
+  inset: 0;
+  transform: translateZ(calc(var(--depth) * -1));
+  background:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.38), rgb(0 0 0 / 0.1) 22%, transparent 45%),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.04) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.06) 0 3px, transparent 3px 29px),
+    color-mix(in srgb, var(--wall) 82%, black);
+}
+
+/* Side walls: from the front edge (light) to the back (dark). */
+.wall {
+  top: 0;
+  bottom: 0;
+  width: var(--depth);
+}
+
+.wall.left {
+  left: 0;
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--plank-top) 90%, white),
+    color-mix(in srgb, var(--plank) 70%, black)
+  );
+}
+
+.wall.right {
+  right: 0;
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--plank) 92%, black),
+    color-mix(in srgb, var(--plank) 60%, black)
+  );
+}
+
+/* The shelf the books stand on: its top face, back (darker) to front (lighter). */
+.floor {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--depth);
+  transform-origin: center bottom;
+  transform: rotateX(90deg);
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.03) 0 2px, transparent 2px 11px),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--plank) 65%, black),
+      color-mix(in srgb, var(--plank-top) 92%, black) 45%,
+      color-mix(in srgb, var(--plank-top) 85%, white)
+    );
+}
+
+/* The front edge of the shelf, flat at the front. */
+.lip {
   flex: none;
-  width: 4.5rem;
-  height: 6.5rem;
+  height: var(--lip);
+  background: linear-gradient(to bottom, var(--plank-top), var(--plank) 40%, var(--plank-edge));
+  box-shadow: 0 3px 4px rgb(0 0 0 / 0.25);
+  position: relative;
+  z-index: 1;
+}
+
+/* The books of a shelf, standing at half depth on the floor. */
+.row {
+  position: absolute;
+  inset: 0;
   display: grid;
-  place-items: center;
-  font-size: 2.25rem;
-  font-weight: 700;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  padding: 0 clamp(1.5rem, 4vw, 3.5rem);
+  transform: translateZ(calc(var(--depth) * -0.5));
+  pointer-events: auto;
+}
+
+.slot {
+  min-width: 0;
+}
+
+/* The book and its details stand side by side. */
+.stand {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(1.25rem, 2.5vw, 2rem);
+  padding-left: 1.25rem; /* room for the spine of the turned book */
+}
+
+/* A book turned a little, showing its spine on the left. */
+.book {
+  --w: calc(var(--book-w) * 1rem);
+  --spine-d: 1.4rem;
+  position: relative;
+  flex: none;
+  display: block;
+  width: var(--w);
+  aspect-ratio: 2 / 3;
+  transform: perspective(70rem) rotateY(28deg);
+  transform-origin: center bottom;
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease;
+}
+
+.book:hover {
+  transform: perspective(70rem) rotateY(18deg) translateY(-6px);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 1px 4px 4px 1px;
   background: var(--accent-soft);
-  border: 2px solid var(--fg);
-  border-radius: 0.25rem;
+  color: var(--fg);
+  box-shadow: 10px 6px 18px rgb(0 0 0 / 0.3);
+}
+.face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    rgb(0 0 0 / 0.22),
+    rgb(255 255 255 / 0.12) 3%,
+    rgb(0 0 0 / 0.1) 6%,
+    transparent 10%
+  );
+}
+.spine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--spine-d);
+  height: 100%;
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  background: linear-gradient(to right, #2b2420, #4a3f37 45%, #2b2420);
+  border-radius: 2px 0 0 2px;
+}
+.face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.plain {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 100%;
+  padding: 1rem 0.75rem 1rem 1.1rem;
+  box-sizing: border-box;
+  text-align: center;
+  font-family: Georgia, 'Times New Roman', 'Noto Serif', serif;
+}
+.plain strong {
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+.plain span {
+  font-size: 0.85rem;
+}
+.label h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.25;
+}
+.author {
+  margin: 0.2rem 0 0;
+  font-size: 0.9375rem;
+}
+.facts {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  /* The shared buttons, tinted for the wood. */
+  --btn-fg: var(--wall-ink);
+  --btn-bg: color-mix(in srgb, var(--wall-ink) 10%, var(--wall));
+  --btn-border: color-mix(in srgb, var(--wall-ink) 55%, transparent);
+  --btn-hover: color-mix(in srgb, var(--wall-ink) 20%, var(--wall));
+}
+.plus {
+  font-size: 2rem;
+  line-height: 1;
+}
+.label {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 0.4rem;
 }
 
-.info h3 {
-  margin: 0.4rem 0 0;
-}
-
-.info p {
-  margin: 0.2rem 0;
-}
-
-.info .btn {
-  margin-top: 0.5rem;
+.author,
+.kind,
+.hint {
+  color: var(--wall-muted);
 }
 
 .add {
-  padding: 0;
-  border-style: dashed;
-  box-shadow: none;
-}
-
-.add-btn {
-  width: 100%;
-  height: 100%;
-  min-height: 9rem;
+  flex: none;
+  width: calc(var(--book-w) * 1rem);
+  aspect-ratio: 2 / 3;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-  border: 0;
-  background: transparent;
-  color: var(--fg);
+  padding: 0.75rem;
+  box-sizing: border-box;
+  border: 2px dashed color-mix(in srgb, var(--wall-ink) 50%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--wall-ink) 6%, transparent);
+  color: var(--wall-ink);
   font: inherit;
-  cursor: pointer;
-}
-
-.add-btn:disabled {
+  text-align: center;
   cursor: not-allowed;
-  opacity: 0.6;
 }
 
-.plus {
-  font-size: 2rem;
-  line-height: 1;
+@media (max-width: 40rem) {
+  .case {
+    --frame: 0.6rem;
+    --depth: 3rem;
+    --book-w: 6;
+    --col-min: 16;
+    --row-min: 14;
+  }
+
+  .row {
+    padding: 0 0.9rem;
+  }
+
+  .stand {
+    gap: 0.9rem;
+    padding-left: 0.9rem;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book,
+  .book:hover {
+    transition: none;
+    transform: perspective(70rem) rotateY(28deg);
+  }
 }
