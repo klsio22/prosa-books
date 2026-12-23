@@ -112,6 +112,7 @@ def test_page_out_of_range_or_missing_pdf(books_client):
     assert c.get("/api/books/livro-teste/pages/0.png").status_code == 422
     # The test book has no PDF file.
     assert c.get("/api/books/livro-teste/pages/3.png").status_code == 404
+    assert c.get("/api/books/livro-teste/cover.png").status_code == 404
 
 
 @pytest.mark.skipif(not HAS_TOOLS, reason="needs ffprobe and pdftoppm (present in the image)")
@@ -128,3 +129,8 @@ def test_page_image_rendered_from_pdf(books_client, tmp_path):
     r = c.get("/api/books/livro-teste/pages/1.png")
     assert r.status_code == 200
     assert r.content.startswith(b"\x89PNG")
+    cover = c.get("/api/books/livro-teste/cover.png")
+    assert cover.status_code == 200
+    assert cover.content.startswith(b"\x89PNG")
+    # PNG header: height at bytes 20 to 24.
+    assert int.from_bytes(cover.content[20:24], "big") == 480

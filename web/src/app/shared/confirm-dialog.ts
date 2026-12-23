@@ -1,5 +1,6 @@
 import { Component, ElementRef, afterNextRender, input, output, viewChild } from '@angular/core';
 import { STRINGS } from '../strings';
+import { Button } from './button';
 
 /**
  * Confirmation before a destructive action (spec 025, skill ux-accessibility): native modal
@@ -8,6 +9,7 @@ import { STRINGS } from '../strings';
  */
 @Component({
   selector: 'app-confirm-dialog',
+  imports: [Button],
   template: `
     <dialog
       #dialog
@@ -18,8 +20,8 @@ import { STRINGS } from '../strings';
       <h2 id="confirm-title">{{ title() }}</h2>
       <p id="confirm-message">{{ message() }}</p>
       <div class="buttons">
-        <button #safe type="button" class="btn" (click)="close(false)">{{ text.cancel }}</button>
-        <button type="button" class="btn danger" (click)="close(true)">{{ confirmLabel() }}</button>
+        <button #safe type="button" appButton (click)="close(false)">{{ text.cancel }}</button>
+        <button type="button" appButton variant="danger" (click)="close(true)">{{ confirmLabel() }}</button>
       </div>
     </dialog>
   `,

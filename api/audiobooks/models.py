@@ -60,3 +60,17 @@ class ChapterReview(Base):
     reviewed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class ReadingPlace(Base):
+    """Where the reader stopped, one row per book (spec 027): the chapter and the paragraph (from 0)
+    at the top of the screen, so the place survives other font sizes and window widths."""
+
+    __tablename__ = "reading_places"
+
+    book_slug: Mapped[str] = mapped_column(String(64), primary_key=True)
+    chapter: Mapped[int] = mapped_column(Integer)
+    paragraph: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

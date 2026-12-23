@@ -51,6 +51,14 @@ export class JobsService {
     return this.http.post<Job>('/api/jobs', { kind: 'narrate', book, chapters, voice, speed });
   }
 
+  /**
+   * Whisper timing of finished chapters for read along (spec 020). The job kind keeps its old
+   * name "check"; the API picks the model (small, or medium when only medium is downloaded).
+   */
+  timing(book: string, chapters: number[]): Observable<Job> {
+    return this.http.post<Job>('/api/jobs', { kind: 'check', book, chapters });
+  }
+
   cancel(id: number): Observable<Job> {
     return this.http.post<Job>(`/api/jobs/${id}/cancel`, {});
   }

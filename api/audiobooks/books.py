@@ -29,6 +29,7 @@ PageNumber = Annotated[int, PathParam(ge=1, le=100_000)]
 MAX_TEXT_BYTES = 5_000_000
 # Sharp enough for the review panel on large screens (the owner reads the page beside the text).
 PAGE_DPI = 150
+COVER_HEIGHT = 480  # pixels: about twice the shelf cover size, sharp on high density screens
 # Absolute paths of the external programs (present in the image).
 FFPROBE = shutil.which("ffprobe") or "/usr/bin/ffprobe"
 PDFTOPPM = shutil.which("pdftoppm") or "/usr/bin/pdftoppm"
@@ -58,6 +59,8 @@ class Chapter(ChapterEntry):
     downloadName: str | None  # noqa: N815
     # "reviewed": the current text is the one the owner marked; "changed": it changed since (spec 026).
     review: Literal["none", "reviewed", "changed"]
+    # Sentence timing from Whisper exists (read along, spec 020 and 027).
+    hasTiming: bool  # noqa: N815
 
 
 class ChapterText(BaseModel):
@@ -156,6 +159,7 @@ def _chapters(book: BookFolder, meta: BookFile, request: Request | None = None) 
                 audioUrl=f"/api/books/{book.slug}/audio/{audio.name}" if audio else None,
                 downloadName=chapter_download_name(meta.title, entry.number) if audio else None,
                 review=review,
+                hasTiming=audio is not None and book.existing(book.timing_path(entry.number)) is not None,
             )
         )
     return result
@@ -218,6 +222,17 @@ def chapter_text(request: Request, slug: Slug, number: ChapterNumber) -> Chapter
 
 @router.get("/books/{slug}/pages/{page}.png")
 def page_image(request: Request, slug: Slug, page: PageNumber) -> FileResponse:
+    return _render_page(request, slug, page, f"p{page:04d}-{PAGE_DPI}", ["-r", str(PAGE_DPI)])
+
+
+@router.get("/books/{slug}/cover.png")
+def cover_image(request: Request, slug: Slug) -> FileResponse:
+    """The first page of the PDF, small, for the library shelf (spec 027)."""
+    size = ["-scale-to-x", "-1", "-scale-to-y", str(COVER_HEIGHT)]
+    return _render_page(request, slug, 1, f"cover-{COVER_HEIGHT}", size)
+
+
+def _render_page(request: Request, slug: str, page: int, name: str, size: list[str]) -> FileResponse:
     book = book_folder(request, slug)
     meta = read_book(book)
     pdf = book.source()
@@ -226,22 +241,20 @@ def page_image(request: Request, slug: Slug, page: PageNumber) -> FileResponse:
     # Work files only: rendered on demand into the container's temporary folder.
     cache = Path(tempfile.gettempdir()) / "pages" / slug
     cache.mkdir(parents=True, exist_ok=True)
-    target = cache / f"p{page:04d}-{PAGE_DPI}.png"
+    target = cache / f"{name}.png"
     if not target.is_file():
-        prefix = cache / f"p{page:04d}-{PAGE_DPI}"
         result = subprocess.run(  # noqa: S603 (fixed program, argument list, no shell)
             [
                 PDFTOPPM,
                 "-png",
-                "-r",
-                str(PAGE_DPI),
+                *size,
                 "-f",
                 str(page),
                 "-l",
                 str(page),
                 "-singlefile",
                 str(pdf),
-                str(prefix),
+                str(cache / name),
             ],
             capture_output=True,
             timeout=60,

@@ -80,21 +80,22 @@ describe('BookPage', () => {
     if (fail) {
       http.expectOne(`/api/books/${slug}`).flush('x', { status: 404, statusText: 'Not Found' });
       // forkJoin cancels the other requests after the 404.
-      http.match(() => true).filter((r) => !r.cancelled).forEach((r) => r.flush([]));
+      http
+        .match(() => true)
+        .filter((r) => !r.cancelled)
+        .forEach((r) => r.flush([]));
     } else {
       http.expectOne('/api/books/livro-teste').flush(book);
       http.expectOne('/api/books/livro-teste/chapters').flush(CHAPTERS);
-      http
-        .expectOne('/api/books/livro-teste/audio')
-        .flush([
-          {
-            name: 'livro-teste-full.mp3',
-            kind: 'book',
-            size: 1,
-            url: '/api/books/livro-teste/audio/livro-teste-full.mp3',
-            downloadName: 'livro_de_teste_completo.mp3',
-          },
-        ]);
+      http.expectOne('/api/books/livro-teste/audio').flush([
+        {
+          name: 'livro-teste-full.mp3',
+          kind: 'book',
+          size: 1,
+          url: '/api/books/livro-teste/audio/livro-teste-full.mp3',
+          downloadName: 'livro_de_teste_completo.mp3',
+        },
+      ]);
       fixture.detectChanges();
       await fixture.whenStable();
       http
@@ -106,12 +107,22 @@ describe('BookPage', () => {
     return { fixture, http, page: fixture.nativeElement as HTMLElement };
   }
 
-  it('shows the real book data and the chapters grouped by part', async () => {
+  it('is the book settings page: title, a link to read, review, voice and files only', async () => {
     const { page } = await render();
-    expect(page.querySelector('#p01 h3')?.textContent).toContain('Livro de teste');
-    const parts = [...page.querySelectorAll('.part-row th')].map((th) => th.textContent?.trim());
-    expect(parts).toEqual(['Parte I', 'Parte II']);
-    expect(page.querySelectorAll('#p02 tbody tr:not(.part-row)').length).toBe(3);
+    expect(page.querySelector('h1')?.textContent).toContain('Ajustes do livro');
+    expect(page.querySelector('h1')?.textContent).toContain('Livro de teste');
+    const read = page.querySelector('.settings-head a.app-btn');
+    expect(read?.getAttribute('href')).toBe('/ler/livro-teste');
+    expect(read?.getAttribute('aria-label')).toBe('Ler Livro de teste');
+    // The book facts live in the reader's "Livro" menu now.
+    expect(page.querySelector('#p01')).toBeNull();
+    // Chapters are listed and made in the reader now.
+    expect(page.querySelector('#p02')).toBeNull();
+    expect([...page.querySelectorAll('.steps a')].map((a) => a.textContent?.trim())).toEqual([
+      '01 Revisão do texto',
+      '02 Voz',
+      '03 Saída',
+    ]);
   });
 
   it('shows the chapter text and the PDF page in the review panel', async () => {
@@ -137,28 +148,26 @@ describe('BookPage', () => {
     expect(next.disabled).toBe(true);
   });
 
-  it('lists only chapters with audio and opens the player under the row', async () => {
+  it('lists only chapters with audio, to download or delete, and plays the whole book', async () => {
     const { page, fixture } = await render();
     const tracks = page.querySelectorAll('.track:not(.whole)');
     expect(tracks.length).toBe(1);
-    const play = tracks[0].querySelector('button') as HTMLButtonElement;
-    expect(play.textContent).toContain('Ouvir');
-    play.click();
-    fixture.detectChanges();
-    expect(tracks[0].querySelector('.player audio')?.getAttribute('src')).toBe(
-      '/api/books/livro-teste/audio/chapter01.mp3',
+    // A chapter is played in the reader: here only download and delete.
+    expect([...tracks[0].querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
+      'Apagar áudio',
+    ]);
+    expect(tracks[0].querySelector('a')?.getAttribute('download')).toBe(
+      'livro_de_teste_capitulo_01.mp3',
     );
-    expect(play.textContent).toContain('Fechar player');
-    expect(play.getAttribute('aria-expanded')).toBe('true');
-    // Pressing again closes the player and brings "Ouvir" back.
-    play.click();
-    fixture.detectChanges();
-    expect(page.querySelector('.player')).toBeNull();
-    expect(play.textContent).toContain('Ouvir');
     expect(page.querySelector('a[href$="livro-teste-full.mp3"]')?.getAttribute('download')).toBe(
       'livro_de_teste_completo.mp3',
     );
-    expect(tracks[0].querySelector('a')?.getAttribute('download')).toBe('livro_de_teste_capitulo_01.mp3');
+    const play = page.querySelector('.track.whole button') as HTMLButtonElement;
+    play.click();
+    fixture.detectChanges();
+    expect(page.querySelector('.whole .player audio')?.getAttribute('src')).toBe(
+      '/api/books/livro-teste/audio/livro-teste-full.mp3',
+    );
   });
 
   it('chooses a voice and keeps it in the book', async () => {
@@ -199,7 +208,10 @@ describe('BookPage writes', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: 'livro-teste' })) } },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ slug: 'livro-teste' })) },
+        },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(BookPage);
@@ -213,56 +225,30 @@ describe('BookPage writes', () => {
     flushBook();
     fixture.detectChanges();
     await fixture.whenStable();
-    http.expectOne('/api/books/livro-teste/chapters/1/text').flush({ number: 1, text: 'Texto real do capítulo.' });
+    http
+      .expectOne('/api/books/livro-teste/chapters/1/text')
+      .flush({ number: 1, text: 'Texto real do capítulo.' });
     await fixture.whenStable();
     fixture.detectChanges();
     return { fixture, http, flushBook, page: fixture.nativeElement as HTMLElement };
   }
 
-  it('extracts the selected chapters and reloads the book', async () => {
-    const { fixture, http, flushBook, page } = await ready();
-    // Nothing selected: a hint, no buttons that would do nothing.
-    expect(page.querySelector('.selection-bar')?.textContent).toContain('Marque capítulos na tabela');
-    expect([...page.querySelectorAll('#p02 button')].some((b) => b.textContent?.includes('Extrair'))).toBe(false);
-    (page.querySelectorAll('#p02 tbody input[type=checkbox]')[1] as HTMLInputElement).click();
-    fixture.detectChanges();
-    const extract = [...page.querySelectorAll('#p02 button')].find((b) =>
-      b.textContent?.includes('Extrair'),
-    ) as HTMLButtonElement;
-    expect(extract.disabled).toBe(false);
-    // Chapter 2 has no text yet: "Gerar áudio" says why it cannot run.
-    expect(page.querySelector('#generate-reason')?.textContent).toContain('extraia o texto primeiro');
-    extract.click();
-    const req = http.expectOne('/api/books/livro-teste/chapters/extract');
-    expect(req.request.body).toEqual({ chapters: [2], overwrite: false });
-    req.flush([{ number: 2, status: 'created', words: 10, message: '' }]);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    flushBook();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    http.match(() => true).forEach((r) => r.flush({ number: 2, text: 'Capítulo dois.' }));
-    fixture.detectChanges();
-    const messages = TestBed.inject(ToastService).toasts().map((t) => t.message);
-    expect(messages).toContain('Texto extraído de 1 capítulo(s).');
-  });
-
   it('deletes a chapter audio only after the confirmation', async () => {
     const { fixture, http, page } = await ready();
-    const del = page.querySelector('.track .danger-outline') as HTMLButtonElement;
+    const del = page.querySelector('.track [data-variant=danger-outline]') as HTMLButtonElement;
     del.click();
     fixture.detectChanges();
     const dialog = page.querySelector('app-confirm-dialog dialog') as HTMLDialogElement;
     expect(dialog.textContent).toContain('Apagar o áudio de Parte I, capítulo I?');
     // Cancel: nothing is sent.
-    (dialog.querySelector('.buttons .btn:not(.danger)') as HTMLButtonElement).click();
+    (dialog.querySelector('.buttons .app-btn:not([data-variant=danger])') as HTMLButtonElement).click();
     fixture.detectChanges();
     http.expectNone('/api/books/livro-teste/chapters/1/audio');
     expect(page.querySelector('app-confirm-dialog')).toBeNull();
     // Confirm: the audio is deleted and the book reloads.
     del.click();
     fixture.detectChanges();
-    (page.querySelector('app-confirm-dialog .danger') as HTMLButtonElement).click();
+    (page.querySelector('app-confirm-dialog [data-variant=danger]') as HTMLButtonElement).click();
     const req = http.expectOne('/api/books/livro-teste/chapters/1/audio');
     expect(req.request.method).toBe('DELETE');
     req.flush(null);
@@ -270,15 +256,21 @@ describe('BookPage writes', () => {
     await fixture.whenStable();
     http.match('/api/books/livro-teste/positions').forEach((r) => r.flush([]));
     http.expectOne('/api/books/livro-teste').flush(BOOK);
-    http.expectOne('/api/books/livro-teste/chapters').flush(CHAPTERS.map((c) => ({ ...c, audioUrl: null })));
+    http
+      .expectOne('/api/books/livro-teste/chapters')
+      .flush(CHAPTERS.map((c) => ({ ...c, audioUrl: null })));
     http.expectOne('/api/books/livro-teste/audio').flush([]);
-    const messages = TestBed.inject(ToastService).toasts().map((t) => t.message);
+    const messages = TestBed.inject(ToastService)
+      .toasts()
+      .map((t) => t.message);
     expect(messages).toContain('Áudio apagado. O livro completo foi refeito.');
   });
 
   it('marks the chapter in review as reviewed', async () => {
     const { fixture, http, page } = await ready();
-    const mark = [...page.querySelectorAll('#p03 button')].find((b) => b.textContent?.includes('Marcar como revisado')) as HTMLButtonElement;
+    const mark = [...page.querySelectorAll('#p03 button')].find((b) =>
+      b.textContent?.includes('Marcar como revisado'),
+    ) as HTMLButtonElement;
     // Unsaved edits: the button says why it waits.
     const area = page.querySelector('#chapter-text') as HTMLTextAreaElement;
     area.value = 'Outro texto.';
@@ -298,14 +290,20 @@ describe('BookPage writes', () => {
     await fixture.whenStable();
     http.match('/api/books/livro-teste/positions').forEach((r) => r.flush([]));
     http.expectOne('/api/books/livro-teste').flush({ ...BOOK, chaptersReviewed: 1 });
-    http.expectOne('/api/books/livro-teste/chapters').flush(CHAPTERS.map((c) => (c.number === 1 ? { ...c, review: 'reviewed' } : c)));
+    http
+      .expectOne('/api/books/livro-teste/chapters')
+      .flush(CHAPTERS.map((c) => (c.number === 1 ? { ...c, review: 'reviewed' } : c)));
     http.expectOne('/api/books/livro-teste/audio').flush([]);
     fixture.detectChanges();
     await fixture.whenStable();
     http.match(() => true).forEach((r) => r.flush({ number: 1, text: 'Texto real do capítulo.' }));
     fixture.detectChanges();
-    expect(page.querySelector('#p02 tbody .status')?.textContent).toContain('revisado');
-    expect([...page.querySelectorAll('#p03 button')].some((b) => b.textContent?.includes('Desmarcar revisão'))).toBe(true);
+    expect(page.querySelector('#p03 .status.s-reviewed')?.textContent).toContain('revisado');
+    expect(
+      [...page.querySelectorAll('#p03 button')].some((b) =>
+        b.textContent?.includes('Desmarcar revisão'),
+      ),
+    ).toBe(true);
   });
 
   it('changes the review text size and remembers it', async () => {
@@ -313,7 +311,9 @@ describe('BookPage writes', () => {
     const { fixture, page } = await ready();
     const area = page.querySelector('#chapter-text') as HTMLTextAreaElement;
     expect(area.style.fontSize).toBe('18px');
-    const bigger = [...page.querySelectorAll('.size button')].find((b) => b.textContent?.includes('Aumentar o texto')) as HTMLButtonElement;
+    const bigger = [...page.querySelectorAll('.size button')].find((b) =>
+      b.textContent?.includes('Aumentar o texto'),
+    ) as HTMLButtonElement;
     bigger.click();
     fixture.detectChanges();
     expect(area.style.fontSize).toBe('20px');
@@ -324,7 +324,9 @@ describe('BookPage writes', () => {
   it('saves the edited text', async () => {
     const { fixture, http, flushBook, page } = await ready();
     const area = page.querySelector('#chapter-text') as HTMLTextAreaElement;
-    const save = [...page.querySelectorAll('#p03 button')].find((b) => b.textContent?.includes('Salvar')) as HTMLButtonElement;
+    const save = [...page.querySelectorAll('#p03 button')].find((b) =>
+      b.textContent?.includes('Salvar'),
+    ) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
     area.value = 'Texto corrigido.';
     area.dispatchEvent(new Event('input'));
@@ -342,59 +344,13 @@ describe('BookPage writes', () => {
     await fixture.whenStable();
     http.match(() => true).forEach((r) => r.flush({ number: 1, text: 'Texto corrigido.' }));
     fixture.detectChanges();
-    const messages = TestBed.inject(ToastService).toasts().map((t) => t.message);
+    const messages = TestBed.inject(ToastService)
+      .toasts()
+      .map((t) => t.message);
     expect(messages).toContain('Texto salvo. A versão anterior foi guardada.');
-    expect((page.querySelector('#chapter-text') as HTMLTextAreaElement).value).toBe('Texto corrigido.');
+    expect((page.querySelector('#chapter-text') as HTMLTextAreaElement).value).toBe(
+      'Texto corrigido.',
+    );
   });
 });
 
-describe('BookPage narration', () => {
-  it('queues the selected chapters with text and shows the job bar', async () => {
-    await TestBed.configureTestingModule({
-      imports: [BookPage],
-      providers: [
-        provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: 'livro-teste' })) } },
-      ],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(BookPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    const withText = CHAPTERS.map((c) => (c.number === 2 ? { ...c, hasText: true, words: 5 } : c));
-    http.expectOne('/api/books/livro-teste').flush(BOOK);
-    http.expectOne('/api/books/livro-teste/chapters').flush(withText);
-    http.expectOne('/api/books/livro-teste/audio').flush([]);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    http.match(() => true).forEach((r) => r.flush({ number: 1, text: 'x' }));
-    fixture.detectChanges();
-    const page: HTMLElement = fixture.nativeElement;
-    // Chapter 1 already has audio, chapter 2 has text: only 2 is narrated.
-    const boxes = page.querySelectorAll('#p02 tbody input[type=checkbox]');
-    (boxes[0] as HTMLInputElement).click();
-    fixture.detectChanges();
-    const generate = [...page.querySelectorAll('#p02 button')].find((b) => b.textContent?.includes('Gerar')) as HTMLButtonElement;
-    expect(generate.disabled).toBe(true);
-    expect(page.querySelector('#generate-reason')?.textContent).toContain('já têm áudio');
-    (boxes[1] as HTMLInputElement).click();
-    fixture.detectChanges();
-    expect(page.querySelector('#generate-reason')).toBeNull();
-    expect(generate.textContent).toContain('Gerar áudio de 1 capítulo(s)');
-    generate.click();
-    const req = http.expectOne('/api/jobs');
-    expect(req.request.body).toEqual({ kind: 'narrate', book: 'livro-teste', chapters: [2], voice: 'pm_santa', speed: 1 });
-    req.flush({
-      id: 9, kind: 'narrate', book: 'livro-teste', chapters: [2], voice: 'pm_santa', status: 'running',
-      progress: 40, message: 'Capítulo 2: parágrafo 4 de 10', error: '', cancelRequested: false,
-      createdAt: '2026-12-22T00:00:00Z', finishedAt: null,
-    });
-    fixture.detectChanges();
-    const bar = page.querySelector('app-job-bar');
-    expect(bar?.textContent).toContain('Capítulo 2: parágrafo 4 de 10');
-    expect(bar?.textContent).toContain('40%');
-    (bar?.querySelector('button') as HTMLButtonElement).click();
-    expect(http.expectOne('/api/jobs/9/cancel').request.method).toBe('POST');
-  });
-});

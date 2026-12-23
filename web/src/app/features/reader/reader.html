@@ -1,0 +1,392 @@
+@switch (state().status) {
+  @case ('loading') {
+    <output class="muted center">{{ common.loading }}</output>
+  }
+  @case ('notFound') {
+    <p class="center" role="alert">
+      {{ bookText.notFound }} <a routerLink="/">{{ bookText.back }}</a>
+    </p>
+  }
+  @case ('error') {
+    <p class="center" role="alert">{{ common.loadError }}</p>
+  }
+}
+
+@if (data(); as d) {
+  <header class="bar">
+    <app-back-link compact [label]="bookText.back" />
+    <div class="title">
+      <strong>{{ d.book.title }}</strong>
+      @if (chapter(); as c) {
+        <span class="muted">{{ chapterLabel(c.part, c.chapter) }}</span>
+      }
+    </div>
+    <div class="bar-tools">
+      <button type="button" appButton variant="ghost" class="wide-only" popovertarget="info-menu" [title]="text.bookInfo">
+        ⓘ<span class="label">{{ text.book }}</span>
+      </button>
+      <button
+        type="button"
+        appButton
+        variant="ghost"
+        icon
+        class="wide-only"
+        popovertarget="aa-menu"
+        [attr.aria-label]="text.reading"
+      >
+        Aa
+      </button>
+      <button type="button" appButton variant="ghost" class="phone-only" popovertarget="phone-menu">
+        ☰ {{ text.menu }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Menus (popover API: Escape and a click outside close them). -->
+  <dialog id="info-menu" popover class="menu" [attr.aria-label]="text.bookInfo">
+    <ng-container *ngTemplateOutlet="info" />
+  </dialog>
+  <dialog id="aa-menu" popover class="menu" [attr.aria-label]="text.reading">
+    <ng-container *ngTemplateOutlet="reading" />
+  </dialog>
+  <dialog id="phone-menu" popover class="menu phone" [attr.aria-label]="text.menu">
+    <ng-container *ngTemplateOutlet="info" />
+    <hr />
+    <ng-container *ngTemplateOutlet="reading" />
+    <hr />
+    <ng-container *ngTemplateOutlet="voicePick" />
+  </dialog>
+
+  <ng-template #info>
+    <h2 class="menu-title">{{ d.book.title }}</h2>
+    <p class="muted">{{ d.book.author }} · {{ kindLabel[d.book.kind] }}</p>
+    <dl class="facts">
+      <div>
+        <dt>{{ bookText.pages }}</dt>
+        <dd>{{ d.book.pages }}</dd>
+      </div>
+      <div>
+        <dt>{{ bookText.chapters }}</dt>
+        <dd>{{ d.book.chapters }}</dd>
+      </div>
+      <div>
+        <dt>{{ bookText.withText }}</dt>
+        <dd>{{ d.book.chaptersWithText }}</dd>
+      </div>
+      <div>
+        <dt>{{ bookText.chaptersReviewed }}</dt>
+        <dd>{{ d.book.chaptersReviewed }}</dd>
+      </div>
+      <div>
+        <dt>{{ bookText.withAudio }}</dt>
+        <dd>{{ d.book.chaptersWithAudio }}</dd>
+      </div>
+      <div>
+        <dt>{{ bookText.words }}</dt>
+        <dd>{{ d.book.words }}</dd>
+      </div>
+      <div>
+        <dt>{{ bookText.audioReady }}</dt>
+        <dd>{{ formatSeconds(d.book.audioSeconds) }}</dd>
+      </div>
+    </dl>
+    <a [routerLink]="['/livro', d.book.slug]">{{ text.classicPage }}</a>
+  </ng-template>
+
+  <ng-template #reading>
+    <h2 class="menu-title">{{ text.reading }}</h2>
+    <app-stepper
+      class="row"
+      [label]="bookText.textSize"
+      [value]="prefs().size + ' px'"
+      [canDown]="prefs().size > sizeMin"
+      [canUp]="prefs().size < sizeMax"
+      [downLabel]="bookText.smaller"
+      [upLabel]="bookText.bigger"
+      (stepped)="setPrefs({ size: prefs().size + $event * 2 })"
+    />
+    <app-choice-group
+      class="row"
+      [label]="text.font"
+      [options]="fontOptions"
+      [value]="prefs().serif"
+      (chosen)="setPrefs({ serif: $event })"
+    />
+    <app-choice-group
+      class="row"
+      [label]="text.spacing"
+      [options]="spacingOptions"
+      [value]="prefs().spacing"
+      (chosen)="setPrefs({ spacing: $event })"
+    />
+    <app-choice-group
+      class="row"
+      [label]="text.paper"
+      [options]="paperOptions"
+      [value]="prefs().paper"
+      (chosen)="setPrefs({ paper: $event })"
+    />
+    <app-theme-toggle />
+    <app-text-size />
+  </ng-template>
+
+  <ng-template #voicePick>
+    <label class="voice-pick">
+      {{ bookText.p04 }}
+      <select [value]="voice()" (change)="chooseVoice($event)">
+        @for (v of voices; track v.id) {
+          <option [value]="v.id" [selected]="voice() === v.id">
+            {{ v.name }} ({{ v.description }})
+          </option>
+        }
+      </select>
+    </label>
+  </ng-template>
+
+  <main class="stage">
+    @if (chapter(); as c) {
+      @if (!c.hasText) {
+        <section class="empty">
+          <h2>{{ chapterLabel(c.part, c.chapter) }}</h2>
+          <p>{{ text.noText }}</p>
+          <button type="button" appButton variant="primary" [disabled]="busy()" (click)="extract(c)">
+            {{ busy() ? bookText.extracting : text.extractThis }}
+          </button>
+        </section>
+      } @else if (paragraphs() === null) {
+        <output class="muted center">{{ common.loading }}</output>
+      } @else {
+        <article
+          class="book"
+          [class.serif]="prefs().serif"
+          [attr.data-paper]="paperTone()"
+          [style.--size.px]="prefs().size"
+          [style.--spacing]="prefs().spacing"
+          [attr.aria-label]="chapterLabel(c.part, c.chapter)"
+        >
+          <button
+            type="button"
+            appButton
+            variant="ghost"
+            icon
+            class="turn prev wide-only"
+            [disabled]="spread() === 0"
+            [attr.aria-label]="text.prevPages"
+            (click)="turn(-1)"
+          >
+            ‹
+          </button>
+          <div
+            class="paper"
+            (pointerdown)="dragStart($event)"
+            (pointermove)="dragMove($event)"
+            (pointerup)="dragEnd($event)"
+            (pointercancel)="dragEnd($event)"
+          >
+            <div class="flow" #flow tabindex="0">
+              <h2 class="chapter-title">{{ chapterLabel(c.part, c.chapter) }}</h2>
+              @if (timedParagraphs(); as groups) {
+                <!-- Read along: each sentence can be marked as read or being read, and played from. -->
+                @for (group of groups; track group.p) {
+                  <p>
+                    @for (s of group.sentences; track s.i) {
+                      <span
+                        class="sent"
+                        [attr.data-i]="s.i"
+                        [class.read]="s.i < nowReading()"
+                        [class.now]="s.i === nowReading()"
+                        [attr.aria-current]="s.i === nowReading() ? 'true' : null"
+                        [title]="text.playFromHere"
+                        (click)="playSentence(s.i)"
+                        >{{ s.text }}</span>{{ ' ' }}
+                    }
+                  </p>
+                }
+              } @else {
+                @for (p of paragraphs(); track $index) {
+                  <p>{{ p }}</p>
+                }
+              }
+            </div>
+            <!-- Page turn (spec 027 D6): copies of the pages, drawn only while a page turns. -->
+            <div class="curl" #curl hidden aria-hidden="true" inert>
+              <div class="shade"></div>
+              <div class="leaf"></div>
+              <div class="leaf back"></div>
+              <div class="shade"></div>
+            </div>
+          </div>
+          <button
+            type="button"
+            appButton
+            variant="ghost"
+            icon
+            class="turn next wide-only"
+            [disabled]="spread() >= spreads() - 1"
+            [attr.aria-label]="text.nextPages"
+            (click)="turn(1)"
+          >
+            ›
+          </button>
+        </article>
+        <p class="pager wide-only muted" aria-live="polite">
+          {{
+            text.pagesOf(spread() * 2 + 1, Math.min(spread() * 2 + 2, spreads() * 2), spreads() * 2)
+          }}
+        </p>
+      }
+    }
+  </main>
+
+  <!-- Chapters: floating button and side panel, like the Apple Books table of contents. -->
+  <button type="button" appButton variant="primary" size="lg" class="fab" popovertarget="chapters-panel">
+    ☰ {{ text.chapters }}
+  </button>
+  <aside id="chapters-panel" #panel popover class="side" [attr.aria-label]="text.chapters">
+    <div class="side-head">
+      <h2>{{ text.chapters }}</h2>
+      <button
+        type="button"
+        appButton
+        variant="ghost"
+        icon
+        popovertarget="chapters-panel"
+        popovertargetaction="hide"
+        [attr.aria-label]="text.close"
+      >
+        ✕
+      </button>
+    </div>
+    <input
+      type="search"
+      class="search"
+      [placeholder]="text.search"
+      [attr.aria-label]="text.search"
+      (input)="filter.set($any($event.target).value)"
+    />
+    @for (group of parts(); track group.part) {
+      @if (visible(group.chapters).length) {
+        <h3 class="part">{{ partLabel(group.part) }}</h3>
+        <ul>
+          @for (c of visible(group.chapters); track c.number) {
+            <li>
+              <button
+                type="button"
+                class="chapter"
+                [class.current]="chapter()?.number === c.number"
+                [attr.aria-current]="chapter()?.number === c.number ? 'page' : null"
+                (click)="openChapter(c, panel)"
+              >
+                <span>{{ chapterLabel(c.part, c.chapter) }}</span>
+                <span class="marks">
+                  @if (c.audioUrl) {
+                    <span class="status s-reviewed">{{ text.hasAudio }}</span>
+                  } @else if (c.hasText) {
+                    <span class="status s-extracted">{{ bookText.textYes }}</span>
+                  }
+                  <span class="muted n">{{ c.firstPage }}</span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </aside>
+
+  <!-- Dock (spec 027): the chapter audio and its tools, below the book, never over it. -->
+  @if (chapter(); as c) {
+    <section class="dock" [attr.aria-label]="text.audio">
+      @if (activeJob(); as job) {
+        <app-job-bar class="job" [job]="job" (cancelJob)="cancelJob($event)" />
+      }
+      <div class="audio-bar" [class.playing]="listening()">
+        @if (c.audioUrl; as url) {
+          @if (listening()) {
+            <audio
+              #player
+              controls
+              autoplay
+              preload="metadata"
+              (loadedmetadata)="applySeek($event)"
+              (timeupdate)="onTime($event)"
+              [src]="url"
+              appResume
+              [book]="d.book.slug"
+              [file]="fileOf(url)"
+              [startAt]="resumeAt(c)"
+              (error)="audioFailed()"
+            ></audio>
+            @if (timing()) {
+              <label class="follow">
+                <input type="checkbox" [checked]="follow()" (change)="follow.set(!follow())" />
+                {{ text.follow }}
+              </label>
+            } @else {
+              <span class="muted hint">{{ text.followHint }}</span>
+            }
+            <button type="button" appButton (click)="setListening(false)">
+              {{ bookText.closePlayer }}
+            </button>
+          } @else {
+            @if (resumeAt(c) >= 1) {
+              <!-- Stopped in the middle (spec 023): resume first, start over beside it. -->
+              <button type="button" appButton variant="primary" class="play" (click)="setListening(true)">
+                ▶ {{ text.resume }}
+                <span class="time">{{ formatSeconds(resumeAt(c)) }}</span>
+              </button>
+              <button type="button" appButton (click)="playFromStart()">{{ text.fromStart }}</button>
+            } @else {
+              <button type="button" appButton variant="primary" class="play" (click)="setListening(true)">
+                ▶ {{ text.listenChapter }}
+                <span class="time">{{ formatSeconds(c.audioSeconds ?? 0) }}</span>
+              </button>
+            }
+          }
+        } @else if (c.hasText) {
+          <button
+            type="button"
+            appButton
+            variant="primary"
+            [disabled]="busy() || !!activeJob()"
+            [attr.aria-describedby]="activeJob() ? 'narrate-reason' : null"
+            (click)="narrate(c)"
+          >
+            {{ text.narrateThis }}
+          </button>
+          @if (activeJob()) {
+            <span class="muted hint" id="narrate-reason">{{ bookText.reasonJobRunning }}</span>
+          }
+        }
+        <span class="spacer"></span>
+        <button type="button" appButton popovertarget="audio-menu">{{ text.audioMenu }} ▾</button>
+        <dialog id="audio-menu" popover class="menu dock-menu" [attr.aria-label]="text.audioMenu">
+          <h2 class="menu-title">{{ text.audioMenu }}</h2>
+          <ng-container *ngTemplateOutlet="voicePick" />
+          @if (c.audioUrl && !c.hasTiming) {
+            <hr />
+            @if (canTime()) {
+              <div class="check-run">
+                <button
+                  type="button"
+                  appButton
+                  size="sm"
+                  [disabled]="busy() || !!activeJob()"
+                  aria-describedby="prepare-note"
+                  (click)="prepareTiming(c)"
+                >
+                  {{ text.prepareFollow }}
+                </button>
+                <p class="muted" id="prepare-note">
+                  {{ activeJob() ? bookText.reasonJobRunning : text.prepareFollowNote }}
+                </p>
+              </div>
+            } @else {
+              <p class="muted">{{ text.noModels }}</p>
+            }
+          }
+        </dialog>
+      </div>
+    </section>
+  }
+}

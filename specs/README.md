@@ -31,14 +31,15 @@ Each spec is one task. Run them in order unless the table says otherwise.
 | 017-text-from-digital-pdf | Chapter text straight from a PDF that has a text layer (`pdf_texto.py`, no OCR) | DONE (2026-12-21) | nothing |
 | 018-text-extractors-and-epub | One extractor per format (digital PDF, scanned PDF, EPUB), chapter suggestions, non narratable filter | DRAFT (2026-12-21) | 016, 017 |
 | 019-voice-choice | Pick one of the three pt-BR Kokoro voices per book, with samples | DONE (2026-12-22), saved per book; voice mixing later | 016, 022 |
-| 020-audio-check-subtitles-pauses | Sentence `.vtt`, pause marks, Whisper check of the finished audio | DEFERRED (2026-12-21), owner postponed | 016, 019 |
+| 020-audio-check-subtitles-pauses | Sentence timing for read along (Whisper), pause marks; the audio check was dropped (D3) | IN PROGRESS (2026-12-22), timing built, check dropped, pause marks later | 016, 019 |
 | 021-repository-practices | `SECURITY.md`, `CONTRIBUTING.md`, CI, credits | IN PROGRESS (2026-12-21), license and security scans in CI done | 013, 016 |
 | 022-angular-interface | Library, numbered panels, text review beside the page, player | IN PROGRESS (2026-12-22), panels done; upload and "Marcar como revisado" missing | 016, 018, 019 |
 | 023-playback-position | Resume audio where it stopped (database, with a local copy) | DONE (2026-12-22), owner to try it | 016, 022 |
 | 024-books-storage-layout | `books/` with English names, one storage layer, move without generating again; CI image job on `develop` and `main` | DRAFT (2026-12-22), owner to review | 016, 022, 023 |
 | 025-usability-and-accessibility | Actions next to the selection, player in place, delete with confirmation, readable review panel, WCAG 2.2 AA | DONE (2026-12-22), owner to try it | 022, 024 |
 | 026-mark-as-reviewed | Mark a chapter text as reviewed (database, tied to the text by its hash) | DONE (2026-12-22), owner to try it | 022, 023, 025 |
-| 027-reader-interface-redesign | Reader style interface (Apple Books reference): top bar, chapter panel, "Aa" menu, player bar | DRAFT (2026-12-22), owner to answer D1 to D5; own branch and PR | 022, 025, 026 |
+| 027-reader-interface-redesign | Reader style interface (Apple Books reference): top bar, chapter panel, "Aa" menu, player bar | IN PROGRESS (2026-12-22), branch `feat/reader-interface` | 022, 025, 026 |
+| 028-ui-components | Shared UI components: one button (`appButton`), back link, choice group, stepper; cascade layers | IN PROGRESS (2026-12-22), branch `feat/reader-interface` | 022, 025, 027 |
 
 The `execucao.en.md` files in the spec folders are old English checklists from before the specs were translated. They are redundant now.
 
