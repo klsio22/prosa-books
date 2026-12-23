@@ -1,6 +1,6 @@
 @switch (state().status) {
   @case ('loading') {
-    <p class="muted center" role="status">{{ common.loading }}</p>
+    <output class="muted center">{{ common.loading }}</output>
   }
   @case ('notFound') {
     <p class="center" role="alert">
@@ -14,7 +14,7 @@
 
 @if (data(); as d) {
   <header class="bar">
-    <a routerLink="/" class="icon-btn" [attr.aria-label]="bookText.back">←</a>
+    <app-back-link compact [label]="bookText.back" />
     <div class="title">
       <strong>{{ d.book.title }}</strong>
       @if (chapter(); as c) {
@@ -22,42 +22,40 @@
       }
     </div>
     <div class="bar-tools">
-      <button
-        type="button"
-        class="icon-btn wide-only"
-        popovertarget="info-menu"
-        [title]="text.bookInfo"
-      >
+      <button type="button" appButton variant="ghost" class="wide-only" popovertarget="info-menu" [title]="text.bookInfo">
         ⓘ<span class="label">{{ text.book }}</span>
       </button>
       <button
         type="button"
-        class="icon-btn wide-only"
+        appButton
+        variant="ghost"
+        icon
+        class="wide-only"
         popovertarget="aa-menu"
         [attr.aria-label]="text.reading"
       >
         Aa
       </button>
-      <button type="button" class="icon-btn phone-only" popovertarget="phone-menu">
+      <button type="button" appButton variant="ghost" class="phone-only" popovertarget="phone-menu">
         ☰ {{ text.menu }}
       </button>
     </div>
   </header>
 
   <!-- Menus (popover API: Escape and a click outside close them). -->
-  <div id="info-menu" popover class="menu" role="dialog" [attr.aria-label]="text.bookInfo">
+  <dialog id="info-menu" popover class="menu" [attr.aria-label]="text.bookInfo">
     <ng-container *ngTemplateOutlet="info" />
-  </div>
-  <div id="aa-menu" popover class="menu" role="dialog" [attr.aria-label]="text.reading">
+  </dialog>
+  <dialog id="aa-menu" popover class="menu" [attr.aria-label]="text.reading">
     <ng-container *ngTemplateOutlet="reading" />
-  </div>
-  <div id="phone-menu" popover class="menu phone" role="dialog" [attr.aria-label]="text.menu">
+  </dialog>
+  <dialog id="phone-menu" popover class="menu phone" [attr.aria-label]="text.menu">
     <ng-container *ngTemplateOutlet="info" />
     <hr />
     <ng-container *ngTemplateOutlet="reading" />
     <hr />
     <ng-container *ngTemplateOutlet="voicePick" />
-  </div>
+  </dialog>
 
   <ng-template #info>
     <h2 class="menu-title">{{ d.book.title }}</h2>
@@ -97,81 +95,39 @@
 
   <ng-template #reading>
     <h2 class="menu-title">{{ text.reading }}</h2>
-    <div class="row" role="group" [attr.aria-label]="bookText.textSize">
-      <span>{{ bookText.textSize }}</span>
-      <button
-        type="button"
-        class="btn small"
-        [disabled]="prefs().size <= 16"
-        (click)="setPrefs({ size: prefs().size - 2 })"
-      >
-        A−<span class="sr-only">: {{ bookText.smaller }}</span>
-      </button>
-      <span class="n" aria-live="polite">{{ prefs().size }} px</span>
-      <button
-        type="button"
-        class="btn small"
-        [disabled]="prefs().size >= 32"
-        (click)="setPrefs({ size: prefs().size + 2 })"
-      >
-        A+<span class="sr-only">: {{ bookText.bigger }}</span>
-      </button>
-    </div>
-    <div class="row" role="radiogroup" [attr.aria-label]="text.font">
-      <span>{{ text.font }}</span>
-      <button
-        type="button"
-        class="btn small"
-        role="radio"
-        [attr.aria-checked]="prefs().serif"
-        [class.primary]="prefs().serif"
-        (click)="setPrefs({ serif: true })"
-      >
-        {{ text.serif }}
-      </button>
-      <button
-        type="button"
-        class="btn small"
-        role="radio"
-        [attr.aria-checked]="!prefs().serif"
-        [class.primary]="!prefs().serif"
-        (click)="setPrefs({ serif: false })"
-      >
-        {{ text.sans }}
-      </button>
-    </div>
-    <div class="row" role="radiogroup" [attr.aria-label]="text.spacing">
-      <span>{{ text.spacing }}</span>
-      @for (s of [1.4, 1.6, 1.9]; track s) {
-        <button
-          type="button"
-          class="btn small"
-          role="radio"
-          [attr.aria-checked]="prefs().spacing === s"
-          [class.primary]="prefs().spacing === s"
-          (click)="setPrefs({ spacing: s })"
-        >
-          {{ s === 1.4 ? text.tight : s === 1.6 ? text.normal : text.loose }}
-        </button>
-      }
-    </div>
-    <div class="row" role="radiogroup" [attr.aria-label]="text.paper">
-      <span>{{ text.paper }}</span>
-      @for (paper of papers; track paper) {
-        <button
-          type="button"
-          class="btn small swatch"
-          role="radio"
-          [attr.data-paper]="paper"
-          [attr.aria-checked]="prefs().paper === paper"
-          [class.primary]="prefs().paper === paper"
-          (click)="setPrefs({ paper })"
-        >
-          {{ paperLabel(paper) }}
-        </button>
-      }
-    </div>
+    <app-stepper
+      class="row"
+      [label]="bookText.textSize"
+      [value]="prefs().size + ' px'"
+      [canDown]="prefs().size > sizeMin"
+      [canUp]="prefs().size < sizeMax"
+      [downLabel]="bookText.smaller"
+      [upLabel]="bookText.bigger"
+      (stepped)="setPrefs({ size: prefs().size + $event * 2 })"
+    />
+    <app-choice-group
+      class="row"
+      [label]="text.font"
+      [options]="fontOptions"
+      [value]="prefs().serif"
+      (chosen)="setPrefs({ serif: $event })"
+    />
+    <app-choice-group
+      class="row"
+      [label]="text.spacing"
+      [options]="spacingOptions"
+      [value]="prefs().spacing"
+      (chosen)="setPrefs({ spacing: $event })"
+    />
+    <app-choice-group
+      class="row"
+      [label]="text.paper"
+      [options]="paperOptions"
+      [value]="prefs().paper"
+      (chosen)="setPrefs({ paper: $event })"
+    />
     <app-theme-toggle />
+    <app-text-size />
   </ng-template>
 
   <ng-template #voicePick>
@@ -193,12 +149,12 @@
         <section class="empty">
           <h2>{{ chapterLabel(c.part, c.chapter) }}</h2>
           <p>{{ text.noText }}</p>
-          <button type="button" class="btn primary" [disabled]="busy()" (click)="extract(c)">
+          <button type="button" appButton variant="primary" [disabled]="busy()" (click)="extract(c)">
             {{ busy() ? bookText.extracting : text.extractThis }}
           </button>
         </section>
       } @else if (paragraphs() === null) {
-        <p class="muted center" role="status">{{ common.loading }}</p>
+        <output class="muted center">{{ common.loading }}</output>
       } @else {
         <article
           class="book"
@@ -210,6 +166,9 @@
         >
           <button
             type="button"
+            appButton
+            variant="ghost"
+            icon
             class="turn prev wide-only"
             [disabled]="spread() === 0"
             [attr.aria-label]="text.prevPages"
@@ -259,6 +218,9 @@
           </div>
           <button
             type="button"
+            appButton
+            variant="ghost"
+            icon
             class="turn next wide-only"
             [disabled]="spread() >= spreads() - 1"
             [attr.aria-label]="text.nextPages"
@@ -277,13 +239,17 @@
   </main>
 
   <!-- Chapters: floating button and side panel, like the Apple Books table of contents. -->
-  <button type="button" class="fab" popovertarget="chapters-panel">☰ {{ text.chapters }}</button>
+  <button type="button" appButton variant="primary" size="lg" class="fab" popovertarget="chapters-panel">
+    ☰ {{ text.chapters }}
+  </button>
   <aside id="chapters-panel" #panel popover class="side" [attr.aria-label]="text.chapters">
     <div class="side-head">
       <h2>{{ text.chapters }}</h2>
       <button
         type="button"
-        class="icon-btn"
+        appButton
+        variant="ghost"
+        icon
         popovertarget="chapters-panel"
         popovertargetaction="hide"
         [attr.aria-label]="text.close"
@@ -328,56 +294,11 @@
     }
   </aside>
 
-  <!-- Whisper check report of the open chapter (spec 020). -->
-  <aside id="check-panel" popover class="side" [attr.aria-label]="text.checkTitle">
-    <div class="side-head">
-      <h2>{{ text.checkTitle }}</h2>
-      <button
-        type="button"
-        class="icon-btn"
-        popovertarget="check-panel"
-        popovertargetaction="hide"
-        [attr.aria-label]="text.close"
-      >
-        ✕
-      </button>
-    </div>
-    @if (report(); as r) {
-      <p class="muted">{{ text.checkSummary(r.matched, r.words, r.model) }}</p>
-      @if (r.issues.length === 0) {
-        <p>{{ text.noIssues }}</p>
-      }
-      <ul class="issues">
-        @for (issue of r.issues; track $index) {
-          <li>
-            <span
-              class="status"
-              [class]="'status ' + (issue.kind === 'extra' ? 's-extracted' : 's-changed')"
-              >{{ issueLabel(issue) }}</span
-            >
-            <span class="n muted">{{ formatSeconds(issue.start) }}</span>
-            @if (issue.text) {
-              <q>{{ issue.text }}</q>
-            }
-            @if (issue.heard) {
-              <span class="muted">{{ text.heardAs }}</span> <q>{{ issue.heard }}</q>
-            }
-            <button type="button" class="btn small" (click)="listenAt(issue.start)">
-              ▶ {{ text.listenHere }}
-            </button>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="muted" role="status">{{ common.loading }}</p>
-    }
-  </aside>
-
   <!-- Dock (spec 027): the chapter audio and its tools, below the book, never over it. -->
   @if (chapter(); as c) {
-    <footer class="dock" role="region" [attr.aria-label]="text.audio">
+    <section class="dock" [attr.aria-label]="text.audio">
       @if (activeJob(); as job) {
-        <app-job-bar class="job" [job]="job" (cancel)="cancelJob($event)" />
+        <app-job-bar class="job" [job]="job" (cancelJob)="cancelJob($event)" />
       }
       <div class="audio-bar" [class.playing]="listening()">
         @if (c.audioUrl; as url) {
@@ -393,6 +314,7 @@
               appResume
               [book]="d.book.slug"
               [file]="fileOf(url)"
+              [startAt]="resumeAt(c)"
               (error)="audioFailed()"
             ></audio>
             @if (timing()) {
@@ -403,24 +325,29 @@
             } @else {
               <span class="muted hint">{{ text.followHint }}</span>
             }
-            <button type="button" class="btn small" (click)="listening.set(false)">
+            <button type="button" appButton (click)="setListening(false)">
               {{ bookText.closePlayer }}
             </button>
           } @else {
-            <button type="button" class="btn primary play" (click)="listening.set(true)">
-              ▶ {{ text.listenChapter }}
-              <span class="time">{{ formatSeconds(c.audioSeconds ?? 0) }}</span>
-            </button>
-          }
-          @if (c.checkIssues !== null) {
-            <button type="button" class="btn small" popovertarget="check-panel" (click)="loadReport(c)">
-              {{ text.seeCheck(c.checkIssues) }}
-            </button>
+            @if (resumeAt(c) >= 1) {
+              <!-- Stopped in the middle (spec 023): resume first, start over beside it. -->
+              <button type="button" appButton variant="primary" class="play" (click)="setListening(true)">
+                ▶ {{ text.resume }}
+                <span class="time">{{ formatSeconds(resumeAt(c)) }}</span>
+              </button>
+              <button type="button" appButton (click)="playFromStart()">{{ text.fromStart }}</button>
+            } @else {
+              <button type="button" appButton variant="primary" class="play" (click)="setListening(true)">
+                ▶ {{ text.listenChapter }}
+                <span class="time">{{ formatSeconds(c.audioSeconds ?? 0) }}</span>
+              </button>
+            }
           }
         } @else if (c.hasText) {
           <button
             type="button"
-            class="btn primary"
+            appButton
+            variant="primary"
             [disabled]="busy() || !!activeJob()"
             [attr.aria-describedby]="activeJob() ? 'narrate-reason' : null"
             (click)="narrate(c)"
@@ -432,33 +359,34 @@
           }
         }
         <span class="spacer"></span>
-        <button type="button" class="btn small" popovertarget="audio-menu">{{ text.audioMenu }} ▾</button>
-        <div id="audio-menu" popover class="menu dock-menu" role="dialog" [attr.aria-label]="text.audioMenu">
+        <button type="button" appButton popovertarget="audio-menu">{{ text.audioMenu }} ▾</button>
+        <dialog id="audio-menu" popover class="menu dock-menu" [attr.aria-label]="text.audioMenu">
           <h2 class="menu-title">{{ text.audioMenu }}</h2>
           <ng-container *ngTemplateOutlet="voicePick" />
-          @if (c.audioUrl) {
+          @if (c.audioUrl && !c.hasTiming) {
             <hr />
-            @if (readyModels().length) {
+            @if (canTime()) {
               <div class="check-run">
-                <label for="whisper-model">{{ text.whisperModel }}</label>
-                <select id="whisper-model" (change)="chooseModel($event)">
-                  @for (m of whisperModels(); track m.size) {
-                    <option [value]="m.size" [disabled]="!m.ready" [selected]="whisperModel() === m.size">
-                      {{ m.size === 'small' ? text.small : text.medium
-                      }}{{ m.ready ? '' : ' (' + text.notDownloaded + ')' }}
-                    </option>
-                  }
-                </select>
-                <button type="button" class="btn small" [disabled]="busy() || !!activeJob()" (click)="runCheck(c)">
-                  {{ text.checkWith }}
+                <button
+                  type="button"
+                  appButton
+                  size="sm"
+                  [disabled]="busy() || !!activeJob()"
+                  aria-describedby="prepare-note"
+                  (click)="prepareTiming(c)"
+                >
+                  {{ text.prepareFollow }}
                 </button>
+                <p class="muted" id="prepare-note">
+                  {{ activeJob() ? bookText.reasonJobRunning : text.prepareFollowNote }}
+                </p>
               </div>
             } @else {
               <p class="muted">{{ text.noModels }}</p>
             }
           }
-        </div>
+        </dialog>
       </div>
-    </footer>
+    </section>
   }
 }

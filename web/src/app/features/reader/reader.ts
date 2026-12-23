@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   HostListener,
   afterRenderEffect,
@@ -16,13 +17,20 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { AudioFile, Book, BooksService, Chapter, CheckIssue, CheckReport, TimedSentence } from '../../core/books.service';
-import { JobsService, WhisperSize } from '../../core/jobs.service';
+import { AudioFile, Book, BooksService, Chapter, TimedSentence } from '../../core/books.service';
+import { JobsService } from '../../core/jobs.service';
+import { ReadingPlace, ReadingPlaceService } from '../../core/reading-place.service';
+import { PlaybackService, SavedPosition } from '../../core/playback.service';
 import { ToastService } from '../../core/toast.service';
 import { ThemeService } from '../../core/theme.service';
+import { BackLink } from '../../shared/back-link';
+import { Button } from '../../shared/button';
+import { ChoiceGroup, ChoiceOption } from '../../shared/choice-group';
 import { JobBar } from '../../shared/job-bar';
+import { Stepper } from '../../shared/stepper';
 import { ResumePlayback } from '../../shared/resume-playback.directive';
 import { ThemeToggle } from '../../shared/theme-toggle';
+import { TextSize } from '../../shared/text-size';
 import { STRINGS } from '../../strings';
 import { KIND_LABEL, VOICES, chapterLabel, formatSeconds, partLabel } from '../book/format';
 import { Pt, clampCorner, ease, foldAt, landing, polygon } from './page-curl';
@@ -32,6 +40,8 @@ interface Loaded {
   book: Book;
   chapters: Chapter[];
   files: AudioFile[];
+  lastPlace: ReadingPlace | null;
+  positions: SavedPosition[];
 }
 type State = { status: 'loading' } | { status: 'notFound' } | { status: 'error' } | Loaded;
 
@@ -71,7 +81,18 @@ const TURN_MS = 650;
  */
 @Component({
   selector: 'app-reader',
-  imports: [RouterLink, JobBar, ResumePlayback, ThemeToggle, NgTemplateOutlet],
+  imports: [
+    RouterLink,
+    BackLink,
+    Button,
+    ChoiceGroup,
+    Stepper,
+    JobBar,
+    ResumePlayback,
+    ThemeToggle,
+    TextSize,
+    NgTemplateOutlet,
+  ],
   templateUrl: './reader.html',
   styleUrl: './reader.css',
 })
@@ -88,6 +109,8 @@ export class Reader {
   protected readonly filter = signal('');
 
   private readonly api = inject(BooksService);
+  private readonly places = inject(ReadingPlaceService);
+  private readonly playback = inject(PlaybackService);
   private readonly jobsApi = inject(JobsService);
   private readonly toasts = inject(ToastService);
   private readonly reload = signal(0);
@@ -102,6 +125,10 @@ export class Reader {
           book: this.api.get(slug),
           chapters: this.api.chapters(slug),
           files: this.api.audio(slug).pipe(catchError(() => of<AudioFile[]>([]))),
+          // Where the reader stopped (database, or the local copy): chapter and paragraph.
+          lastPlace: this.places.load(slug),
+          // Where each audio file stopped (spec 023: database and local copy merged).
+          positions: this.playback.load(slug),
         }).pipe(
           map((d): State => ({ status: 'ready', ...d })),
           catchError((err: HttpErrorResponse) =>
@@ -125,11 +152,11 @@ export class Reader {
     return [...groups.entries()].map(([part, chapters]) => ({ part, chapters }));
   });
 
-  // Current chapter: the first one with text, until the reader picks another.
+  // Current chapter: the one picked now, else the last one opened, else the first one with text.
   private readonly chosen = signal<number | null>(null);
   protected readonly chapter = computed(() => {
     const list = this.data()?.chapters ?? [];
-    const wanted = this.chosen();
+    const wanted = this.chosen() ?? this.data()?.lastPlace?.chapter ?? null;
     return list.find((c) => c.number === wanted) ?? list.find((c) => c.hasText) ?? list[0] ?? null;
   });
   private readonly textReload = signal(0);
@@ -150,7 +177,7 @@ export class Reader {
     { initialValue: null as string[] | null },
   );
 
-  // Read along (spec 027): sentence times from the Whisper check of this chapter's audio.
+  // Read along (spec 027): sentence times that Whisper found in this chapter's audio.
   protected readonly timing = toSignal(
     combineLatest([toObservable(this.chapter), toObservable(this.reload)]).pipe(
       switchMap(([c]) => {
@@ -184,12 +211,13 @@ export class Reader {
     return groups;
   });
   protected readonly follow = signal(true);
-  protected readonly audioTime = signal(0);
+  /** Time of the open player, null until it says where it is (opening it starts with none). */
+  protected readonly audioTime = signal<number | null>(null);
   /** Index of the sentence being read, -1 before the first one or without timing. */
   protected readonly nowReading = computed(() => {
     const list = this.timing();
     const t = this.audioTime();
-    if (!list || !this.listening()) {
+    if (!list || !this.listening() || t === null) {
       return -1;
     }
     let lo = 0;
@@ -219,7 +247,20 @@ export class Reader {
 
   // "Aa" menu.
   protected readonly prefs = signal<ReadingPrefs>(readPrefs());
-  protected readonly papers: Paper[] = ['auto', 'light', 'sepia', 'dark'];
+  protected readonly sizeMin = SIZE_MIN;
+  protected readonly sizeMax = SIZE_MAX;
+  protected readonly fontOptions: readonly ChoiceOption<boolean>[] = [
+    { value: true, label: this.text.serif },
+    { value: false, label: this.text.sans },
+  ];
+  protected readonly spacingOptions: readonly ChoiceOption<number>[] = [
+    { value: 1.4, label: this.text.tight },
+    { value: 1.6, label: this.text.normal },
+    { value: 1.9, label: this.text.loose },
+  ];
+  protected readonly paperOptions: readonly ChoiceOption<Paper>[] = (['auto', 'light', 'sepia', 'dark'] as const).map(
+    (paper) => ({ value: paper, label: this.paperLabel(paper) }),
+  );
   private readonly themes = inject(ThemeService);
   private readonly systemDark = signal(matchMedia('(prefers-color-scheme: dark)').matches);
   /** Page color: "auto" follows the app theme, so the dark theme gets a dark page. */
@@ -243,19 +284,14 @@ export class Reader {
   });
   protected readonly busy = signal(false);
 
-  // Whisper check (spec 020): the owner picks small or medium; only downloaded ones are offered.
-  protected readonly whisperModels = toSignal(
-    this.api.whisperModels().pipe(catchError(() => of([] as { size: WhisperSize; ready: boolean }[]))),
-    { initialValue: [] as { size: WhisperSize; ready: boolean }[] },
+  // Read along timing is offered only when a Whisper model is downloaded (spec 020).
+  protected readonly canTime = toSignal(
+    this.api.whisperModels().pipe(
+      map((models) => models.some((m) => m.ready)),
+      catchError(() => of(false)),
+    ),
+    { initialValue: false },
   );
-  protected readonly readyModels = computed(() => this.whisperModels().filter((m) => m.ready).map((m) => m.size));
-  private readonly modelChoice = signal<WhisperSize | null>(null);
-  protected readonly whisperModel = computed<WhisperSize | null>(() => {
-    const ready = this.readyModels();
-    const choice = this.modelChoice();
-    return choice && ready.includes(choice) ? choice : ready.includes('medium') ? 'medium' : (ready[0] ?? null);
-  });
-  protected readonly report = signal<CheckReport | null>(null);
   private readonly player = viewChild<ElementRef<HTMLAudioElement>>('player');
   private pendingSeek: number | null = null;
 
@@ -274,7 +310,7 @@ export class Reader {
         });
       }
     });
-    // When a job of this book ends: say so, and load the chapters again (new audio or check results).
+    // When a job of this book ends: say so, and load the chapters again (new audio or timing).
     const seen = new Map<number, string>();
     effect(() => {
       const slug = this.data()?.book.slug;
@@ -288,11 +324,11 @@ export class Reader {
           }
           const check = job.kind === 'check';
           if (job.status === 'done') {
-            this.toasts.show('success', check ? STRINGS.jobs.checkDone : STRINGS.jobs.done);
+            this.toasts.show('success', check ? STRINGS.jobs.timingDone : STRINGS.jobs.done);
           } else if (job.status === 'failed') {
-            this.toasts.show('error', check ? STRINGS.jobs.checkFailed(job.error) : STRINGS.jobs.failed(job.error));
+            this.toasts.show('error', check ? STRINGS.jobs.timingFailed(job.error) : STRINGS.jobs.failed(job.error));
           } else if (job.status === 'cancelled') {
-            this.toasts.show('warning', check ? STRINGS.jobs.checkCancelled : STRINGS.jobs.cancelled);
+            this.toasts.show('warning', check ? STRINGS.jobs.timingCancelled : STRINGS.jobs.cancelled);
           } else {
             continue;
           }
@@ -308,13 +344,97 @@ export class Reader {
       }
       untracked(() => this.showSentence(index));
     });
-    // A new chapter, text or reading setting: measure the pages again and go to the first spread.
+    // A new chapter, text or reading setting: measure the pages again. A new chapter starts at
+    // the top, or at the saved paragraph the first time the saved chapter opens; a new font size
+    // or window keeps the paragraph that was on screen.
     afterRenderEffect(() => {
-      this.paragraphs();
+      const list = this.paragraphs();
+      const c = this.chapter();
       this.prefs();
       this.wide();
-      untracked(() => this.measure(true));
+      untracked(() => {
+        if (list?.length && c && c.number !== this.shownChapter) {
+          this.shownChapter = c.number;
+          const saved = this.data()?.lastPlace;
+          this.paragraphAt = !this.restored && saved?.chapter === c.number ? saved.paragraph : 0;
+          this.restored = true;
+        }
+        this.measure(true);
+      });
     });
+    // Remember the paragraph on screen: after each page turn, and after scrolling on a phone.
+    effect(() => {
+      this.spread();
+      untracked(() => this.trackParagraph());
+    });
+    let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => this.trackParagraph(), 250);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(scrollTimer);
+      window.removeEventListener('scroll', onScroll);
+    });
+  }
+
+  /** Chapter whose paragraphs are on screen, and the paragraph (from 0) at the top of it. */
+  private shownChapter: number | null = null;
+  private paragraphAt = 0;
+  /** The saved place is used once, when the reader opens. */
+  private restored = false;
+
+  private paragraphEls(): HTMLElement[] {
+    const flow = this.flow()?.nativeElement;
+    return flow ? Array.from(flow.querySelectorAll<HTMLElement>(':scope > p')) : [];
+  }
+
+  /** Find the paragraph at the top of the screen and save it with the chapter when it changes. */
+  private trackParagraph(): void {
+    const flow = this.flow()?.nativeElement;
+    const d = this.data();
+    const c = this.chapter();
+    if (!flow || !d || !c || c.number !== this.shownChapter || this.turning) {
+      return;
+    }
+    const list = this.paragraphEls();
+    let found: number;
+    if (this.wide()) {
+      // The first paragraph that starts on this spread, else the one that runs through it.
+      const box = flow.getBoundingClientRect();
+      found = list.findIndex((p) => {
+        const first = p.getClientRects()[0];
+        return !!first && first.left >= box.left - 1 && first.left < box.right;
+      });
+      if (found < 0) {
+        found = list.findIndex((p) => Array.from(p.getClientRects()).some((r) => r.right > box.left && r.left < box.right));
+      }
+    } else {
+      // Below the reader's top bar.
+      const top = (document.querySelector('app-reader .bar')?.getBoundingClientRect().bottom ?? 0) + 8;
+      found = list.findIndex((p) => p.getBoundingClientRect().bottom > top);
+    }
+    if (found >= 0 && found !== this.paragraphAt) {
+      this.paragraphAt = found;
+      this.places.save(d.book.slug, c.number, found);
+    }
+  }
+
+  /** Spread that holds the start of a paragraph (wide screens). */
+  private spreadOf(index: number, step: number): number {
+    const p = this.paragraphEls()[index];
+    return p ? Math.max(0, Math.floor((p.offsetLeft + 1) / step)) : 0;
+  }
+
+  /** Phone: scroll the window so the paragraph sits just under the top bar. */
+  private scrollToParagraph(index: number): void {
+    const p = this.paragraphEls()[index];
+    if (!p || index === 0) {
+      return;
+    }
+    const bar = document.querySelector('app-reader .bar')?.getBoundingClientRect().bottom ?? 0;
+    window.scrollTo({ top: window.scrollY + p.getBoundingClientRect().top - bar - 8, behavior: 'instant' });
   }
 
   @HostListener('window:resize')
@@ -342,12 +462,15 @@ export class Reader {
     if (!el || !this.wide()) {
       this.spreads.set(1);
       this.spread.set(0);
+      if (el && reset) {
+        this.scrollToParagraph(this.paragraphAt);
+      }
       return;
     }
     const step = el.clientWidth + this.gap(el);
     const total = Math.max(1, Math.round((el.scrollWidth + this.gap(el)) / step));
     this.spreads.set(total);
-    const target = reset ? 0 : Math.min(this.spread(), total - 1);
+    const target = Math.min(reset ? this.spreadOf(this.paragraphAt, step) : this.spread(), total - 1);
     this.spread.set(target);
     el.scrollTo({ left: target * step, behavior: 'instant' });
   }
@@ -476,7 +599,7 @@ export class Reader {
   }
 
   /** Take the copies away; a turn laid back puts the book on the spread it started from. */
-  private endTurn(completed: boolean): void {
+  private endTurn(completed: boolean, track = true): void {
     const run = this.turning;
     const curl = this.curlLayer()?.nativeElement;
     if (!run) {
@@ -496,13 +619,17 @@ export class Reader {
     if (curl) {
       curl.hidden = true;
     }
+    if (track) {
+      this.trackParagraph();
+    }
   }
 
   /** End a running turn at once, where it was going (a new turn, a resize or new text). */
   private finishTurn(): void {
     const run = this.turning;
     if (run) {
-      this.endTurn(run.drag ? false : run.completing);
+      // Not tracked here: the layout may be changing (resize, new text); measure() follows.
+      this.endTurn(run.drag ? false : run.completing, false);
     }
   }
 
@@ -581,8 +708,11 @@ export class Reader {
 
   protected openChapter(c: Chapter, panel?: HTMLElement): void {
     this.chosen.set(c.number);
-    this.listening.set(false);
-    this.report.set(null);
+    const d = this.data();
+    if (d) {
+      this.places.save(d.book.slug, c.number, 0);
+    }
+    this.setListening(false);
     panel?.hidePopover?.();
   }
 
@@ -653,8 +783,23 @@ export class Reader {
   }
 
   protected onTime(event: Event): void {
-    this.audioTime.set((event.target as HTMLAudioElement).currentTime);
+    const audio = event.target as HTMLAudioElement;
+    // Until the player has jumped to the saved second (or a clicked sentence), it reports 0 for a
+    // moment: following that would turn to the first page and back again.
+    if (!this.settledPlayers.has(audio) || audio.seeking) {
+      return;
+    }
+    this.audioTime.set(audio.currentTime);
   }
+
+  /** Open or close the chapter player; a new player has no time until it reports one. */
+  protected setListening(on: boolean): void {
+    this.audioTime.set(null);
+    this.listening.set(on);
+  }
+
+  /** Players that already jumped to where they should start. */
+  private readonly settledPlayers = new WeakSet<HTMLAudioElement>();
 
   /** Clicking a sentence plays the chapter from it (when the chapter has timing). */
   protected playSentence(index: number): void {
@@ -688,22 +833,18 @@ export class Reader {
     return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
   }
 
-  protected chooseModel(event: Event): void {
-    this.modelChoice.set((event.target as HTMLSelectElement).value as WhisperSize);
-  }
-
-  protected runCheck(c: Chapter): void {
+  /** Ask Whisper for the sentence times of this chapter (read along). */
+  protected prepareTiming(c: Chapter): void {
     const d = this.data();
-    const model = this.whisperModel();
-    if (!d || !model || this.busy() || this.activeJob()) {
+    if (!d || this.busy() || this.activeJob()) {
       return;
     }
     this.busy.set(true);
-    this.jobsApi.check(d.book.slug, [c.number], model).subscribe({
+    this.jobsApi.timing(d.book.slug, [c.number]).subscribe({
       next: (job) => {
         this.busy.set(false);
         this.jobsApi.upsert(job);
-        this.toasts.show('success', this.text.checkQueued);
+        this.toasts.show('success', this.text.prepareQueued);
       },
       error: () => {
         this.busy.set(false);
@@ -712,20 +853,13 @@ export class Reader {
     });
   }
 
-  /** Load the check report of the open chapter (when its panel opens). */
-  protected loadReport(c: Chapter): void {
-    const d = this.data();
-    this.report.set(null);
-    if (d && c.checkIssues !== null) {
-      this.api.checkReport(d.book.slug, c.number).subscribe({ next: (r) => this.report.set(r) });
-    }
+  /** Start the chapter over, past the saved position (applied after the player restores it). */
+  protected playFromStart(): void {
+    this.pendingSeek = 0;
+    this.setListening(true);
   }
 
-  protected issueLabel(issue: CheckIssue): string {
-    return issue.kind === 'missing' ? this.text.issueMissing : issue.kind === 'changed' ? this.text.issueChanged : this.text.issueExtra;
-  }
-
-  /** Play the chapter from a little before a difference, to hear it. */
+  /** Play the chapter from a little before a point in the audio. */
   protected listenAt(seconds: number): void {
     const at = Math.max(0, seconds - 1.5);
     const audio = this.player()?.nativeElement;
@@ -735,17 +869,20 @@ export class Reader {
       return;
     }
     this.pendingSeek = at;
-    this.listening.set(true);
+    this.setListening(true);
   }
 
   protected applySeek(event: Event): void {
     const audio = event.target as HTMLAudioElement;
     const at = this.pendingSeek;
     this.pendingSeek = null;
-    if (at !== null) {
-      // After the resume directive restored the saved position.
-      setTimeout(() => (audio.currentTime = at));
-    }
+    // After the resume directive restored the saved position (in the same event).
+    setTimeout(() => {
+      if (at !== null) {
+        audio.currentTime = at;
+      }
+      this.settledPlayers.add(audio);
+    });
   }
 
   protected cancelJob(id: number): void {
@@ -756,6 +893,22 @@ export class Reader {
   protected visible(list: Chapter[]): Chapter[] {
     const wanted = plain(this.filter().trim());
     return wanted ? list.filter((c) => plain(chapterLabel(c.part, c.chapter)).includes(wanted)) : list;
+  }
+
+  /**
+   * Second where this chapter's audio stopped (spec 023), 0 when never played: the newer of the
+   * copy loaded with the book and the local copy, which the player keeps updating while it plays.
+   */
+  protected resumeAt(c: Chapter): number {
+    const d = this.data();
+    if (!d || !c.audioUrl) {
+      return 0;
+    }
+    const file = this.fileOf(c.audioUrl);
+    const remote = d.positions.find((p) => p.file === file) ?? null;
+    const local = this.playback.local(d.book.slug, file);
+    const newer = !remote ? local : !local ? remote : Date.parse(local.updatedAt) > Date.parse(remote.updatedAt) ? local : remote;
+    return newer?.positionSeconds ?? 0;
   }
 
   protected fileOf(url: string): string {

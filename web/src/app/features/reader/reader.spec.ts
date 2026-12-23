@@ -35,6 +35,9 @@ const chapter = (number: number, hasText: boolean) => ({
 });
 
 describe('Reader', () => {
+  // The last chapter opened is kept in localStorage: every test starts without it.
+  beforeEach(() => localStorage.removeItem('audiobooks.reading.livro-teste'));
+
   async function render() {
     await TestBed.configureTestingModule({
       imports: [Reader],
@@ -54,6 +57,8 @@ describe('Reader', () => {
     http.expectOne('/api/books/livro-teste').flush(BOOK);
     http.expectOne('/api/books/livro-teste/chapters').flush([chapter(1, true), chapter(2, false)]);
     http.expectOne('/api/books/livro-teste/audio').flush([]);
+    http.expectOne('/api/books/livro-teste/reading').flush(null);
+    http.expectOne('/api/books/livro-teste/positions').flush([]);
     fixture.detectChanges();
     await fixture.whenStable();
     http
@@ -91,7 +96,89 @@ describe('Reader', () => {
     });
   });
 
-  it('checks a chapter with the chosen Whisper model and shows the report', async () => {
+  it('remembers the chapter opened and comes back to it', async () => {
+    const { fixture, http, page } = await render();
+    (page.querySelectorAll('#chapters-panel .chapter')[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const save = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/books/livro-teste/reading');
+    expect(save.request.body).toEqual({ chapter: 2, paragraph: 0 });
+    expect(JSON.parse(localStorage.getItem('audiobooks.reading.livro-teste') ?? '{}').chapter).toBe(2);
+    // Opened again: the saved chapter comes first, not the first chapter with text.
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [Reader],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: 'livro-teste' })) } },
+      ],
+    }).compileComponents();
+    const again = TestBed.createComponent(Reader);
+    const http2 = TestBed.inject(HttpTestingController);
+    again.detectChanges();
+    http2.expectOne('/api/books/livro-teste').flush(BOOK);
+    http2.expectOne('/api/books/livro-teste/chapters').flush([chapter(1, true), chapter(2, true)]);
+    http2.expectOne('/api/books/livro-teste/audio').flush([]);
+    http2.expectOne('/api/books/livro-teste/reading').flush(null);
+    http2.expectOne('/api/books/livro-teste/positions').flush([]);
+    again.detectChanges();
+    await again.whenStable();
+    http2.expectOne('/api/books/livro-teste/chapters/2/text').flush({ number: 2, text: 'Capítulo dois.' });
+    await again.whenStable();
+    again.detectChanges();
+    expect((again.nativeElement as HTMLElement).querySelector('.flow p')?.textContent).toBe('Capítulo dois.');
+  });
+
+  it('resumes the chapter audio where it stopped (spec 023)', async () => {
+    localStorage.removeItem('audiobooks.position.livro-teste/chapter01.mp3');
+    await TestBed.configureTestingModule({
+      imports: [Reader],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: 'livro-teste' })) } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(Reader);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    const withAudio = {
+      ...chapter(1, true),
+      audioUrl: '/api/books/livro-teste/audio/chapter01.mp3',
+      audioSeconds: 600,
+    };
+    http.expectOne('/api/books/livro-teste').flush(BOOK);
+    http.expectOne('/api/books/livro-teste/chapters').flush([withAudio, chapter(2, false)]);
+    http.expectOne('/api/books/livro-teste/audio').flush([]);
+    http.expectOne('/api/books/livro-teste/reading').flush(null);
+    http.expectOne('/api/books/livro-teste/positions').flush([
+      { file: 'chapter01.mp3', positionSeconds: 125, durationSeconds: 600, updatedAt: '2026-12-22T10:00:00Z' },
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.expectOne('/api/books/livro-teste/chapters/1/text').flush({ number: 1, text: 'Um texto.' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const play = page.querySelector('.play') as HTMLButtonElement;
+    expect(play.textContent).toContain('Retomar de onde parou');
+    expect(play.textContent).toContain('2 min 05 s');
+    const fromStart = [...page.querySelectorAll('.audio-bar button')].find((b) =>
+      b.textContent?.includes('Ouvir do início'),
+    );
+    expect(fromStart).toBeTruthy();
+    play.click();
+    fixture.detectChanges();
+    // The saved second goes to the player, which seeks there when the file loads.
+    const audio = page.querySelector('audio') as HTMLAudioElement;
+    Object.defineProperty(audio, 'duration', { value: 600 });
+    audio.dispatchEvent(new Event('loadedmetadata'));
+    expect(audio.currentTime).toBe(125);
+  });
+
+  it('prepares read along for a chapter with audio and no timing', async () => {
     await TestBed.configureTestingModule({
       imports: [Reader],
       providers: [
@@ -109,17 +196,18 @@ describe('Reader', () => {
     fixture.detectChanges();
     http.expectOne('/api/whisper-models').flush([
       { size: 'small', ready: true },
-      { size: 'medium', ready: true },
+      { size: 'medium', ready: false },
     ]);
     const withAudio = {
       ...chapter(1, true),
       audioUrl: '/api/books/livro-teste/audio/chapter01.mp3',
       audioSeconds: 60,
-      checkIssues: 1,
     };
     http.expectOne('/api/books/livro-teste').flush(BOOK);
     http.expectOne('/api/books/livro-teste/chapters').flush([withAudio, chapter(2, false)]);
     http.expectOne('/api/books/livro-teste/audio').flush([]);
+    http.expectOne('/api/books/livro-teste/reading').flush(null);
+    http.expectOne('/api/books/livro-teste/positions').flush([]);
     fixture.detectChanges();
     await fixture.whenStable();
     http
@@ -128,40 +216,15 @@ describe('Reader', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
-    // Medium is the default; the owner can pick small.
-    const select = page.querySelector('#whisper-model') as HTMLSelectElement;
-    expect(select.value).toBe('medium');
-    select.value = 'small';
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    // No model picker and no check report any more (owner, 2026-12-22).
+    expect(page.querySelector('#whisper-model')).toBeNull();
+    expect(page.querySelector('#check-panel')).toBeNull();
     const run = [...page.querySelectorAll('.audio-bar button')].find((b) =>
-      b.textContent?.includes('Conferir com o Whisper'),
+      b.textContent?.includes('Preparar o acompanhamento da leitura'),
     ) as HTMLButtonElement;
     run.click();
     const req = http.expectOne('/api/jobs');
-    expect(req.request.body).toEqual({
-      kind: 'check',
-      book: 'livro-teste',
-      chapters: [1],
-      model: 'small',
-    });
-    // The report of the earlier check.
-    const see = [...page.querySelectorAll('.audio-bar button')].find((b) =>
-      b.textContent?.includes('Conferência: 1'),
-    ) as HTMLButtonElement;
-    see.click();
-    http.expectOne('/api/books/livro-teste/chapters/1/check').flush({
-      model: 'medium',
-      words: 3,
-      heard: 2,
-      matched: 2,
-      issues: [{ kind: 'missing', text: 'texto', heard: '', start: 12.3, sentence: 0 }],
-    });
-    fixture.detectChanges();
-    const panel = page.querySelector('#check-panel') as HTMLElement;
-    expect(panel.textContent).toContain('2 de 3 palavras conferem (Whisper medium).');
-    expect(panel.textContent).toContain('Falta no áudio');
-    expect(panel.textContent).toContain('texto');
+    expect(req.request.body).toEqual({ kind: 'check', book: 'livro-teste', chapters: [1] });
   });
 
   it('marks the sentence being read and plays from a clicked sentence', async () => {
@@ -189,6 +252,8 @@ describe('Reader', () => {
     http.expectOne('/api/books/livro-teste').flush(BOOK);
     http.expectOne('/api/books/livro-teste/chapters').flush([timed]);
     http.expectOne('/api/books/livro-teste/audio').flush([]);
+    http.expectOne('/api/books/livro-teste/reading').flush(null);
+    http.expectOne('/api/books/livro-teste/positions').flush([]);
     fixture.detectChanges();
     await fixture.whenStable();
     http
@@ -210,6 +275,13 @@ describe('Reader', () => {
     fixture.detectChanges();
     const audio = page.querySelector('audio') as HTMLAudioElement;
     expect(audio).toBeTruthy();
+    // Before the player has jumped to where it starts, its time (0 for a moment) is ignored:
+    // following it would turn to the first page and back.
+    audio.dispatchEvent(new Event('timeupdate'));
+    fixture.detectChanges();
+    expect(page.querySelector('.sent.now')).toBeNull();
+    audio.dispatchEvent(new Event('loadedmetadata'));
+    await new Promise((resolve) => setTimeout(resolve));
     Object.defineProperty(audio, 'currentTime', { value: 3, configurable: true });
     audio.dispatchEvent(new Event('timeupdate'));
     fixture.detectChanges();
