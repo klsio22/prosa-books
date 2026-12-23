@@ -43,13 +43,13 @@
   </header>
 
   <!-- Menus (popover API: Escape and a click outside close them). -->
-  <dialog id="info-menu" popover class="menu" [attr.aria-label]="text.bookInfo">
+  <dialog id="info-menu" popover appMenu class="menu" [attr.aria-label]="text.bookInfo">
     <ng-container *ngTemplateOutlet="info" />
   </dialog>
-  <dialog id="aa-menu" popover class="menu" [attr.aria-label]="text.reading">
+  <dialog id="aa-menu" popover appMenu class="menu" [attr.aria-label]="text.reading">
     <ng-container *ngTemplateOutlet="reading" />
   </dialog>
-  <dialog id="phone-menu" popover class="menu phone" [attr.aria-label]="text.menu">
+  <dialog id="phone-menu" popover appMenu class="menu" [attr.aria-label]="text.menu">
     <ng-container *ngTemplateOutlet="info" />
     <hr />
     <ng-container *ngTemplateOutlet="reading" />
@@ -90,7 +90,7 @@
         <dd>{{ formatSeconds(d.book.audioSeconds) }}</dd>
       </div>
     </dl>
-    <a [routerLink]="['/livro', d.book.slug]">{{ text.classicPage }}</a>
+    <a [routerLink]="['/livro', d.book.slug]">{{ bookText.settingsTitle }}</a>
   </ng-template>
 
   <ng-template #reading>
@@ -242,21 +242,7 @@
   <button type="button" appButton variant="primary" size="lg" class="fab" popovertarget="chapters-panel">
     ☰ {{ text.chapters }}
   </button>
-  <aside id="chapters-panel" #panel popover class="side" [attr.aria-label]="text.chapters">
-    <div class="side-head">
-      <h2>{{ text.chapters }}</h2>
-      <button
-        type="button"
-        appButton
-        variant="ghost"
-        icon
-        popovertarget="chapters-panel"
-        popovertargetaction="hide"
-        [attr.aria-label]="text.close"
-      >
-        ✕
-      </button>
-    </div>
+  <aside id="chapters-panel" #panel popover appSidePanel [heading]="text.chapters">
     <input
       type="search"
       class="search"
@@ -280,9 +266,9 @@
                 <span>{{ chapterLabel(c.part, c.chapter) }}</span>
                 <span class="marks">
                   @if (c.audioUrl) {
-                    <span class="status s-reviewed">{{ text.hasAudio }}</span>
+                    <app-status tone="ok">{{ text.hasAudio }}</app-status>
                   } @else if (c.hasText) {
-                    <span class="status s-extracted">{{ bookText.textYes }}</span>
+                    <app-status tone="info">{{ bookText.textYes }}</app-status>
                   }
                   <span class="muted n">{{ c.firstPage }}</span>
                 </span>
@@ -360,7 +346,7 @@
         }
         <span class="spacer"></span>
         <button type="button" appButton popovertarget="audio-menu">{{ text.audioMenu }} ▾</button>
-        <dialog id="audio-menu" popover class="menu dock-menu" [attr.aria-label]="text.audioMenu">
+        <dialog id="audio-menu" popover appMenu from="bottom" class="menu" [attr.aria-label]="text.audioMenu">
           <h2 class="menu-title">{{ text.audioMenu }}</h2>
           <ng-container *ngTemplateOutlet="voicePick" />
           @if (c.audioUrl && !c.hasTiming) {

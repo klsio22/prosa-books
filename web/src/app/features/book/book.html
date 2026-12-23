@@ -40,7 +40,7 @@
     </nav>
 
     <div class="panels">
-      <section class="panel" id="p03" aria-labelledby="h03">
+      <section appCard id="p03" aria-labelledby="h03">
         <h2 id="h03"><span class="num">01</span> {{ text.p03 }}</h2>
         @if (reviewChapter(); as rc) {
           <!-- Two equal columns on three shared rows: top line, the page and the text (same height), controls. -->
@@ -103,7 +103,7 @@
                   <span class="muted">{{ text.unsaved }}</span>
                 }
                 @if (rc.review === 'reviewed') {
-                  <span class="status s-reviewed">{{ text.reviewed }}</span>
+                  <app-status tone="ok">{{ text.reviewed }}</app-status>
                   <button type="button" appButton [disabled]="reviewing()" (click)="setReviewed(rc, false)">
                     {{ text.unmarkReviewed }}
                   </button>
@@ -119,7 +119,7 @@
                     {{ rc.review === 'changed' ? text.markAgain : text.markReviewed }}
                   </button>
                   @if (rc.review === 'changed') {
-                    <span class="status s-changed">{{ text.reviewChanged }}</span>
+                    <app-status tone="warn">{{ text.reviewChanged }}</app-status>
                   }
                 }
                 <span class="spacer"></span>
@@ -137,7 +137,7 @@
         }
       </section>
 
-      <section class="panel" id="p04" aria-labelledby="h04">
+      <section appCard id="p04" aria-labelledby="h04">
         <h2 id="h04"><span class="num">02</span> {{ text.p04 }}</h2>
         <div class="voices">
           @for (v of voices; track v.id) {
@@ -187,7 +187,7 @@
         <output class="muted voice-status">{{ voiceStatus() }}</output>
       </section>
 
-      <section class="panel" id="p05" aria-labelledby="h05">
+      <section appCard id="p05" aria-labelledby="h05">
         <h2 id="h05"><span class="num">03</span> {{ text.p05 }}</h2>
         <p class="muted">
           {{ text.makeMore }} <a [routerLink]="['/ler', d.book.slug]">{{ text.goToChapters }}</a>

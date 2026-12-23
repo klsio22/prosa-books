@@ -79,7 +79,6 @@ export const STRINGS = {
     prevPages: 'Páginas anteriores',
     nextPages: 'Próximas páginas',
     pagesOf: (first: number, last: number, total: number) => `Páginas ${first} e ${last} de ${total}`,
-    classicPage: 'Abrir a página completa do livro',
     prepareFollow: 'Preparar o acompanhamento da leitura',
     prepareFollowNote: 'Marca no texto a frase que está tocando. Leva uns minutos.',
     noModels: 'Para acompanhar a leitura, baixe um modelo do Whisper: rode ./run.sh com WHISPER_MODELS no .env.',

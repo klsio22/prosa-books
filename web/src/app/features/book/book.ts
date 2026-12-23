@@ -14,6 +14,8 @@ import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { NgTemplateOutlet } from '@angular/common';
 import { ToastService } from '../../core/toast.service';
 import { JobBar } from '../../shared/job-bar';
+import { Card } from '../../shared/card';
+import { StatusPill } from '../../shared/status-pill';
 import { STRINGS } from '../../strings';
 import {
   VOICES,
@@ -32,7 +34,7 @@ type PageState = { status: 'loading' } | { status: 'notFound' } | { status: 'err
 
 @Component({
   selector: 'app-book',
-  imports: [RouterLink, BackLink, Button, Stepper, JobBar, ResumePlayback, ConfirmDialog, NgTemplateOutlet],
+  imports: [RouterLink, BackLink, Button, Card, StatusPill, Stepper, JobBar, ResumePlayback, ConfirmDialog, NgTemplateOutlet],
   templateUrl: './book.html',
   styleUrl: './book.css',
 })

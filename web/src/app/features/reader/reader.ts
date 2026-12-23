@@ -27,6 +27,9 @@ import { BackLink } from '../../shared/back-link';
 import { Button } from '../../shared/button';
 import { ChoiceGroup, ChoiceOption } from '../../shared/choice-group';
 import { JobBar } from '../../shared/job-bar';
+import { Menu } from '../../shared/menu';
+import { SidePanel } from '../../shared/side-panel';
+import { StatusPill } from '../../shared/status-pill';
 import { Stepper } from '../../shared/stepper';
 import { ResumePlayback } from '../../shared/resume-playback.directive';
 import { ThemeToggle } from '../../shared/theme-toggle';
@@ -88,6 +91,9 @@ const TURN_MS = 650;
     ChoiceGroup,
     Stepper,
     JobBar,
+    Menu,
+    SidePanel,
+    StatusPill,
     ResumePlayback,
     ThemeToggle,
     TextSize,
@@ -706,14 +712,14 @@ export class Reader {
     }
   }
 
-  protected openChapter(c: Chapter, panel?: HTMLElement): void {
+  protected openChapter(c: Chapter, panel?: SidePanel): void {
     this.chosen.set(c.number);
     const d = this.data();
     if (d) {
       this.places.save(d.book.slug, c.number, 0);
     }
     this.setListening(false);
-    panel?.hidePopover?.();
+    panel?.close();
   }
 
   protected paperLabel(paper: Paper): string {

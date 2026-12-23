@@ -298,7 +298,7 @@ describe('BookPage writes', () => {
     await fixture.whenStable();
     http.match(() => true).forEach((r) => r.flush({ number: 1, text: 'Texto real do capítulo.' }));
     fixture.detectChanges();
-    expect(page.querySelector('#p03 .status.s-reviewed')?.textContent).toContain('revisado');
+    expect(page.querySelector('#p03 app-status[data-tone=ok]')?.textContent).toContain('revisado');
     expect(
       [...page.querySelectorAll('#p03 button')].some((b) =>
         b.textContent?.includes('Desmarcar revisão'),

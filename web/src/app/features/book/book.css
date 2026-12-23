@@ -43,7 +43,7 @@
   gap: 1.5rem;
 }
 
-.panel h2 {
+.panels h2 {
   margin-top: 0;
   font-size: 1.25rem;
 }
@@ -436,13 +436,6 @@ table {
 
 .settings-head .muted {
   font-weight: 400;
-}
-
-.panel {
-  border: 1px solid var(--line);
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.08),
-    0 10px 28px rgb(0 0 0 / 0.08);
 }
 
 /* Review (spec 027 T5): two equal columns on three shared rows, so the labels, the page and the text,
