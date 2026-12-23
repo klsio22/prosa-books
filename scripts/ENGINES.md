@@ -5,7 +5,7 @@ The project uses these third party tools. None of their code is copied into this
 | Tool | What it is for | Source | License |
 |---|---|---|---|
 | Kokoro | Text to speech. Default voice `pm_santa` (pt-BR); also `pf_dora` and `pm_alex`. | Code: https://github.com/hexgrad/kokoro. Model: https://huggingface.co/hexgrad/Kokoro-82M | Package: Apache License. Model: Apache-2.0 (Hugging Face card, checked 2026-12-22). |
-| faster-whisper | Audio check and sentence timing for read along (spec 020): listens to a finished chapter. | Code: https://github.com/SYSTRAN/faster-whisper. Models: https://huggingface.co/Systran/faster-whisper-small and https://huggingface.co/Systran/faster-whisper-medium | MIT (package and both models) |
+| faster-whisper | Sentence timing for read along (spec 020): listens to a finished chapter. (The audio check report was dropped on 2026-12-22.) | Code: https://github.com/SYSTRAN/faster-whisper. Models: https://huggingface.co/Systran/faster-whisper-small and https://huggingface.co/Systran/faster-whisper-medium | MIT (package and both models) |
 | tesseract | OCR for scanned PDFs (Portuguese data). | https://github.com/tesseract-ocr/tesseract (Debian packages `tesseract-ocr`, `tesseract-ocr-por`) | Apache License 2.0 |
 | poppler (`pdftotext`, `pdftoppm`, `pdfinfo`) | Text from digital PDFs, page images. | Debian package `poppler-utils` | GPL-2.0 or later (run as a separate program) |
 | ffmpeg (`ffmpeg`, `ffprobe`) | MP3 encoding, joining, durations. | Debian package `ffmpeg` | LGPL / GPL (run as a separate program) |

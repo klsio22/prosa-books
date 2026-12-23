@@ -35,18 +35,8 @@ export interface Chapter {
   downloadName: string | null;
   /** Review of the current text (spec 026). */
   review: 'none' | 'reviewed' | 'changed';
-  /** Whisper check (spec 020): differences found, null when not checked. */
-  checkIssues: number | null;
-  /** Sentence timing exists (read along, spec 027). */
+  /** Sentence timing from Whisper exists (read along, spec 020 and 027). */
   hasTiming: boolean;
-}
-
-export interface CheckIssue {
-  kind: 'missing' | 'changed' | 'extra';
-  text: string;
-  heard: string;
-  start: number;
-  sentence: number;
 }
 
 /** Start and end of each sentence in the chapter audio (read along, spec 027). */
@@ -56,14 +46,6 @@ export interface TimedSentence {
   text: string;
   start: number;
   end: number;
-}
-
-export interface CheckReport {
-  model: string;
-  words: number;
-  heard: number;
-  matched: number;
-  issues: CheckIssue[];
 }
 
 export interface AudioFile {
@@ -127,10 +109,6 @@ export class BooksService {
       voice,
       speed,
     });
-  }
-
-  checkReport(slug: string, chapter: number): Observable<CheckReport> {
-    return this.http.get<CheckReport>(`/api/books/${encodeURIComponent(slug)}/chapters/${chapter}/check`);
   }
 
   timing(slug: string, chapter: number): Observable<{ sentences: TimedSentence[] }> {

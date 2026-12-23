@@ -100,10 +100,10 @@ python3 -I scripts/migrate_books_layout.py livros books --apply   # moves
 Files are renamed on the same disk (no copy, no new narration). It never overwrites a file, skips symlinks, leaves unknown files (for example `antigo/`) in the old folder and lists them, and does nothing on a second run. Saved playback positions are renamed by the database migration `0003_english_audio_names` when the app starts. Then set `BOOKS_HOST_DIR=./books` in `.env`.
 
 ### `check_audio.py` (Python, faster-whisper)
-Checks a narrated chapter against its text and times each sentence (spec 020). Whisper listens to the MP3 (Portuguese, time of each word); the words heard are aligned with the words of the text (lowercase, no accents, no punctuation). Writes a report (`chapterNN.check.json`: words missing in the audio, words heard differently, words added, each with its time) and the sentence timing for read along (`chapterNN.timing.json`). The text is never changed. The app runs it as a "check" job from the reader page; by hand:
+Times each sentence of a narrated chapter, for read along (spec 020 and 027). Whisper listens to the MP3 (Portuguese, time of each word); the words heard are aligned with the words of the text (lowercase, no accents, no punctuation), and the script writes the start and end of every sentence (`chapterNN.timing.json`). The text is never changed. It no longer writes a report of the differences: the owner dropped the audio check on 2026-12-22, because nearly every difference was Whisper's own spelling. The app runs it from the reader page ("Preparar o acompanhamento da leitura" in the Áudio menu, job kind `check`, model small, or medium when only medium is downloaded); by hand:
 ```bash
 ./run.sh script check_audio.py /app/books/o-idiota/audio/chapters/chapter01.mp3 /app/books/o-idiota/text/chapter01.txt \
-  --model /models/whisper/medium --report /tmp/r.json --timing /tmp/t.json
+  --model /models/whisper/small --timing /tmp/t.json
 ```
 `--model` is a folder downloaded by `./run.sh` (`/models/whisper/small` or `/models/whisper/medium`).
 

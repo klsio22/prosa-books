@@ -1,4 +1,7 @@
-"""Read the Whisper check results (spec 020): report, sentence timing and available models."""
+"""Sentence timing made by Whisper, for read along (spec 020 and 027).
+
+The Whisper check report was dropped by the owner on 2026-12-22: only the timing is served.
+"""
 
 import json
 
@@ -13,9 +16,10 @@ router = APIRouter(prefix="/api")
 MAX_RESULT_BYTES = 20_000_000
 
 
-def _json_file(request: Request, slug: str, number: int, what: str) -> JSONResponse:
+@router.get("/books/{slug}/chapters/{number}/timing")
+def chapter_timing(request: Request, slug: Slug, number: ChapterNumber) -> JSONResponse:
     book = book_folder(request, slug)
-    path = book.existing(book.check_path(number) if what == "check" else book.timing_path(number))
+    path = book.existing(book.timing_path(number))
     if path is None or path.stat().st_size > MAX_RESULT_BYTES:
         raise HTTPException(status_code=404, detail="Not found.")
     try:
@@ -25,17 +29,7 @@ def _json_file(request: Request, slug: str, number: int, what: str) -> JSONRespo
     return JSONResponse(data)
 
 
-@router.get("/books/{slug}/chapters/{number}/check")
-def chapter_check(request: Request, slug: Slug, number: ChapterNumber) -> JSONResponse:
-    return _json_file(request, slug, number, "check")
-
-
-@router.get("/books/{slug}/chapters/{number}/timing")
-def chapter_timing(request: Request, slug: Slug, number: ChapterNumber) -> JSONResponse:
-    return _json_file(request, slug, number, "timing")
-
-
 @router.get("/whisper-models")
 def whisper_models() -> list[dict[str, object]]:
-    """Whisper sizes the page can offer, and whether each one is downloaded."""
+    """Whisper sizes and whether each one is downloaded: the reader offers the timing job only then."""
     return [{"size": size, "ready": whisper_ready(size)} for size in WHISPER_SIZES]

@@ -188,11 +188,11 @@ def _pump(stream: object, sink: object) -> None:
 
 
 def check(settings: Settings, factory: sessionmaker[Session], job: Job, stop: threading.Event) -> None:
-    """Whisper check of finished chapters (spec 020): report and sentence timing next to the MP3."""
+    """Whisper timing of finished chapters for read along (spec 020): timing file next to the MP3."""
     book = LocalBookStorage(settings.books_dir).book(job.book_slug)
     if book is None:
         raise RuntimeError("Livro não encontrado.")
-    size = str(job.payload.get("model", "medium"))
+    size = str(job.payload.get("model", "small"))
     if size not in ("small", "medium"):
         raise RuntimeError("Modelo do Whisper inválido.")
     model = whisper_dir(size)
@@ -203,11 +203,10 @@ def check(settings: Settings, factory: sessionmaker[Session], job: Job, stop: th
         if audio is None or text is None:
             raise RuntimeError(f"Capítulo {n} sem áudio ou sem texto.")
         with tempfile.TemporaryDirectory(prefix="check-") as tmp:
-            report = Path(tmp) / "report.json"
             timing = Path(tmp) / "timing.json"
             cmd = [
                 sys.executable, "-I", str(settings.scripts_dir / "check_audio.py"), str(audio), str(text),
-                "--model", str(model), "--report", str(report), "--timing", str(timing), "--progress",
+                "--model", str(model), "--timing", str(timing), "--progress",
             ]  # fmt: skip
             proc = subprocess.Popen(  # noqa: S603 (fixed script, argument list, no shell)
                 cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True
@@ -237,7 +236,7 @@ def check(settings: Settings, factory: sessionmaker[Session], job: Job, stop: th
                             .where(Job.id == job.id)
                             .values(
                                 progress=overall,
-                                message=f"Capítulo {n}: conferindo com o Whisper {size} ({pct}%)",
+                                message=f"Capítulo {n}: marcando o tempo das frases ({pct}%)",
                                 heartbeat_at=_now(),
                             )
                         )
@@ -250,13 +249,12 @@ def check(settings: Settings, factory: sessionmaker[Session], job: Job, stop: th
                     raise Interrupted
                 if time.monotonic() - started > CHECK_TIMEOUT:
                     _stop_process(proc)
-                    raise RuntimeError(f"Capítulo {n}: a conferência passou do tempo limite.")
+                    raise RuntimeError(f"Capítulo {n}: o acompanhamento passou do tempo limite.")
                 if line is None and proc.poll() is not None and lines.empty():
                     break
-            if proc.returncode != 0 or not report.is_file() or not timing.is_file():
+            if proc.returncode != 0 or not timing.is_file():
                 detail = errors[-1].strip() if errors else ""
-                raise RuntimeError(f"A conferência do capítulo {n} falhou. {detail}".strip())
-            _install(report, book.check_path(n))
+                raise RuntimeError(f"O acompanhamento do capítulo {n} falhou. {detail}".strip())
             _install(timing, book.timing_path(n))
 
 

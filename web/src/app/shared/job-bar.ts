@@ -1,18 +1,20 @@
 import { Component, input, output } from '@angular/core';
 import { Job } from '../core/jobs.service';
 import { STRINGS } from '../strings';
+import { Button } from './button';
 
 @Component({
   selector: 'app-job-bar',
+  imports: [Button],
   template: `
     <div class="bar" role="status" aria-live="polite">
       <span class="label">
-        <strong>{{ job().kind === 'check' ? text.checking : text.narrating }}</strong>
+        <strong>{{ job().kind === 'check' ? text.timing : text.narrating }}</strong>
         {{ job().message }}
       </span>
       <progress max="100" [value]="job().progress" [attr.aria-label]="text.progress"></progress>
       <span class="pct">{{ job().progress }}%</span>
-      <button type="button" class="btn small" [disabled]="job().cancelRequested" (click)="cancel.emit(job().id)">
+      <button type="button" appButton size="sm" [disabled]="job().cancelRequested" (click)="cancelJob.emit(job().id)">
         {{ job().cancelRequested ? text.cancelling : text.cancel }}
       </button>
     </div>
@@ -52,6 +54,7 @@ import { STRINGS } from '../strings';
 })
 export class JobBar {
   readonly job = input.required<Job>();
-  readonly cancel = output<number>();
+  /** Not named "cancel": that is a DOM event (Sonar S7651). */
+  readonly cancelJob = output<number>();
   protected readonly text = STRINGS.jobs;
 }
