@@ -1,3 +1,10 @@
+@import '@fontsource-variable/nunito';
+
+/* Cascade layers (spec 028): base element rules, then the shared components (button and the others in
+   app/shared/). Page and component styles outside a layer always win over both, so a page can place or
+   tint a shared component without fighting its specificity. */
+@layer base, components;
+
 /* Global styles and shared classes (spec 022). Theme: system by default, or <html data-theme="light|dark">. */
 :root {
   color-scheme: light;
@@ -15,7 +22,14 @@
   --info: #1f5f99;
   --danger: #b3261e;
   --danger-fg: #ffffff;
-  font-family: system-ui, sans-serif;
+  --wall: #dcbf93;
+  --wall-ink: #2a1c0d;
+  --wall-muted: #4d3619;
+  --plank: #c99d63;
+  --plank-top: #e8c897;
+  --plank-edge: #a77a43;
+  /* App text (not the book): Nunito, served by the app itself (OFL, works offline). */
+  font-family: 'Nunito Variable', system-ui, sans-serif;
   line-height: 1.5;
 }
 
@@ -36,6 +50,12 @@
     --info: #8ec5ff;
   --danger: #ffb4ab;
   --danger-fg: #1d1d1b;
+  --wall: #3b2d20;
+  --wall-ink: #f3e8d8;
+  --wall-muted: #d6c3a6;
+  --plank: #5a4330;
+  --plank-top: #7a5c41;
+  --plank-edge: #3e2d1f;
   }
 }
 
@@ -55,6 +75,12 @@
   --info: #8ec5ff;
   --danger: #ffb4ab;
   --danger-fg: #1d1d1b;
+  --wall: #3b2d20;
+  --wall-ink: #f3e8d8;
+  --wall-muted: #d6c3a6;
+  --plank: #5a4330;
+  --plank-top: #7a5c41;
+  --plank-edge: #3e2d1f;
 }
 
 body {
@@ -63,8 +89,15 @@ body {
   color: var(--fg);
 }
 
-a {
-  color: var(--accent);
+@layer base {
+  a {
+    color: var(--accent);
+  }
+}
+
+/* Status lines use <output> (implicit role status); they sit on their own line. */
+output {
+  display: block;
 }
 
 :focus-visible {
@@ -110,50 +143,6 @@ a {
   letter-spacing: 0.04em;
   border: 2px solid var(--fg);
   border-radius: 999px;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  padding: 0.45rem 0.9rem;
-  font: inherit;
-  font-weight: 600;
-  color: var(--fg);
-  background: var(--panel);
-  border: 2px solid var(--fg);
-  border-radius: 0.5rem;
-  box-shadow: 3px 3px 0 var(--fg);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 var(--fg);
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn.primary {
-  background: var(--accent);
-  color: var(--accent-fg);
-}
-
-.btn.danger {
-  background: var(--danger);
-  color: var(--danger-fg);
-}
-
-.btn.small {
-  min-height: 2rem;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.875rem;
-  box-shadow: 2px 2px 0 var(--fg);
 }
 
 .status {

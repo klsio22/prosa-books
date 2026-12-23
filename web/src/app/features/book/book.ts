@@ -7,17 +7,17 @@ import { AudioFile, Book, BooksService, Chapter } from '../../core/books.service
 import { Job, JobsService } from '../../core/jobs.service';
 import { PlaybackService, SavedPosition } from '../../core/playback.service';
 import { ResumePlayback } from '../../shared/resume-playback.directive';
+import { BackLink } from '../../shared/back-link';
+import { Button } from '../../shared/button';
+import { Stepper } from '../../shared/stepper';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { NgTemplateOutlet } from '@angular/common';
 import { ToastService } from '../../core/toast.service';
 import { JobBar } from '../../shared/job-bar';
 import { STRINGS } from '../../strings';
 import {
-  KIND_LABEL,
-  KOKORO_SPEED,
   VOICES,
   chapterLabel,
-  estimatedAudioSeconds,
   formatSeconds,
   partLabel,
 } from './format';
@@ -32,14 +32,13 @@ type PageState = { status: 'loading' } | { status: 'notFound' } | { status: 'err
 
 @Component({
   selector: 'app-book',
-  imports: [RouterLink, JobBar, ResumePlayback, ConfirmDialog, NgTemplateOutlet],
+  imports: [RouterLink, BackLink, Button, Stepper, JobBar, ResumePlayback, ConfirmDialog, NgTemplateOutlet],
   templateUrl: './book.html',
   styleUrl: './book.css',
 })
 export class BookPage {
   protected readonly text = STRINGS.book;
   protected readonly common = STRINGS.common;
-  protected readonly kindLabel = KIND_LABEL;
   protected readonly voices = VOICES;
   protected readonly formatSeconds = formatSeconds;
   protected readonly chapterLabel = chapterLabel;
@@ -98,17 +97,7 @@ export class BookPage {
     () => this.data()?.files.find((f) => f.kind === 'book') ?? null,
   );
 
-  /** Words of chapters that have text but no audio yet: what is left to narrate. */
-  private readonly wordsToNarrate = computed(() =>
-    this.withText()
-      .filter((c) => !c.audioUrl)
-      .reduce((sum, c) => sum + (c.words ?? 0), 0),
-  );
-  protected readonly audioToMake = computed(() => estimatedAudioSeconds(this.wordsToNarrate()));
-  protected readonly generationTime = computed(() => this.audioToMake() / KOKORO_SPEED);
-
   // Local choices (saved by the backend in the next step).
-  protected readonly selected = signal<ReadonlySet<number>>(new Set());
   protected readonly voice = signal('pm_santa');
   protected readonly speed = signal(1);
   protected readonly voiceStatus = signal('');
@@ -159,8 +148,6 @@ export class BookPage {
   protected readonly saving = signal(false);
 
   // Extraction.
-  protected readonly overwrite = signal(false);
-  protected readonly extracting = signal(false);
 
   // Audio.
   protected readonly playing = signal<{
@@ -183,34 +170,6 @@ export class BookPage {
     const slug = this.data()?.book.slug;
     return this.jobsApi.jobs().find((j) => j.book === slug && (j.status === 'queued' || j.status === 'running')) ?? null;
   });
-  /** Selected chapters that have text and no audio yet. */
-  protected readonly toNarrate = computed(() =>
-    this.selectedChapters().filter((c) => c.hasText && !c.audioUrl),
-  );
-  protected readonly selectedChapters = computed(() =>
-    (this.data()?.chapters ?? []).filter((c) => this.selected().has(c.number)),
-  );
-  /** Selected chapters the extract button would work on. */
-  protected readonly toExtract = computed(() =>
-    this.selectedChapters().filter((c) => this.overwrite() || !c.hasText),
-  );
-  /** Why a button of the selection bar cannot run now (skill ux-accessibility: never a dead button). */
-  protected readonly extractReason = computed(() =>
-    this.selected().size > 0 && this.toExtract().length === 0 ? this.text.reasonAllHaveText : '',
-  );
-  protected readonly generateReason = computed(() => {
-    const chosen = this.selectedChapters();
-    if (chosen.length === 0) {
-      return '';
-    }
-    if (this.activeJob()) {
-      return this.text.reasonJobRunning;
-    }
-    if (!chosen.some((c) => c.hasText)) {
-      return this.text.reasonNoText;
-    }
-    return this.toNarrate().length === 0 ? this.text.reasonAllHaveAudio : '';
-  });
   protected readonly voiceName = computed(() => this.voices.find((v) => v.id === this.voice())?.name ?? this.voice());
 
   // Delete with confirmation (spec 025).
@@ -219,7 +178,6 @@ export class BookPage {
 
   // Review text size, remembered on this computer.
   protected readonly textSize = signal(readTextSize());
-  protected readonly starting = signal(false);
   private readonly seenStatus = new Map<number, Job['status']>();
 
   constructor() {
@@ -245,13 +203,13 @@ export class BookPage {
             continue;
           }
           if (job.status === 'done') {
-            this.toasts.show('success', STRINGS.jobs.done);
+            this.toasts.show('success', job.kind === 'check' ? STRINGS.jobs.timingDone : STRINGS.jobs.done);
             this.reload.update((n) => n + 1);
           } else if (job.status === 'failed') {
-            this.toasts.show('error', STRINGS.jobs.failed(job.error));
+            this.toasts.show('error', job.kind === 'check' ? STRINGS.jobs.timingFailed(job.error) : STRINGS.jobs.failed(job.error));
             this.reload.update((n) => n + 1);
           } else if (job.status === 'cancelled') {
-            this.toasts.show('warning', STRINGS.jobs.cancelled);
+            this.toasts.show('warning', job.kind === 'check' ? STRINGS.jobs.timingCancelled : STRINGS.jobs.cancelled);
             this.reload.update((n) => n + 1);
           }
         }
@@ -259,63 +217,11 @@ export class BookPage {
     });
   }
 
-  protected generate(): void {
-    const d = this.data();
-    const chapters = this.toNarrate().map((c) => c.number);
-    if (!d || this.starting()) {
-      return;
-    }
-    if (chapters.length === 0) {
-      this.toasts.show('warning', STRINGS.jobs.nothingToNarrate);
-      return;
-    }
-    this.starting.set(true);
-    this.jobsApi.narrate(d.book.slug, chapters, this.voice(), this.speed()).subscribe({
-      next: (job) => {
-        this.starting.set(false);
-        this.seenStatus.set(job.id, job.status);
-        this.jobsApi.upsert(job);
-        this.selected.set(new Set());
-        this.toasts.show('success', STRINGS.jobs.queued(chapters.length));
-      },
-      error: () => {
-        this.starting.set(false);
-        this.toasts.show('error', STRINGS.jobs.createFailed);
-      },
-    });
-  }
-
   protected cancelJob(id: number): void {
     this.jobsApi.cancel(id).subscribe({ next: (job) => this.jobsApi.upsert(job) });
   }
 
-  protected toggle(number: number): void {
-    this.selected.update((set) => {
-      const next = new Set(set);
-      if (next.has(number)) {
-        next.delete(number);
-      } else {
-        next.add(number);
-      }
-      return next;
-    });
-  }
-
   protected readonly reviewing = signal(false);
-
-  protected statusClass(c: Chapter): string {
-    if (!c.hasText) {
-      return 's-none';
-    }
-    return c.review === 'reviewed' ? 's-reviewed' : c.review === 'changed' ? 's-changed' : 's-extracted';
-  }
-
-  protected statusText(c: Chapter): string {
-    if (!c.hasText) {
-      return this.text.textNo;
-    }
-    return c.review === 'reviewed' ? this.text.reviewed : c.review === 'changed' ? this.text.reviewChanged : this.text.textYes;
-  }
 
   protected setReviewed(chapter: Chapter, reviewed: boolean): void {
     const d = this.data();
@@ -334,10 +240,6 @@ export class BookPage {
         this.toasts.show('error', this.text.reviewFailed);
       },
     });
-  }
-
-  protected clearSelection(): void {
-    this.selected.set(new Set());
   }
 
   protected askDelete(what: 'audio' | 'text', chapter: Chapter): void {
@@ -393,42 +295,6 @@ export class BookPage {
 
   protected edit(event: Event): void {
     this.draft.set((event.target as HTMLTextAreaElement).value);
-  }
-
-  protected extractSelected(): void {
-    const d = this.data();
-    const chapters = [...this.selected()].sort((a, b) => a - b);
-    if (!d || chapters.length === 0 || this.extracting()) {
-      return;
-    }
-    this.extracting.set(true);
-    this.api.extract(d.book.slug, chapters, this.overwrite()).subscribe({
-      next: (results) => {
-        this.extracting.set(false);
-        const done = results.filter((r) => r.status === 'created' || r.status === 'replaced');
-        const skipped = results.filter((r) => r.status === 'skipped');
-        const failed = results.filter((r) => r.status === 'failed');
-        if (done.length) {
-          this.toasts.show('success', this.text.extracted(done.length));
-          this.reviewNumber.set(done[0].number);
-          this.draft.set(null);
-        }
-        if (skipped.length) {
-          this.toasts.show('warning', this.text.skipped(skipped.length));
-        }
-        if (failed.length) {
-          const list = failed.map((r) => `${r.number} (${r.message})`).join(', ');
-          this.toasts.show('error', this.text.extractFailed(list));
-        }
-        this.selected.set(new Set());
-        this.reload.update((n) => n + 1);
-        this.textReload.update((n) => n + 1);
-      },
-      error: () => {
-        this.extracting.set(false);
-        this.toasts.show('error', this.text.extractFailed(chapters.join(', ')));
-      },
-    });
   }
 
   protected save(): void {

@@ -4,10 +4,13 @@ The project uses these third party tools. None of their code is copied into this
 
 | Tool | What it is for | Source | License |
 |---|---|---|---|
-| Kokoro | Text to speech. Default voice `pm_santa` (pt-BR); also `pf_dora` and `pm_alex`. | Code: https://github.com/hexgrad/kokoro. Model: https://huggingface.co/hexgrad/Kokoro-82M | Package: Apache License. Model license: not checked. |
+| Kokoro | Text to speech. Default voice `pm_santa` (pt-BR); also `pf_dora` and `pm_alex`. | Code: https://github.com/hexgrad/kokoro. Model: https://huggingface.co/hexgrad/Kokoro-82M | Package: Apache License. Model: Apache-2.0 (Hugging Face card, checked 2026-12-22). |
+| faster-whisper | Sentence timing for read along (spec 020): listens to a finished chapter. (The audio check report was dropped on 2026-12-22.) | Code: https://github.com/SYSTRAN/faster-whisper. Models: https://huggingface.co/Systran/faster-whisper-small and https://huggingface.co/Systran/faster-whisper-medium | MIT (package and both models) |
 | tesseract | OCR for scanned PDFs (Portuguese data). | https://github.com/tesseract-ocr/tesseract (Debian packages `tesseract-ocr`, `tesseract-ocr-por`) | Apache License 2.0 |
 | poppler (`pdftotext`, `pdftoppm`, `pdfinfo`) | Text from digital PDFs, page images. | Debian package `poppler-utils` | GPL-2.0 or later (run as a separate program) |
 | ffmpeg (`ffmpeg`, `ffprobe`) | MP3 encoding, joining, durations. | Debian package `ffmpeg` | LGPL / GPL (run as a separate program) |
+
+Models (spec 020): `./run.sh` downloads them once into the `models` volume (`api/audiobooks/fetch_models.py`) at the revisions pinned in `api/audiobooks/model_files.json`, and checks every file (SHA-256 for the large files, git blob SHA-1 for the small ones); a file that does not match is removed and the start stops. Kokoro (about 330 MB) always; Whisper `small` (about 490 MB) and `medium` (about 1.5 GB) as listed in `WHISPER_MODELS` in `.env`. Only this step uses the network; the app runs with `HF_HUB_OFFLINE=1`. Pinned on 2026-12-22: Kokoro-82M `f3ff3571`, faster-whisper-small `536b0662`, faster-whisper-medium `08e178d4`. New packages for faster-whisper (2026-12-22, no OSV entries): `faster-whisper` 1.2.1, `ctranslate2` 4.9.4, `onnxruntime` 1.32.0, `av` 19.1.0, `protobuf` 7.37.1, `flatbuffers` 26.12.11.
 
 Removed on 2026-12-22 (owner's decision): EasyOCR (old OCR fallback) and Piper (alternative voice `faber`), with their environments and `requirements/ocr.txt`, `requirements/piper.txt`. The old `.tmp/venv-*` environments are gone: everything runs in the app image.
 

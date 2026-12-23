@@ -15,9 +15,10 @@ from sqlalchemy.orm import Session, sessionmaker
 from starlette.concurrency import run_in_threadpool
 
 from .books import book_folder, read_book
+from .fetch_models import WHISPER_SIZES, whisper_ready
 from .models import ACTIVE_STATUSES, Job
 from .security import require_write_header
-from .storage import DEFAULT_VOICE, MAX_SPEED, MIN_SPEED, SLUG_PATTERN, Voice
+from .storage import DEFAULT_VOICE, MAX_SPEED, MIN_SPEED, SLUG_PATTERN, Voice, WhisperSize
 
 log = logging.getLogger(__name__)
 
@@ -30,8 +31,16 @@ router = APIRouter(prefix="/api")
 
 
 class NarrateRequest(BaseModel):
+    """A narration ("narrate") or the Whisper timing of finished audio for read along.
+
+    The timing job keeps its old name "check" (spec 020), so saved jobs need no migration;
+    the check report itself was dropped (owner, 2026-12-22). Without a model, small is used,
+    or medium when only medium is downloaded.
+    """
+
     model_config = ConfigDict(extra="forbid")
-    kind: Literal["narrate"] = "narrate"
+    kind: Literal["narrate", "check"] = "narrate"
+    model: WhisperSize | None = None
     book: str = Field(pattern=SLUG_PATTERN)
     chapters: list[Annotated[int, Field(ge=1, le=999)]] = Field(min_length=1, max_length=200)
     voice: Voice = DEFAULT_VOICE
@@ -98,6 +107,18 @@ def create_job(request: Request, body: NarrateRequest, factory: Sessions) -> Job
     missing = [n for n in chapters if n not in known or book.existing(book.text_path(n)) is None]
     if missing:
         raise HTTPException(status_code=409, detail=f"Chapters without text: {missing}.")
+    if body.kind == "check":
+        silent = [n for n in chapters if book.existing(book.audio_path(n)) is None]
+        if silent:
+            raise HTTPException(status_code=409, detail=f"Chapters without audio: {silent}.")
+        model = body.model or next((s for s in WHISPER_SIZES if whisper_ready(s)), None)
+        if model is None or not whisper_ready(model):
+            raise HTTPException(status_code=409, detail="This Whisper model is not downloaded (./run.sh).")
+    payload: dict[str, object] = (
+        {"chapters": chapters, "model": model}
+        if body.kind == "check"
+        else {"chapters": chapters, "voice": body.voice, "speed": body.speed}
+    )
     with factory() as session:
         active = session.scalar(
             select(Job).where(Job.book_slug == body.book, Job.status.in_(ACTIVE_STATUSES)).limit(1)
@@ -107,7 +128,7 @@ def create_job(request: Request, body: NarrateRequest, factory: Sessions) -> Job
         job = Job(
             kind=body.kind,
             book_slug=body.book,
-            payload={"chapters": chapters, "voice": body.voice, "speed": body.speed},
+            payload=payload,
             message="Na fila",
         )
         session.add(job)

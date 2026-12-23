@@ -35,6 +35,17 @@ export interface Chapter {
   downloadName: string | null;
   /** Review of the current text (spec 026). */
   review: 'none' | 'reviewed' | 'changed';
+  /** Sentence timing from Whisper exists (read along, spec 020 and 027). */
+  hasTiming: boolean;
+}
+
+/** Start and end of each sentence in the chapter audio (read along, spec 027). */
+export interface TimedSentence {
+  p: number;
+  s: number;
+  text: string;
+  start: number;
+  end: number;
 }
 
 export interface AudioFile {
@@ -98,6 +109,16 @@ export class BooksService {
       voice,
       speed,
     });
+  }
+
+  timing(slug: string, chapter: number): Observable<{ sentences: TimedSentence[] }> {
+    return this.http.get<{ sentences: TimedSentence[] }>(
+      `/api/books/${encodeURIComponent(slug)}/chapters/${chapter}/timing`,
+    );
+  }
+
+  whisperModels(): Observable<{ size: 'small' | 'medium'; ready: boolean }[]> {
+    return this.http.get<{ size: 'small' | 'medium'; ready: boolean }[]>('/api/whisper-models');
   }
 
   /** Mark the current text of a chapter as reviewed, or remove the mark (spec 026). */

@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from .config import Settings
 from .database import engine_for, session_factory
 from .db import database_ok
+from .fetch_models import whisper_dir
 from .joining import join_full_book
 from .models import Job
 from .storage import LocalBookStorage
@@ -170,6 +171,93 @@ def narrate(settings: Settings, factory: sessionmaker[Session], job: Job, stop: 
         raise RuntimeError("Não foi possível juntar o livro completo.")
 
 
+CHECK_TIMEOUT = 4 * 3600
+
+
+def _install(src: Path, target: Path) -> None:
+    """Put a finished file in the book folder. The temporary folder is on another disk (tmpfs), so
+    copy next to the target first and rename there: readers never see half a file."""
+    partial = target.with_name(target.name + ".part")
+    shutil.copyfile(src, partial)
+    os.replace(partial, target)
+
+
+def _pump(stream: object, sink: object) -> None:
+    for line in stream:  # type: ignore[attr-defined]
+        sink(line)  # type: ignore[operator]
+
+
+def check(settings: Settings, factory: sessionmaker[Session], job: Job, stop: threading.Event) -> None:
+    """Whisper timing of finished chapters for read along (spec 020): timing file next to the MP3."""
+    book = LocalBookStorage(settings.books_dir).book(job.book_slug)
+    if book is None:
+        raise RuntimeError("Livro não encontrado.")
+    size = str(job.payload.get("model", "small"))
+    if size not in ("small", "medium"):
+        raise RuntimeError("Modelo do Whisper inválido.")
+    model = whisper_dir(size)
+    chapters = [int(n) for n in job.payload["chapters"]]
+    for position, n in enumerate(chapters):
+        audio = book.existing(book.audio_path(n))
+        text = book.existing(book.text_path(n))
+        if audio is None or text is None:
+            raise RuntimeError(f"Capítulo {n} sem áudio ou sem texto.")
+        with tempfile.TemporaryDirectory(prefix="check-") as tmp:
+            timing = Path(tmp) / "timing.json"
+            cmd = [
+                sys.executable, "-I", str(settings.scripts_dir / "check_audio.py"), str(audio), str(text),
+                "--model", str(model), "--timing", str(timing), "--progress",
+            ]  # fmt: skip
+            proc = subprocess.Popen(  # noqa: S603 (fixed script, argument list, no shell)
+                cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True
+            )
+            lines: queue.Queue[str] = queue.Queue()
+            errors: list[str] = []
+            # Bound as arguments: the threads keep this chapter's process and queues.
+            threading.Thread(target=_pump, args=(proc.stdout, lines.put), daemon=True).start()
+            threading.Thread(target=_pump, args=(proc.stderr, errors.append), daemon=True).start()
+            started = time.monotonic()
+            pct = 0
+            last_beat = 0.0
+            while True:
+                try:
+                    line = lines.get(timeout=0.5)
+                except queue.Empty:
+                    line = None
+                if line and line.startswith("@progresso "):
+                    pct = int(line.split()[1])
+                if time.monotonic() - last_beat >= 1.0:
+                    last_beat = time.monotonic()
+                    overall = min(99, int((position + pct / 100) / len(chapters) * 100))
+                    with factory() as session:
+                        cancel = session.scalar(select(Job.cancel_requested).where(Job.id == job.id))
+                        session.execute(
+                            update(Job)
+                            .where(Job.id == job.id)
+                            .values(
+                                progress=overall,
+                                message=f"Capítulo {n}: marcando o tempo das frases ({pct}%)",
+                                heartbeat_at=_now(),
+                            )
+                        )
+                        session.commit()
+                    if cancel:
+                        _stop_process(proc)
+                        raise Cancelled
+                if stop.is_set():
+                    _stop_process(proc)
+                    raise Interrupted
+                if time.monotonic() - started > CHECK_TIMEOUT:
+                    _stop_process(proc)
+                    raise RuntimeError(f"Capítulo {n}: o acompanhamento passou do tempo limite.")
+                if line is None and proc.poll() is not None and lines.empty():
+                    break
+            if proc.returncode != 0 or not timing.is_file():
+                detail = errors[-1].strip() if errors else ""
+                raise RuntimeError(f"O acompanhamento do capítulo {n} falhou. {detail}".strip())
+            _install(timing, book.timing_path(n))
+
+
 def execute(settings: Settings, factory: sessionmaker[Session], job_id: int, stop: threading.Event) -> None:
     with factory() as session:
         job = session.get(Job, job_id)
@@ -178,9 +266,12 @@ def execute(settings: Settings, factory: sessionmaker[Session], job_id: int, sto
         session.expunge(job)
     log.info("job %d started (%s, %s)", job.id, job.kind, job.book_slug)
     try:
-        if job.kind != "narrate":
+        if job.kind == "narrate":
+            narrate(settings, factory, job, stop)
+        elif job.kind == "check":
+            check(settings, factory, job, stop)
+        else:
             raise RuntimeError(f"Tipo de trabalho desconhecido: {job.kind}")
-        narrate(settings, factory, job, stop)
     except Cancelled:
         _set(factory, job_id, status="cancelled", message="Cancelado", finished_at=_now())
         log.info("job %d cancelled", job_id)

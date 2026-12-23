@@ -1,5 +1,5 @@
 .back {
-  display: inline-block;
+  display: inline-flex;
   margin-bottom: 1rem;
 }
 
@@ -134,9 +134,7 @@ td {
 }
 
 .size {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  --stepper-label-color: var(--muted);
 }
 
 .page {
@@ -416,13 +414,121 @@ table {
   flex: 1;
 }
 
-.danger-outline {
-  color: var(--danger);
-  border-color: var(--danger);
-  box-shadow: 2px 2px 0 var(--danger);
-}
-
 .voice-status {
   min-height: 1.5rem;
   margin: 0.5rem 0 0;
+}
+
+/* Book settings (spec 027 T5): a title with the "Ler" button, and the soft look of the reader and the bookcase. */
+.settings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.settings-head h1 {
+  margin: 0;
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+}
+
+.settings-head .muted {
+  font-weight: 400;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 10px 28px rgb(0 0 0 / 0.08);
+}
+
+/* Review (spec 027 T5): two equal columns on three shared rows, so the labels, the page and the text,
+   and the controls line up; the page and the text box have exactly the same height. */
+.review {
+  --review-h: clamp(24rem, calc(100vh - 16rem), 56rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto var(--review-h) auto;
+  column-gap: clamp(0.75rem, 1.5vw, 1.5rem);
+  row-gap: 0.6rem;
+  align-items: stretch;
+}
+
+.review .col {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+
+.col-top {
+  display: flex;
+  flex-wrap: wrap;
+  /* The last line of each top row sits on the same line: "Página N do PDF" and "Texto do capítulo". */
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 2.75rem;
+}
+
+.review .col-label,
+.review .pick {
+  min-height: 0;
+  margin: 0;
+}
+
+.review .box {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--paper);
+}
+
+.page-box {
+  overflow: hidden;
+}
+
+.review .page-img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+}
+
+.review .pick select {
+  min-height: 2.5rem;
+  border: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
+  border-radius: 0.5rem;
+}
+
+.review textarea.box {
+  background: var(--bg);
+  resize: none;
+  padding: 0.85rem 1rem;
+}
+
+.review .page-nav,
+.review .actions {
+  margin: 0;
+  align-self: start;
+}
+
+@media (max-width: 48rem) {
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    row-gap: 1.25rem;
+  }
+
+  .review .col {
+    grid-row: auto;
+    grid-template-rows: auto minmax(20rem, 70vh) auto;
+    row-gap: 0.6rem;
+  }
 }
