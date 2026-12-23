@@ -75,7 +75,7 @@ def test_chapter_text(books_client):
     c, _ = books_client
     r = c.get("/api/books/livro-teste/chapters/1/text")
     assert r.status_code == 200
-    assert r.json() == {"number": 1, "text": "Uma frase de teste com sete palavras.\n"}
+    assert r.json() == {"number": 1, "text": "Uma frase de teste com sete palavras.\n", "removed": []}
     assert c.get("/api/books/livro-teste/chapters/2/text").status_code == 404
     assert c.get("/api/books/livro-teste/chapters/0/text").status_code == 422
 

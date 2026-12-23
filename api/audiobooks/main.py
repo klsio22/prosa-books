@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
+from .adding import router as adding_router
 from .books import router as books_router
 from .checks import router as checks_router
 from .config import Settings
@@ -121,6 +122,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(books_router)
+    app.include_router(adding_router)
     app.include_router(media_router)
     app.include_router(writing_router)
     app.include_router(jobs_router)

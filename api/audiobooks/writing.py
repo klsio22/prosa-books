@@ -1,4 +1,4 @@
-"""Changes to chapter texts: extract from the PDF and save after review.
+"""Changes to chapter texts: extract from the PDF or EPUB and save after review.
 
 Writes only inside `<book>/text/`; an existing text is copied to `<book>/text/backup/` first
 (layout in storage.py, spec 024).
@@ -18,8 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .books import ChapterNumber, Slug, book_folder, read_book
 from .security import require_write_header
-from .storage import MAX_SPEED, MIN_SPEED, BookFolder, Voice
-from .titles import spoken_title
+from .storage import MAX_SPEED, MIN_SPEED, BookFolder, ChapterEntry, Voice
+from .titles import spoken_heading
 
 log = logging.getLogger(__name__)
 
@@ -64,25 +64,44 @@ def _backup(book: BookFolder, path: Path) -> bool:
 
 
 def _run_extractor(
-    request: Request, pdf: Path, first: int, last: int, out: Path, title: str
+    request: Request,
+    kind: str,
+    source: Path,
+    entry: ChapterEntry,
+    following: ChapterEntry | None,
+    out: Path,
+    removed: Path,
 ) -> tuple[int, str]:
     scripts = request.app.state.settings.scripts_dir
-    cmd = [
-        sys.executable,
-        "-I",
-        str(scripts / "pdf_text.py"),
-        str(pdf),
-        "--from",
-        str(first),
-        "--to",
-        str(last),
-        "--output",
-        str(out),
-        "--title",
-        title,
-        "--overwrite",
-    ]
-    result = subprocess.run(cmd, capture_output=True, text=True, timeout=EXTRACT_TIMEOUT, check=False)  # noqa: S603
+    spoken = spoken_heading(entry.part, entry.chapter, entry.title)
+    if kind == "epub":
+        cmd = [str(scripts / "epub_text.py"), str(source), "--item", str(entry.item)]
+        cmd += [
+            "--output",
+            str(out),
+            f"--title={spoken}",
+            f"--heading={entry.title}",
+            "--removed",
+            str(removed),
+        ]
+    else:
+        cmd = [
+            str(scripts / "pdf_text.py"),
+            str(source),
+            "--from",
+            str(entry.firstPage),
+            "--to",
+            str(entry.lastPage),
+        ]
+        cmd += ["--output", str(out), f"--title={spoken}", "--removed", str(removed), "--overwrite"]
+        # Titles from the book may start with a hyphen: always "--option=value".
+        if entry.title:
+            cmd.append(f"--start-title={entry.title}")
+        if following and following.title and following.firstPage == entry.lastPage:
+            cmd.append(f"--stop-title={following.title}")
+    result = subprocess.run(  # noqa: S603 (fixed script, argument list, no shell)
+        [sys.executable, "-I", *cmd], capture_output=True, text=True, timeout=EXTRACT_TIMEOUT, check=False
+    )
     # stderr holds short messages from the script (never book text).
     return result.returncode, result.stderr.strip().splitlines()[-1] if result.stderr.strip() else ""
 
@@ -91,12 +110,13 @@ def _run_extractor(
 def extract(request: Request, slug: Slug, body: ExtractRequest) -> list[ExtractResult]:
     book = book_folder(request, slug)
     meta = read_book(book)
-    if meta.kind != "pdf-text":
-        raise HTTPException(status_code=409, detail="Only PDFs with a text layer can be extracted for now.")
-    pdf = book.source()
-    if pdf is None:
-        raise HTTPException(status_code=404, detail="Source PDF not found.")
+    if meta.kind == "pdf-scan":
+        raise HTTPException(status_code=409, detail="Scanned PDFs cannot be extracted yet.")
+    source = book.source()
+    if source is None:
+        raise HTTPException(status_code=404, detail="Source file not found.")
     chapters = {c.number: c for c in meta.chapters}
+    following = dict(zip((c.number for c in meta.chapters), meta.chapters[1:], strict=False))
     results: list[ExtractResult] = []
     book.text_dir.mkdir(exist_ok=True)
     for number in sorted(set(body.chapters)):
@@ -114,15 +134,10 @@ def extract(request: Request, slug: Slug, body: ExtractRequest) -> list[ExtractR
             continue
         # Extract into a temporary file first, so a failure never damages the current text.
         with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / target.name
+            out, removed = Path(tmp) / target.name, Path(tmp) / "removed.txt"
             try:
                 code, message = _run_extractor(
-                    request,
-                    pdf,
-                    entry.firstPage,
-                    entry.lastPage,
-                    out,
-                    spoken_title(entry.part, entry.chapter),
+                    request, meta.kind, source, entry, following.get(number), out, removed
                 )
             except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
                 code, message = 1, type(exc).__name__
@@ -135,7 +150,10 @@ def extract(request: Request, slug: Slug, body: ExtractRequest) -> list[ExtractR
             if existed:
                 _backup(book, target)
             text = out.read_text(encoding="utf-8")
+            left_out = removed.read_text(encoding="utf-8") if removed.is_file() else ""
         _write_atomic(target, text)
+        book.removed_path(number).parent.mkdir(exist_ok=True)
+        _write_atomic(book.removed_path(number), left_out)
         results.append(
             ExtractResult(number=number, status="replaced" if existed else "created", words=len(text.split()))
         )
