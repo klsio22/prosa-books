@@ -10,8 +10,17 @@
       <span [class.sr-only]="healthState() === 'ok' || healthState() === 'checking'">{{ healthMessage() }}</span>
     </span>
     <nav class="tools" [attr.aria-label]="text.mainNav">
-      <a routerLink="/" class="tool" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }">{{ text.library.title }}</a>
-      <button type="button" class="tool" popovertarget="theme-menu">
+      <a
+        appButton
+        variant="ghost"
+        class="tool"
+        routerLink="/"
+        routerLinkActive="on"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >{{ text.library.title }}</a
+      >
+      <button type="button" appButton variant="ghost" class="tool" popovertarget="theme-menu">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
           <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
@@ -20,6 +29,7 @@
       </button>
       <div id="theme-menu" popover class="theme-menu">
         <app-theme-toggle />
+        <app-text-size />
       </div>
     </nav>
   </header>
@@ -30,3 +40,5 @@
 </main>
 
 <app-toast-stack />
+<!-- Book opening and closing animation (spec 027 T6), outside the outlet so it spans the page change. -->
+<app-book-opening />

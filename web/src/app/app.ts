@@ -4,11 +4,15 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { HealthMonitor } from './core/health-monitor.service';
 import { ThemeToggle } from './shared/theme-toggle';
+import { TextSize } from './shared/text-size';
+import { TextSizeService } from './core/text-size.service';
 import { ToastStack } from './shared/toast-stack';
+import { Button } from './shared/button';
+import { BookOpeningLayer } from './shared/book-opening';
 import { STRINGS } from './strings';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeToggle, ToastStack],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Button, ThemeToggle, TextSize, ToastStack, BookOpeningLayer],
   selector: 'app-root',
   styleUrl: './app.css',
   host: { '[class.reader]': 'reader()' },
@@ -19,6 +23,8 @@ export class App {
   private readonly health = inject(HealthMonitor);
   protected readonly healthState = this.health.state;
   private readonly router = inject(Router);
+  /** Created at start, so the saved text size applies on every page (the reader hides the bar). */
+  private readonly textSize = inject(TextSizeService);
   /** The reader (spec 027) uses the whole screen and its own top bar. */
   protected readonly reader = toSignal(
     this.router.events.pipe(
