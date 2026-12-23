@@ -47,7 +47,10 @@ def pg_url() -> Iterator[str]:
     engine = create_engine(url.replace("postgresql://", "postgresql+psycopg://", 1))
     with engine.begin() as conn:
         conn.execute(
-            text("DROP TABLE IF EXISTS chapter_reviews, playback_positions, jobs, alembic_version CASCADE")
+            text(
+                "DROP TABLE IF EXISTS reading_places, chapter_reviews, playback_positions, jobs,"
+                " alembic_version CASCADE"
+            )
         )
     engine.dispose()
     yield url

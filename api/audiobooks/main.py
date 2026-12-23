@@ -20,6 +20,7 @@ from .deleting import router as deleting_router
 from .jobs import router as jobs_router
 from .media import router as media_router
 from .positions import router as positions_router
+from .reading import router as reading_router
 from .reviews import router as reviews_router
 from .writing import router as writing_router
 
@@ -124,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(writing_router)
     app.include_router(jobs_router)
     app.include_router(positions_router)
+    app.include_router(reading_router)
     app.include_router(deleting_router)
     app.include_router(reviews_router)
     app.include_router(checks_router)
