@@ -95,6 +95,14 @@
   .brand {
     font-size: 1.125rem;
   }
+
+  .top {
+    gap: 0.5rem;
+  }
+
+  .tool {
+    padding: 0 0.625rem;
+  }
 }
 
 .tool.on {
