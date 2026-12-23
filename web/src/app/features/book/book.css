@@ -48,58 +48,6 @@
   font-size: 1.25rem;
 }
 
-.source {
-  display: flex;
-  gap: 1.25rem;
-}
-
-.cover {
-  flex: none;
-  width: 6rem;
-  height: 8.5rem;
-  display: grid;
-  place-items: center;
-  font-size: 3rem;
-  font-weight: 700;
-  background: var(--accent-soft);
-  border: 2px solid var(--fg);
-  border-radius: 0.25rem;
-}
-
-.source h3 {
-  margin: 0.4rem 0 0;
-}
-
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  margin: 0.75rem 0 0;
-}
-
-.facts dt {
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
-.facts dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 0.5rem;
-}
-
-th,
-td {
-  text-align: left;
-  padding: 0.4rem 0.5rem;
-  border-bottom: 1px solid var(--line);
-}
-
 .n {
   font-variant-numeric: tabular-nums;
 }
@@ -120,25 +68,8 @@ td {
   font-weight: 600;
 }
 
-.review-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
-.review-head .pick {
-  margin-bottom: 0;
-}
-
 .size {
   --stepper-label-color: var(--muted);
-}
-
-.page {
-  margin: 0;
 }
 
 .page-img {
@@ -148,19 +79,6 @@ td {
   object-fit: contain;
   background: var(--paper);
   border: 2px solid var(--fg);
-}
-
-.table-wrap {
-  max-height: min(32rem, 60vh);
-  overflow: auto;
-  margin-bottom: 0.75rem;
-}
-
-.part-row th {
-  position: sticky;
-  top: 0;
-  background: var(--panel);
-  color: var(--accent);
 }
 
 .pick {
@@ -186,12 +104,6 @@ td {
   margin-top: 0.5rem;
 }
 
-.editor {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
 textarea {
   height: var(--review-h);
   min-height: 18rem;
@@ -210,12 +122,6 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-}
-
-.check {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
 }
 
 .voices {
@@ -299,10 +205,6 @@ textarea {
   width: 100%;
 }
 
-table {
-  min-width: 32rem;
-}
-
 /* Tablet and small laptop: steps become a scrollable row above the panels. */
 @media (max-width: 64rem) {
   .layout {
@@ -337,10 +239,6 @@ table {
     max-height: 70vh;
   }
 
-  .source {
-    flex-direction: column;
-  }
-
   .track {
     flex-wrap: wrap;
   }
@@ -355,39 +253,6 @@ table {
   }
 }
 
-/* Selection bar of panel 02: the actions sit right above the chapters they act on (spec 025). */
-.selection-bar {
-  display: grid;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  margin-bottom: 0.75rem;
-  background: var(--accent-soft);
-  border: 2px solid var(--fg);
-  border-radius: 0.5rem;
-}
-
-.sel-count {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0;
-}
-
-.sel-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 2rem;
-}
-
-.sel-action {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  max-width: 34rem;
-}
-
 .reason {
   flex-basis: 100%;
   margin: 0;
@@ -398,16 +263,6 @@ table {
 .reason::before {
   content: 'ⓘ ';
   color: var(--accent);
-}
-
-.link {
-  padding: 0.25rem;
-  font: inherit;
-  color: var(--accent);
-  text-decoration: underline;
-  background: none;
-  border: 0;
-  cursor: pointer;
 }
 
 .spacer {
@@ -495,6 +350,7 @@ table {
 }
 
 .review .pick select {
+  max-width: min(100%, 24rem); /* long chapter titles */
   min-height: 2.5rem;
   border: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
   border-radius: 0.5rem;
@@ -512,8 +368,30 @@ table {
   align-self: start;
 }
 
+/* EPUB: no page beside the text, so the text takes a comfortable reading width. */
+.review.solo {
+  grid-template-columns: minmax(0, 60rem);
+}
+
+.removed {
+  margin-top: 1rem;
+}
+
+.removed summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.removed ul {
+  max-height: 20rem;
+  margin: 0;
+  padding-left: 1.25rem;
+  overflow: auto;
+}
+
 @media (max-width: 48rem) {
-  .review {
+  .review,
+  .review.solo {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     row-gap: 1.25rem;

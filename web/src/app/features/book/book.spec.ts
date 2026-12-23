@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ToastService } from '../../core/toast.service';
 import { BookPage } from './book';
@@ -107,6 +107,20 @@ describe('BookPage', () => {
     return { fixture, http, page: fixture.nativeElement as HTMLElement };
   }
 
+  it('deletes the whole book after the confirmation and goes back to the shelf', async () => {
+    const { page, fixture, http } = await render();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    (page.querySelector('#p06 button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const dialog = page.querySelector('app-confirm-dialog dialog') as HTMLDialogElement;
+    expect(dialog.textContent).toContain('Não dá para desfazer');
+    (dialog.querySelector('[data-variant=danger]') as HTMLButtonElement).click();
+    const req = http.expectOne('/api/books/livro-teste');
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null);
+    expect(navigate).toHaveBeenCalledWith(['/']);
+  });
+
   it('is the book settings page: title, a link to read, review, voice and files only', async () => {
     const { page } = await render();
     expect(page.querySelector('h1')?.textContent).toContain('Ajustes do livro');
@@ -122,6 +136,7 @@ describe('BookPage', () => {
       '01 Revisão do texto',
       '02 Voz',
       '03 Saída',
+      '04 Excluir o livro',
     ]);
   });
 

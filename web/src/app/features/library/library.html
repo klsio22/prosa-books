@@ -42,7 +42,7 @@
                         >
                           <span class="spine"></span>
                           <span class="face">
-                            @if (book.kind !== 'epub' && !noCover().has(book.slug)) {
+                            @if (!noCover().has(book.slug)) {
                               <img
                                 [src]="'/api/books/' + book.slug + '/cover.png'"
                                 alt=""
@@ -99,11 +99,11 @@
                       </div>
                     } @else {
                       <div class="stand">
-                        <button type="button" class="add" disabled [title]="common.notReady">
+                        <a class="add" routerLink="/adicionar">
                           <span class="plus" aria-hidden="true">+</span>
                           <span>{{ text.addBook }}</span>
                           <span class="hint">{{ text.addBookHint }}</span>
-                        </button>
+                        </a>
                       </div>
                     }
                   </div>

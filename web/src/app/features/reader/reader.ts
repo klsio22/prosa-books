@@ -898,7 +898,7 @@ export class Reader {
   /** Chapters that match the search box (part and chapter label, case and accents ignored). */
   protected visible(list: Chapter[]): Chapter[] {
     const wanted = plain(this.filter().trim());
-    return wanted ? list.filter((c) => plain(chapterLabel(c.part, c.chapter)).includes(wanted)) : list;
+    return wanted ? list.filter((c) => plain(chapterLabel(c.part, c.chapter, c.title)).includes(wanted)) : list;
   }
 
   /**

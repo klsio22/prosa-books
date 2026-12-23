@@ -21,7 +21,7 @@ This repository does **not** contain books, PDFs, extracted text or audio of boo
 | Chapter by chapter generation and joining into one MP3 | working |
 | Text from a digital PDF (no OCR) | working |
 | OCR and text cleanup (scanned PDFs) | scripts only, tuned to one book; in the app: in progress (`specs/018-text-extractors-and-epub`) |
-| Adding a book from the page, EPUB input | in progress (`specs/018-text-extractors-and-epub`) |
+| Adding a book from the page: PDF with text, EPUB without DRM | working |
 | New app: Angular, FastAPI, PostgreSQL in Docker (`./run.sh`, `specs/016-app-architecture`) | working: bookcase, reader with read along, text review beside the PDF page, voices, narration queue |
 
 ## Requirements

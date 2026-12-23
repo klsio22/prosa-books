@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, combineLatest, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { AudioFile, Book, BooksService, Chapter } from '../../core/books.service';
 import { Job, JobsService } from '../../core/jobs.service';
@@ -127,22 +127,25 @@ export class BookPage {
     return d && p ? this.api.pageUrl(d.book.slug, p) : null;
   });
   private readonly textReload = signal(0);
-  protected readonly reviewText = toSignal(
+  private readonly reviewLoaded = toSignal(
     combineLatest([toObservable(this.reviewChapter), toObservable(this.textReload)]).pipe(
       switchMap(([chapter]) => {
         const d = this.data();
         if (!chapter || !d) {
-          return of('');
+          return of({ text: '', removed: [] });
         }
         return this.api.text(d.book.slug, chapter.number).pipe(
-          map((t) => t.text),
-          catchError(() => of('')),
-          startWith(STRINGS.common.loading),
+          map((t) => ({ text: t.text, removed: t.removed ?? [] })),
+          catchError(() => of({ text: '', removed: [] })),
+          startWith({ text: STRINGS.common.loading, removed: [] }),
         );
       }),
     ),
-    { initialValue: '' },
+    { initialValue: { text: '', removed: [] as string[] } },
   );
+  protected readonly reviewText = computed(() => this.reviewLoaded().text);
+  /** What the extractor left out of this chapter (spec 018 D3). */
+  protected readonly removed = computed(() => this.reviewLoaded().removed);
 
   /** Text typed in the review panel; null while it matches the saved text. */
   protected readonly draft = signal<string | null>(null);
@@ -175,7 +178,14 @@ export class BookPage {
   protected readonly voiceName = computed(() => this.voices.find((v) => v.id === this.voice())?.name ?? this.voice());
 
   // Delete with confirmation (spec 025).
-  protected readonly confirm = signal<{ what: 'audio' | 'text'; chapter: number; label: string } | null>(null);
+  protected readonly confirm = signal<{
+    what: 'audio' | 'text' | 'book';
+    chapter: number;
+    title: string;
+    message: string;
+    action: string;
+  } | null>(null);
+  private readonly router = inject(Router);
   protected readonly deleting = signal(false);
 
   // Review text size, remembered on this computer.
@@ -245,7 +255,48 @@ export class BookPage {
   }
 
   protected askDelete(what: 'audio' | 'text', chapter: Chapter): void {
-    this.confirm.set({ what, chapter: chapter.number, label: this.chapterLabel(chapter.part, chapter.chapter) });
+    const label = this.chapterLabel(chapter.part, chapter.chapter, chapter.title);
+    const audio = what === 'audio';
+    this.confirm.set({
+      what,
+      chapter: chapter.number,
+      title: audio ? this.text.confirmDeleteAudioTitle(label) : this.text.confirmDeleteTextTitle(label),
+      message: audio ? this.text.confirmDeleteAudio : this.text.confirmDeleteText,
+      action: audio ? this.text.deleteAudio : this.text.deleteText,
+    });
+  }
+
+  protected askDeleteBook(): void {
+    const book = this.data()?.book;
+    if (book) {
+      this.confirm.set({
+        what: 'book',
+        chapter: 0,
+        title: this.text.confirmDeleteBookTitle(book.title),
+        message: this.text.confirmDeleteBook(
+          book.chaptersWithText,
+          book.chaptersWithAudio,
+          formatSeconds(book.audioSeconds),
+        ),
+        action: this.text.deleteBook,
+      });
+    }
+  }
+
+  private deleteBook(book: Book): void {
+    this.sample?.pause();
+    this.playing.set(null);
+    this.deleting.set(true);
+    this.api.deleteBook(book.slug).subscribe({
+      next: () => {
+        this.toasts.show('success', this.text.deletedBook(book.title));
+        void this.router.navigate(['/']);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.deleting.set(false);
+        this.toasts.show('error', err.status === 409 ? this.text.deleteBusy : this.text.deleteFailed);
+      },
+    });
   }
 
   protected confirmed(ok: boolean): void {
@@ -253,6 +304,10 @@ export class BookPage {
     const d = this.data();
     this.confirm.set(null);
     if (!ok || !request || !d || this.deleting()) {
+      return;
+    }
+    if (request.what === 'book') {
+      this.deleteBook(d.book);
       return;
     }
     this.deleting.set(true);
@@ -325,7 +380,7 @@ export class BookPage {
   protected movePage(step: number): void {
     const chapter = this.reviewChapter();
     const current = this.page();
-    if (!chapter || current === null) {
+    if (!chapter?.firstPage || !chapter.lastPage || current === null) {
       return;
     }
     const page = Math.min(chapter.lastPage, Math.max(chapter.firstPage, current + step));
@@ -409,7 +464,7 @@ export class BookPage {
       for (const p of saved) {
         const chapter = d.chapters.find((c) => c.audioUrl?.endsWith(`/${p.file}`));
         const book = this.fullBook();
-        const label = chapter ? this.chapterLabel(chapter.part, chapter.chapter) : book?.name === p.file ? d.book.title : null;
+        const label = chapter ? this.chapterLabel(chapter.part, chapter.chapter, chapter.title) : book?.name === p.file ? d.book.title : null;
         const src = chapter?.audioUrl ?? (book?.name === p.file ? book.url : null);
         if (label && src) {
           this.playing.set({ label, src, file: p.file, startAt: p.positionSeconds, autoplay: false });

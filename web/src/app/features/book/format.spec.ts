@@ -9,6 +9,8 @@ describe('format helpers', () => {
 
   it('labels chapters with the part in roman numerals', () => {
     expect(chapterLabel(2, 'XII')).toBe('Parte II, capítulo XII');
+    expect(chapterLabel(1, '3', 'A chegada')).toBe('A chegada');
+    expect(chapterLabel(2, '9', 'Capítulo I')).toBe('Parte II, Capítulo I');
   });
 
   it('estimates audio from words at 188 words per minute', () => {

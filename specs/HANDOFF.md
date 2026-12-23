@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 2026-12-23 by Claude Opus 5.6 (branch `feat/add-book`, stage 1). Next agent: read this file and specs/README.md.
+Updated 2026-12-23 by Claude Opus 5.6 (branch `feat/add-book`, stage 2). Next agent: read this file and specs/README.md.
 
 > **How to use this file** (for any AI or person)
 > - Read "Now" before starting. Do not redo a DONE task.
@@ -10,7 +10,7 @@ Updated 2026-12-23 by Claude Opus 5.6 (branch `feat/add-book`, stage 1). Next ag
 > - Tick the task in its spec (`specs/NNN-slug/spec.md`) too.
 
 ## Now
-- **IN PROGRESS (2026-12-23, branch `feat/add-book` from `develop`, main checkout, nothing committed yet: the owner reviews first).** Plan approved by the owner, one branch, PR into `develop` at the end, a stop for review after each stage: (1) small fixes, DONE, waiting for the review; (2) add a book from the page, PDF with text (specs 022 T3 and 018): upload up to 200 MB, chapter suggestions, editable list, general extractor, footnote filter that shows what it removed, delete a book; (3) EPUB input, and EPUB export from the settings page (018 D4); (4) scanned PDF: OCR in the job queue. Files taken: `api/audiobooks/*`, `scripts/*`, `web/src/app/features/{library,book}/*`, `web/src/app/shared/*`, `web/src/app/strings.ts`. The owner puts test EPUBs in `.tmp/add-book/`. Pause marks (020 T2, syntax accepted) are not in this branch.
+- **IN PROGRESS (2026-12-23, branch `feat/add-book` from `develop`, main checkout, stages 1 and 2 committed, not pushed).** Plan approved by the owner, one branch, PR into `develop` at the end, a stop for review after each stage: (1) small fixes, DONE; (2) add a book from the page, PDF with text and EPUB (specs 022 T3 and 018), delete a book, DONE; (3) NEXT: EPUB export from the settings page (018 D4); (4) scanned PDF: OCR in the job queue. Files taken: `api/audiobooks/*`, `scripts/*`, `web/src/app/features/{library,book}/*`, `web/src/app/shared/*`, `web/src/app/strings.ts`. The owner puts test EPUBs in `.tmp/add-book/`. Pause marks (020 T2, syntax accepted) are not in this branch.
 - Everything of `feat/reader-interface` (specs 020, 027, 028) is merged into `develop` (PR 23) and `main` (PR 24). The old folder `livros/` is gone.
 - Books mount (2026-12-23): `docker-compose.yml` uses the long bind syntax with `create_host_path: false`. The project is on an external disk; at boot Docker started the containers before it was mounted, created an empty `/path/to/disk` as root, and the disk was mounted as `disk1`. Now the containers fail instead: mount the disk and run `./run.sh`. Checked with a throwaway project (missing folder on create and on start: error, no folder created).
 - Browser checks: they must not press play or turn pages on the owner's book without putting the saved position back (table `playback_positions`).
@@ -30,10 +30,18 @@ Updated 2026-12-23 by Claude Opus 5.6 (branch `feat/add-book`, stage 1). Next ag
 
 ## Tasks
 
+### 2026-12-23 · 018, 022 T3 · feat/add-book, stage 2: add a book (PDF with text, EPUB), delete a book · DONE (owner reviews) · Claude Opus 5.6
+- Done: page `/adicionar`, API `adding.py`, scripts `pdf_chapters.py`, `epub_text.py`, `text_filter.py`, `pdf_text.py` rewritten for other books, "Excluir livro", removed pieces shown in the review, EPUB books without page images in the settings page and the reader. Details in the logs of specs 018 and 022. No new dependency.
+- Files: `api/audiobooks/{adding,books,deleting,main,storage,titles,writing}.py`, `api/tests/{makers,test_adding,test_extractors,test_books,test_titles,test_writing}.py`, `scripts/*`, `.github/workflows/ci.yml` (poppler for the tests), `web/src/app/features/{add,book,library,reader}/*`, `web/src/app/{app.css,app.routes.ts,strings.ts}`, `web/src/app/core/books.service.ts`, `web/src/app/shared/confirm-dialog.ts`, docs.
+- Commits/branch: `feat/add-book`, the commits right after `522d9c0`.
+- How I checked: pytest 202, Vitest 79, ruff clean, `ng build` with no warnings; the 50 chapters of "O Idiota" identical to the old script (`.tmp/add-book/regress.py`); scripts also run in the app image; Playwright `.tmp/ux-check/stage2.mjs` (pdf, dark, phone) on an isolated library (uvicorn on 8770, `ng serve` on 4301, test database): axe no violations, screenshots in `.tmp/add-book/stage2/`.
+- Missing: owner review with real EPUBs; `./run.sh` to put it in the running app; EPUB export; OCR.
+- Watch out: a shared `appButton` with a template reference needs `{ read: ElementRef }` in `viewChild` (that is what broke the focus of the confirmation dialog).
+
 ### 2026-12-23 · 013, 016, 024, 027, 028 · feat/add-book, stage 1: small fixes · DONE (owner reviews) · Claude Opus 5.6
 - Done: scripts and options renamed to English (messages stay in Portuguese); shared `[appMenu]`, `[appSidePanel]`, `app-status`, `[appCard]`; reader link "Ajustes do livro"; statuses, README and this file brought up to date. Found and fixed: `/api/books/{slug}/reading` answered 500 on the owner's database, because migration 0005 had run there before the `paragraph` column was added to it; migration `0006_reading_places_paragraph` adds it.
 - Files: `scripts/*`, `run.sh`, `api/audiobooks/{config,joining,worker,writing}.py`, `api/audiobooks/migrations/versions/0006_reading_places_paragraph.py`, `api/tests/*`, `web/src/app/shared/{menu,side-panel,status-pill,card,panels.spec}.ts`, `web/src/app/{app.*,strings.ts}`, `web/src/app/features/{reader,book}/*`, `web/src/styles.css`, docs.
-- Commits/branch: none yet, `feat/add-book`.
+- Commits/branch: `5f71c24`, `4b897ed`, `2d75328`, `522d9c0`, `feat/add-book`.
 - How I checked: ruff clean; pytest 170; `ng build` with no warnings; Vitest 72; chapter 1 extracted with the old and the new script: identical; Playwright `.tmp/ux-check/stage1.mjs` and `stage1b.mjs`: axe no violations. Screenshots in `.tmp/add-book/stage1/`.
 - Missing: owner review; `./run.sh` to put it in the running app and apply migration 0006.
 - Watch out: never change a migration that may have run anywhere: write a new one.

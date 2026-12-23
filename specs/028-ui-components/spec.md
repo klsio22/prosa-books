@@ -1,6 +1,6 @@
 # 028: Shared UI components (buttons first)
 
-Status: IN PROGRESS (2026-12-23). T1 to T4 merged (PR 23); T6 built on branch `feat/add-book`, uncommitted; the owner reviews (T5).
+Status: IN PROGRESS (2026-12-23). T1 to T4 merged (PR 23); T6 built on branch `feat/add-book`; the owner reviews (T5).
 Depends on: 022 (Angular app), 025 (usability and accessibility), 027 (reader style)
 Where to run: `web/src/app/shared/` (components), every page that uses them
 

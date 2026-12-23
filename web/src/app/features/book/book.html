@@ -36,6 +36,9 @@
         <li>
           <a routerLink="." fragment="p05"><span class="num">03</span> {{ text.p05 }}</a>
         </li>
+        <li>
+          <a routerLink="." fragment="p06"><span class="num">04</span> {{ text.p06 }}</a>
+        </li>
       </ol>
     </nav>
 
@@ -44,19 +47,24 @@
         <h2 id="h03"><span class="num">01</span> {{ text.p03 }}</h2>
         @if (reviewChapter(); as rc) {
           <!-- Two equal columns on three shared rows: top line, the page and the text (same height), controls. -->
-          <div class="review">
+          <!-- An EPUB has no pages to show: only the text. -->
+          <ng-template #pick>
+            <label class="pick">
+              {{ text.reviewChapter }}:
+              <select (change)="chooseReview($event)">
+                @for (c of withText(); track c.number) {
+                  <option [value]="c.number" [selected]="c.number === rc.number">
+                    {{ chapterLabel(c.part, c.chapter, c.title) }}
+                  </option>
+                }
+              </select>
+            </label>
+          </ng-template>
+          <div class="review" [class.solo]="!rc.firstPage">
+            @if (rc.firstPage && rc.lastPage) {
             <div class="col">
               <div class="col-top">
-                <label class="pick">
-                  {{ text.reviewChapter }}:
-                  <select (change)="chooseReview($event)">
-                    @for (c of withText(); track c.number) {
-                      <option [value]="c.number" [selected]="c.number === rc.number">
-                        {{ chapterLabel(c.part, c.chapter) }}
-                      </option>
-                    }
-                  </select>
-                </label>
+                <ng-container *ngTemplateOutlet="pick" />
                 <span class="col-label">{{ text.pageLabel(page() ?? rc.firstPage, rc.firstPage, rc.lastPage) }}</span>
               </div>
               <div class="box page-box">
@@ -74,8 +82,12 @@
                 </button>
               </div>
             </div>
+            }
             <div class="col">
               <div class="col-top">
+                @if (!rc.firstPage) {
+                  <ng-container *ngTemplateOutlet="pick" />
+                }
                 <label class="col-label" for="chapter-text">{{ text.reviewText }}</label>
                 <app-stepper
                   class="size"
@@ -132,6 +144,18 @@
               </div>
             </div>
           </div>
+          @if (removed().length) {
+            <!-- Never removed in silence (spec 018 D3). -->
+            <details class="removed">
+              <summary>{{ text.removed(removed().length) }}</summary>
+              <p class="muted">{{ text.removedNote }}</p>
+              <ul>
+                @for (line of removed(); track $index) {
+                  <li>{{ line }}</li>
+                }
+              </ul>
+            </details>
+          }
         } @else {
           <p class="muted">{{ text.noTextYet }}</p>
         }
@@ -197,7 +221,7 @@
             <li class="track">
               <div class="track-row">
                 <span class="num">{{ c.number < 10 ? '0' + c.number : c.number }}</span>
-                <span class="t-name">{{ chapterLabel(c.part, c.chapter) }}</span>
+                <span class="t-name">{{ chapterLabel(c.part, c.chapter, c.title) }}</span>
                 <span class="spacer"></span>
                 <span class="n">{{ c.audioSeconds ? formatSeconds(c.audioSeconds) : '' }}</span>
                 @if (c.audioUrl; as url) {
@@ -207,7 +231,7 @@
                     appButton
                     size="sm"
                     variant="danger-outline"
-                    [attr.aria-label]="text.deleteAudio + ': ' + chapterLabel(c.part, c.chapter)"
+                    [attr.aria-label]="text.deleteAudio + ': ' + chapterLabel(c.part, c.chapter, c.title)"
                     (click)="askDelete('audio', c)"
                   >
                     {{ text.deleteAudio }}
@@ -267,14 +291,32 @@
           }
         </ng-template>
       </section>
+
+      <section appCard id="p06" aria-labelledby="h06">
+        <h2 id="h06"><span class="num">04</span> {{ text.p06 }}</h2>
+        <p>{{ text.deleteBookNote }}</p>
+        <button
+          type="button"
+          appButton
+          variant="danger-outline"
+          [disabled]="deleting() || !!activeJob()"
+          [attr.aria-describedby]="activeJob() ? 'delete-reason' : null"
+          (click)="askDeleteBook()"
+        >
+          {{ text.deleteBook }}
+        </button>
+        @if (activeJob()) {
+          <p class="reason" id="delete-reason">{{ text.reasonJobRunning }}</p>
+        }
+      </section>
     </div>
   </div>
 
   @if (confirm(); as c) {
     <app-confirm-dialog
-      [title]="c.what === 'audio' ? text.confirmDeleteAudioTitle(c.label) : text.confirmDeleteTextTitle(c.label)"
-      [message]="c.what === 'audio' ? text.confirmDeleteAudio : text.confirmDeleteText"
-      [confirmLabel]="c.what === 'audio' ? text.deleteAudio : text.deleteText"
+      [title]="c.title"
+      [message]="c.message"
+      [confirmLabel]="c.action"
       (done)="confirmed($event)"
     />
   }
