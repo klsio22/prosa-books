@@ -8,25 +8,25 @@ All scripts print their options with `-h` (shell scripts) or `--help` (Python sc
 
 ```
 PDF → page images → OCR → clean text → voice → MP3 per chapter → one MP3 for the book
-      (pdftoppm)   (ocr_paginas_tesseract.py)  (limpar_ocr.py)  (texto_para_mp3_kokoro.py)  (juntar_mp3.sh)
+      (pdftoppm)   (ocr_pages.py)  (clean_ocr.py)  (narrate_kokoro.py)  (join_mp3.sh)
 ```
 
 If the PDF already has a good text layer (it was made from a text file, not scanned), skip the images and OCR:
 
 ```
 PDF with text → clean text → voice → MP3 per chapter → one MP3 for the book
-  (pdf_texto.py)
+  (pdf_text.py)
 ```
 
 Check first: `pdftotext -f 20 -l 20 book.pdf -` prints readable text if the layer is good.
 
-`gerar_livro.sh` runs the last two steps for a whole book. The first steps are still run one by one (spec 009 will join them into one command).
+`generate_book.sh` runs the last two steps for a whole book. The first steps are run one by one, or from the page.
 
 ## What is OCR?
 
 OCR (optical character recognition) reads the letters in an **image** and gives you **text**. It is needed here because the text layer of some PDFs is scrambled: copying text gives garbage even though the page looks fine. OCR ignores that layer and reads what is drawn on the page.
 
-It works on any image with printed text (screenshots, scanned pages, photos of documents). It does not depend on this project. Quality depends on the image: it is good with sharp, high contrast printed text, and poor with handwriting, dark or tilted photos, tables and multi column pages. The reader needs the language: here it is set to Portuguese (`-l por` in `ocr_paginas_tesseract.py`).
+It works on any image with printed text (screenshots, scanned pages, photos of documents). It does not depend on this project. Quality depends on the image: it is good with sharp, high contrast printed text, and poor with handwriting, dark or tilted photos, tables and multi column pages. The reader needs the language: here it is set to Portuguese (`-l por` in `ocr_pages.py`).
 
 OCR is never perfect. Typical errors seen in this project: commas read as semicolons, `0` instead of `o`, capital `I` instead of `l` (`Ihe` for `lhe`), and small words dropped. Always review the text before narrating.
 
@@ -36,53 +36,71 @@ The app (Angular, FastAPI, PostgreSQL) is started by `./run.sh` with Docker (spe
 
 ## Scripts
 
-### `pdf_texto.py` (Python, pdftotext): text from a PDF that already has text
-For PDFs with a real text layer (made from Word or similar, not scanned). No OCR, so the words are exact. Runs `pdftotext -layout` on a page range, drops running headers written with spaced letters (`O   I D I O T A`, `C A P Í T U L O`), page numbers and the lone Roman chapter number, splits paragraphs by the indent of their first line and joins the lines. Output: one paragraph per line, UTF-8, ready for `texto_para_mp3_kokoro.py`.
+### `pdf_text.py` (Python, pdftotext): text from a PDF that already has text
+For PDFs with a real text layer (made from Word or similar, not scanned). No OCR, so the words are exact. Runs `pdftotext -layout` on a page range; drops running headers and footers, page numbers, headings with spaced letters (`C A P Í T U L O`), footnotes, links and note markers; joins words cut at the end of lines; splits paragraphs by the indent of their first line or, in books without indents, by blank lines. Output: one paragraph per line, UTF-8, ready for `narrate_kokoro.py`.
 
 ```bash
-./run.sh script pdf_texto.py /app/books/o-idiota/o-idiota.pdf --de 20 --ate 36 \
-  --saida /app/books/o-idiota/text/chapter01.txt --titulo "Capítulo um."
+./run.sh script pdf_text.py /app/books/o-idiota/source/o-idiota.pdf --from 20 --to 36 \
+  --output /app/books/o-idiota/text/chapter01.txt --title "Capítulo um."
 ```
-Options: `--titulo` (first spoken line), `--sobrescrever` (replace an existing output). It warns when the range holds more than one chapter title and stops when the pages have almost no text (scanned PDF: use OCR). `pdftotext` is in the image. Tuned to books whose paragraphs start with an indent; check the paragraph count against the PDF.
+Options: `--title` (first spoken line), `--start-title` and `--stop-title` (the chapter starts or ends inside a page, at this printed heading), `--removed` (file with what was taken out), `--overwrite`. It stops when the pages have almost no text (scanned PDF: use OCR). Not made for pages in two columns.
 
-### `ocr_paginas_tesseract.py` (Python, tesseract): the OCR the project uses
-Renders PDF pages to images (200 dpi) and runs tesseract in Portuguese. Saves one JSON per page (text boxes with positions) for `limpar_ocr.py`. About 4 s per page. Pages already done are skipped.
+### `pdf_chapters.py` (Python, poppler): suggest the chapters of a PDF
+Prints JSON with the kind (`pdf-text` or `pdf-scan`), title, author, pages and chapters with their page ranges. The chapters come from the outline of the PDF or, without one, from the lines that look like headings. The page "Adicionar livro" runs it.
 
 ```bash
-./run.sh script ocr_paginas_tesseract.py /app/books/<book>/<book>.pdf 2 12 /tmp/paginas /app/books/<book>/ocr/json
+./run.sh script pdf_chapters.py /app/books/o-idiota/source/o-idiota.pdf
+```
+
+### `epub_text.py` (Python, no extra packages): chapters and text of an EPUB
+`--list` prints JSON with title, author and the entries of the table of contents; `--item N` writes the text of one entry. The file is untrusted: read in memory, with limits on entries and sizes, no XML entities, never unpacked to disk. Books with DRM are refused.
+
+```bash
+./run.sh script epub_text.py /app/books/<book>/source/<book>.epub --list
+./run.sh script epub_text.py /app/books/<book>/source/<book>.epub --item 3 --output /tmp/a.txt --title "Capítulo um."
+```
+
+### `text_filter.py` (Python module)
+What the two extractors take out of the text (links, e-mail addresses, emoji, note markers, footnotes). Every piece is returned, and the review page lists it.
+
+### `ocr_pages.py` (Python, tesseract): the OCR the project uses
+Renders PDF pages to images (200 dpi) and runs tesseract in Portuguese. Saves one JSON per page (text boxes with positions) for `clean_ocr.py`. About 4 s per page. Pages already done are skipped.
+
+```bash
+./run.sh script ocr_pages.py /app/books/<book>/source/<book>.pdf 2 12 /tmp/paginas /app/books/<book>/ocr/json
 ```
 Tesseract with Portuguese data is in the image.
 
-### `limpar_ocr.py` (Python, no extra packages)
+### `clean_ocr.py` (Python, no extra packages)
 Turns the OCR JSON into clean text, one paragraph per line: groups boxes into lines, drops page numbers, headers and footnotes, splits paragraphs by the indentation of the first line, joins lines, and fixes common OCR errors. It stops at the marker of the next chapter.
 
 ```bash
-./run.sh script limpar_ocr.py --json /app/books/<book>/ocr/json --de 2 --ate 12 \
-  --bruto /app/books/<book>/ocr/capitulo01.bruto.txt \
-  --saida /app/books/<book>/text/chapter01.txt \
-  --titulo "Capítulo um." --fim 2
+./run.sh script clean_ocr.py --json /app/books/<book>/ocr/json --from 2 --to 12 \
+  --raw /app/books/<book>/ocr/capitulo01.bruto.txt \
+  --output /app/books/<book>/text/chapter01.txt \
+  --title "Capítulo um." --stop-marker 2
 ```
-`--fim 2` means "stop at the marker `— 2 —`". `--inicio 2` means "ignore everything before the marker `— 2 —`" (a chapter that starts in the middle of a page). `--bruto` also saves the raw lines per page, to compare with the final text. This script is tuned to the layout of one book (A4, indented paragraphs); other layouts may need changes.
+`--stop-marker 2` means "stop at the marker `— 2 —`". `--start-marker 2` means "ignore everything before the marker `— 2 —`" (a chapter that starts in the middle of a page). `--raw` also saves the raw lines per page, to compare with the final text. This script is tuned to the layout of one book (A4, indented paragraphs); other layouts may need changes.
 
-### `texto_para_mp3_kokoro.py` (Python, Kokoro)
+### `narrate_kokoro.py` (Python, Kokoro)
 Converts every `.txt` of a folder into an MP3, in alphabetical order. One paragraph per line; a short pause between paragraphs. Finished chapters are skipped. A chapter is written as `.parcial.mp3` and renamed only at the end, so an interrupted chapter never looks finished.
 
 ```bash
-./run.sh script texto_para_mp3_kokoro.py /app/books/o-idiota/texto \
-  --saida /app/books/o-idiota/audio/capitulos --voz pm_santa --autor "Autor" --livro "Título"
+./run.sh script narrate_kokoro.py /app/books/o-idiota/text \
+  --output /app/books/o-idiota/audio/chapters --voice pm_santa --author "Autor" --book "Título"
 ```
-Options: `--voz` (default `pm_santa`), `--velocidade` (1.0), `--pausa` (0.7 s), `--bitrate` (64k).
+Options: `--voice` (default `pm_santa`), `--speed` (1.0), `--pause` (0.7 s), `--bitrate` (64k).
 
-### `juntar_mp3.sh` (Bash, ffmpeg)
+### `join_mp3.sh` (Bash, ffmpeg)
 Joins all MP3 files of a folder, in alphabetical order, into one MP3 without re-encoding. Ignores `.parcial.mp3`.
 
 ```bash
-./run.sh script juntar_mp3.sh /app/books/o-idiota/audio/chapters /app/books/o-idiota/audio/o-idiota-full.mp3 -f
+./run.sh script join_mp3.sh /app/books/o-idiota/audio/chapters /app/books/o-idiota/audio/o-idiota-full.mp3 -f
 ```
 Options: `-t` title, `-a` author, `-l` album, `-f` overwrite.
 
-### `gerar_livro.sh` (Bash)
-Runs `texto_para_mp3_kokoro.py` and then `juntar_mp3.sh` for one book. Accepts the book folder name inside the books folder (`BOOKS_DIR`, `/app/books` in the image) or a path. Resumes where it stopped.
+### `generate_book.sh` (Bash)
+Runs `narrate_kokoro.py` and then `join_mp3.sh` for one book. Accepts the book folder name inside the books folder (`BOOKS_DIR`, `/app/books` in the image) or a path. Resumes where it stopped.
 
 ```bash
 ./run.sh generate o-idiota -a "Dostoiévski" -l "O Idiota"
@@ -107,30 +125,30 @@ Times each sentence of a narrated chapter, for read along (spec 020 and 027). Wh
 ```
 `--model` is a folder downloaded by `./run.sh` (`/models/whisper/small` or `/models/whisper/medium`).
 
-### `wav_para_mp3.sh` (Bash, ffmpeg)
+### `wav_to_mp3.sh` (Bash, ffmpeg)
 Converts one WAV, or every WAV of a folder, to MP3 (mono, 64 kbps by default).
 
 ```bash
-scripts/wav_para_mp3.sh sample.wav -t "Title" -a "Author" -l "Book"
-scripts/wav_para_mp3.sh some/folder -o other/folder -b 96k
+scripts/wav_to_mp3.sh sample.wav -t "Title" -a "Author" -l "Book"
+scripts/wav_to_mp3.sh some/folder -o other/folder -b 96k
 ```
 Options: `-o` output, `-b` quality, `-t`/`-a`/`-l` tags, `-f` overwrite.
 
-### `kokoro_amostra.py` (Python, Kokoro)
+### `kokoro_sample.py` (Python, Kokoro)
 Makes one sample WAV per Kokoro pt-BR voice (`pf_dora`, `pm_alex`, `pm_santa`) from a text file, to compare voices.
 
 ```bash
-./run.sh script kokoro_amostra.py <text.txt> <output folder>
+./run.sh script kokoro_sample.py <text.txt> <output folder>
 ```
 
-### `kokoro_tempo.py` (Python, Kokoro)
+### `kokoro_benchmark.py` (Python, Kokoro)
 Measures how fast Kokoro runs on this machine (seconds of audio per second of work), to estimate how long a book takes.
 
 ```bash
-./run.sh script kokoro_tempo.py <text.txt>
+./run.sh script kokoro_benchmark.py <text.txt>
 ```
 
 ## Notes
 - Every script runs inside the app image, which has Kokoro, tesseract, poppler and ffmpeg: `./run.sh script <name> [args]` (or `./run.sh generate` for a whole book). Inside the container the scripts are in `/app/scripts` and the books folder (`BOOKS_HOST_DIR` in `.env`) is `/app/books`. Paths given to a script are container paths. `/tmp` is temporary: it is gone when the command ends.
-- EasyOCR (`ocr_paginas.py`) and Piper were removed on 2026-12-22 (owner's decision): tesseract is the OCR and Kokoro the only voice engine.
+- EasyOCR (its script) and Piper were removed on 2026-12-22 (owner's decision): tesseract is the OCR and Kokoro the only voice engine.
 - Never put books in the repository. Book files live in the books folder (`books/`), which git ignores.

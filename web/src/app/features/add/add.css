@@ -1,0 +1,242 @@
+.back {
+  display: inline-flex;
+}
+
+h1 {
+  margin: 0.75rem 0;
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+/* ---------- Choosing the file ---------- */
+.drop {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.5rem;
+  min-height: 16rem;
+  border: 2px dashed var(--muted);
+  text-align: center;
+}
+
+.drop.over {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.drop p {
+  margin: 0;
+}
+
+.error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+progress {
+  width: min(20rem, 100%);
+  accent-color: var(--accent);
+}
+
+/* ---------- Correcting it ---------- */
+.form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.data {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.data label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+input:not([type='file']) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.625rem;
+  font: inherit;
+  font-weight: 400;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--muted);
+  border-radius: 0.5rem;
+}
+
+.columns {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.columns.with-page {
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 26rem);
+  align-items: start;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  padding: 0.25rem 0.375rem;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+td {
+  padding: 0.25rem 0.375rem;
+}
+
+td input[type='number'] {
+  width: 5.5rem;
+}
+
+.n {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.bad input[type='number'] {
+  border-color: var(--danger);
+}
+
+.more {
+  margin-top: 0.75rem;
+}
+
+.preview {
+  /* The page stays in sight while the list scrolls, under the app bar. */
+  position: sticky;
+  top: 4.5rem;
+}
+
+.preview img {
+  display: block;
+  width: 100%;
+  height: min(70vh, 38rem);
+  object-fit: contain;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.page-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.page-nav label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.page-nav input {
+  width: 5.5rem;
+}
+
+.save {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 0;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 64rem) {
+  .columns.with-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The page first, small and in sight, then the list. */
+  .preview {
+    position: static;
+    order: -1;
+  }
+
+  .preview img {
+    height: 45vh;
+  }
+}
+
+/* Phone: each chapter is a small block, with the names of the columns beside the numbers. */
+@media (max-width: 40rem) {
+  table,
+  tbody {
+    display: block;
+  }
+
+  thead {
+    display: none;
+  }
+
+  tr {
+    display: grid;
+    grid-template-columns: 2rem repeat(3, minmax(0, 1fr)) 2.5rem;
+    align-items: end;
+    gap: 0.25rem 0.5rem;
+    padding: 0.625rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  td {
+    padding: 0;
+  }
+
+  .t {
+    grid-column: 2 / -1;
+  }
+
+  td[data-label] {
+    display: grid;
+    font-size: 0.875rem;
+  }
+
+  td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+  }
+
+  td[data-label]:nth-of-type(3) {
+    grid-column: 2;
+  }
+
+  td input[type='number'] {
+    width: 100%;
+  }
+
+  .x {
+    grid-column: -2;
+  }
+}

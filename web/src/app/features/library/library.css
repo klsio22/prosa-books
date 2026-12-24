@@ -301,7 +301,14 @@
   color: var(--wall-ink);
   font: inherit;
   text-align: center;
-  cursor: not-allowed;
+  text-decoration: none;
+  /* The box around the books lets the pointer through (see .box). */
+  pointer-events: auto;
+}
+
+.add:hover {
+  background: color-mix(in srgb, var(--wall-ink) 14%, transparent);
+  border-style: solid;
 }
 
 @media (max-width: 40rem) {

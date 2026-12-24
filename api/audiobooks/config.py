@@ -20,7 +20,7 @@ class Settings:
     # Book folders (bind mount of BOOKS_HOST_DIR) and generated voice samples (models volume).
     books_dir: Path = Path("/app/books")
     samples_dir: Path = Path("/models/samples")
-    # Project scripts (pdf_texto.py and friends).
+    # Project scripts (pdf_text.py and friends).
     scripts_dir: Path = Path("/app/scripts")
 
     @classmethod

@@ -26,6 +26,10 @@ def book_download_name(title: str) -> str:
     return f"{slugify(title)}_completo.mp3"
 
 
+def epub_download_name(title: str) -> str:
+    return f"{slugify(title)}.epub"
+
+
 def download_name(title: str, file_name: str, kind: str) -> str:
     """Name for a file found in the book's audio folders."""
     if kind == "book":

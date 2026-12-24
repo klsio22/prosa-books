@@ -30,7 +30,7 @@ FAKE_CHECK = textwrap.dedent(
     ap.add_argument("--progress", action="store_true")
     a = ap.parse_args()
     for p in (10, 60, 99):
-        print(f"@progresso {p}", flush=True)
+        print(f"@progress {p}", flush=True)
     sentence = {"p": 0, "s": 0, "text": "x", "start": 0, "end": 1}
     doc = {"version": 1, "model": pathlib.Path(a.model).name, "sentences": [sentence]}
     pathlib.Path(a.timing).write_text(json.dumps(doc))

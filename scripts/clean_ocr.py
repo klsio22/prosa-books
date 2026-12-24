@@ -2,13 +2,13 @@
 """Transforma o JSON do OCR (EasyOCR) em texto limpo: um parágrafo por linha.
 
 Uso:
-  python3 -I scripts/limpar_ocr.py --json <pasta-json> --de 2 --ate 12 \
-      --bruto <saida-bruto.txt> --saida <capitulo.txt> --titulo "Capítulo um." --fim 2
+  python3 -I scripts/clean_ocr.py --json <pasta-json> --from 2 --to 12 \
+      --raw <saida-bruto.txt> --output <capitulo.txt> --title "Capítulo um." --stop-marker 2
 
 Passos: agrupa caixas em linhas, tira número de página e cabeçalhos, separa parágrafos
 pela indentação da primeira linha, junta linhas e corrige erros típicos do OCR.
---inicio N: ignora tudo até o marcador "— N —" (capítulo que começa no meio da página).
---fim N: para ao achar o marcador "— N —" (início do próximo capítulo).
+--start-marker N: ignora tudo até o marcador "— N —" (capítulo que começa no meio da página).
+--stop-marker N: para ao achar o marcador "— N —" (início do próximo capítulo).
 """
 import argparse
 import json
@@ -64,19 +64,19 @@ def corrigir(texto: str) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", type=Path, required=True)
-    ap.add_argument("--de", type=int, required=True)
-    ap.add_argument("--ate", type=int, required=True)
-    ap.add_argument("--bruto", type=Path, required=True)
-    ap.add_argument("--saida", type=Path, required=True)
-    ap.add_argument("--titulo", default="")
-    ap.add_argument("--fim", type=int, default=0, help="parar no marcador '— N —'")
-    ap.add_argument("--inicio", type=int, default=0, help="começar depois do marcador '— N —' (capítulo que começa no meio da página)")
+    ap.add_argument("--from", dest="first", type=int, required=True)
+    ap.add_argument("--to", dest="last", type=int, required=True)
+    ap.add_argument("--raw", type=Path, required=True)
+    ap.add_argument("--output", type=Path, required=True)
+    ap.add_argument("--title", default="")
+    ap.add_argument("--stop-marker", type=int, default=0, help="parar no marcador '— N —'")
+    ap.add_argument("--start-marker", type=int, default=0, help="começar depois do marcador '— N —' (capítulo que começa no meio da página)")
     args = ap.parse_args()
 
     bruto, paragrafos, atual = [], [], []
     parar = False
-    iniciou = not args.inicio
-    for n in range(args.de, args.ate + 1):
+    iniciou = not args.start_marker
+    for n in range(args.first, args.last + 1):
         arq = args.json / f"p{n:03d}.json"
         if not arq.exists():
             print(f"Falta o OCR da página {n}: {arq}", file=sys.stderr)
@@ -96,9 +96,9 @@ def main() -> int:
                 # número solto no meio da página: o OCR perdeu os traços de "— N —"
                 num = int(t)
             if num is not None:
-                if not iniciou and num == args.inicio:
+                if not iniciou and num == args.start_marker:
                     iniciou = True
-                elif iniciou and args.fim and num == args.fim:
+                elif iniciou and args.stop_marker and num == args.stop_marker:
                     parar = True
                     break
                 continue
@@ -129,12 +129,12 @@ def main() -> int:
                 texto += (" " if texto else "") + linha
         finais.append(corrigir(texto))
 
-    if args.titulo:
-        finais.insert(0, args.titulo)
-    args.bruto.parent.mkdir(parents=True, exist_ok=True)
-    args.saida.parent.mkdir(parents=True, exist_ok=True)
-    args.bruto.write_text("\n".join(bruto) + "\n", encoding="utf-8")
-    args.saida.write_text("\n".join(f for f in finais if f) + "\n", encoding="utf-8")
+    if args.title:
+        finais.insert(0, args.title)
+    args.raw.parent.mkdir(parents=True, exist_ok=True)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.raw.write_text("\n".join(bruto) + "\n", encoding="utf-8")
+    args.output.write_text("\n".join(f for f in finais if f) + "\n", encoding="utf-8")
     palavras = sum(len(f.split()) for f in finais)
     print(f"{len(finais)} parágrafos, {palavras} palavras. Fim do capítulo encontrado: {parar}")
     return 0

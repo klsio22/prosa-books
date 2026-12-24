@@ -34,7 +34,7 @@ def setup(tmp_path: Path, web_dir: Path, pg_url: str):
     (book / "audio" / "livro-teste-full.mp3").write_bytes(b"ID3 old")
     scripts = tmp_path / "scripts"
     scripts.mkdir()
-    join = scripts / "juntar_mp3.sh"
+    join = scripts / "join_mp3.sh"
     join.write_text(FAKE_JOIN, encoding="utf-8")
     join.chmod(0o755)
     settings = Settings(

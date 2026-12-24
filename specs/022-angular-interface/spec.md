@@ -1,6 +1,6 @@
 # 022: Angular interface
 
-Status: IN PROGRESS (2026-12-22). The screens show only real data from the API (library, book facts, chapters by part, text beside the PDF page, audio, voice samples); actions that need the backend (add book, extract, save, generate, job bar) are disabled until it exists.
+Status: IN PROGRESS (2026-12-23). Upload (T3) built on `feat/add-book`; the owner tries it (T7).
 Depends on: 016 (API), 018 (extractors and chapter suggestions), 019 (voices). Spec 020 (subtitles, pause marks, Whisper check) is deferred: the player and the review screen are built without it and get its parts later.
 Where to run: `web/` (Angular project)
 
@@ -46,7 +46,7 @@ Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast 
 ## Tasks
 - [x] T1. Static mockup; owner review (D2, D3). Reviewed in PR 10; then replaced by real data. Mockup built on branch `feat/angular-mockup`; waiting for the owner's review.
 - [x] T2. Angular project, routing, API client, SSE service (SSE and API clients done in PRs 11 to 13). Done: project (Angular 22.3, CLI 22.3.2, zoneless, Vitest, no SSR), router, `HttpClient` with `withFetch()`, health service, strings in `src/app/strings.ts`, `ng serve` proxy to the API. Missing: SSE service and the API clients for books and jobs (with the backend).
-- [ ] T3. Library and upload. Library done (PR 11); upload of a new book missing.
+- [x] T3. Library and upload (`/adicionar`, 2026-12-23).
 - [x] T4. Panels 01 and 02 (PRs 11, 12).
 - [x] T5. Panel 03 (review, PR 12). "Marcar como revisado" is still missing.
 - [x] T6. Panels 04 and 05 and the player (PRs 13 to 15).
@@ -64,3 +64,4 @@ Quality: keyboard navigation, visible focus, `aria-live` for progress, contrast 
 - 2026-12-22: panel 02 "Extrair texto dos selecionados" and panel 03 "Salvar" work (branch `feat/extract-and-save-text`): option to replace existing texts (with a backup), success, warning and error toasts, the page reloads the chapter list without flashing. An HTTP interceptor adds the protection header to every changing request. "Marcar como revisado" still waits for a place to store the review state. 29 Vitest tests pass.
 - 2026-12-22: panel 05 "Gerar áudio" works (branch `feat/narration-jobs`): it narrates the chapters selected in panel 02 that have text and no audio, with the voice and speed of panel 04; `JobsService` follows `/api/events` with `EventSource`; a sticky job bar shows the message ("Capítulo 2: parágrafo 4 de 86"), the percentage and a cancel button; toasts when a job ends, fails or is cancelled, and the chapter list reloads to show the new audio. 31 Vitest tests pass.
 - 2026-12-22: wide and responsive layout (owner's request; branch `feat/wide-responsive-layout`): app width up to 112rem with fluid padding, steps column 12.5rem, review panel with the page and the text side by side at equal height, page image limited to the screen height and rendered at 150 dpi (cache name includes the dpi), larger text in the editor; breakpoints at 64rem (steps as a row) and 48rem (one column); fixed a page overflow on phones caused by the chapter table. Screenshots with puppeteer-core and the local Chrome at 1920, 1366, 768 and 390 px.
+- 2026-12-23: T3 upload done on `feat/add-book`. Page `/adicionar` (choose or drop a file, title, author, editable chapters beside the PDF page, what to correct said next to the button), then the texts are extracted with progress and the reader opens. API `api/audiobooks/adding.py`: `POST /api/uploads` (raw body, 200 MB, kind by content), page previews, `POST /api/books`; unfinished uploads live in `books/.uploads/` and go after a day. "Excluir livro" on the settings page (`DELETE /api/books/{slug}`, with confirmation, refused during a job). `book.json` chapters gained `title` and `item`; pages are optional (EPUB). Fixed on the way: the confirmation dialog did not put the focus on "Cancelar" since spec 028; the app bar was 6 px too wide at 390 px.

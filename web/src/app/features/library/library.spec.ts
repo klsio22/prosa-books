@@ -64,12 +64,18 @@ describe('Library', () => {
       h.expectOne('/api/books').flush([BOOK, { ...BOOK, slug: 'epub', kind: 'epub' }]),
     );
     const covers = page.querySelectorAll('a.book');
-    expect(covers[1].querySelector('img')).toBeNull();
-    expect(covers[1].textContent).toContain('Livro de teste');
+    // An EPUB without a cover answers 404, like a PDF whose page could not be drawn.
+    expect(covers[1].querySelector('img')?.getAttribute('src')).toBe('/api/books/epub/cover.png');
     covers[0].querySelector('img')?.dispatchEvent(new Event('error'));
     await new Promise((r) => setTimeout(r));
     (TestBed.inject(ApplicationRef) as ApplicationRef).tick();
     expect(covers[0].querySelector('img')).toBeNull();
+    expect(covers[0].textContent).toContain('Livro de teste');
+  });
+
+  it('offers to add a book', async () => {
+    const page = await render((h) => h.expectOne('/api/books').flush([]));
+    expect(page.querySelector('a.add')?.getAttribute('href')).toBe('/adicionar');
   });
 
   it('says when the folder has no books', async () => {

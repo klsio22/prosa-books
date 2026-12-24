@@ -4,8 +4,10 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from audiobooks.config import Settings
+from audiobooks.database import engine_for, migrate
 from audiobooks.main import create_app
 
 from .test_reviews import WRITE, make_book
@@ -43,3 +45,18 @@ def test_rejects_bad_input(client):
     assert client.put(URL, json={"chapter": 1, "x": 1}, headers=WRITE).status_code == 422
     assert client.get("/api/books/nao-existe/reading").status_code == 404
     assert client.get("/api/books/..%2Fetc/reading").status_code in (404, 422)
+
+
+def test_adds_the_paragraph_to_a_table_made_by_the_first_0005(client, tmp_path, web_dir, pg_url):
+    """A database that ran 0005 before the column existed gets it, and keeps its row."""
+    engine = engine_for(pg_url)
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE reading_places DROP COLUMN paragraph"))
+        conn.execute(text("INSERT INTO reading_places (book_slug, chapter) VALUES ('livro-teste', 2)"))
+        conn.execute(text("UPDATE alembic_version SET version_num = '0005_reading_places'"))
+    migrate(engine)
+    migrate(engine)
+    engine.dispose()
+    place = client.get(URL).json()
+    assert (place["chapter"], place["paragraph"]) == (2, 0)
+    assert client.put(URL, json={"chapter": 1, "paragraph": 5}, headers=WRITE).json()["paragraph"] == 5

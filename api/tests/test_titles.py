@@ -1,6 +1,6 @@
 import pytest
 
-from audiobooks.titles import number_in_words, roman_to_int, spoken_title
+from audiobooks.titles import number_in_words, roman_to_int, spoken_heading, spoken_title
 
 
 @pytest.mark.parametrize(
@@ -28,3 +28,12 @@ def test_spoken_titles_follow_the_owner_rule():
     assert spoken_title(2, "I") == "Parte segunda. Capítulo um."
     assert spoken_title(2, "III") == "Capítulo três."
     assert spoken_title(4, "I") == "Parte quarta. Capítulo um."
+
+
+def test_spoken_headings_come_from_the_printed_title():
+    assert spoken_heading(1, "3", "Capítulo III") == "Capítulo três."
+    assert spoken_heading(2, "9", "Capítulo 1") == "Parte segunda. Capítulo um."
+    assert spoken_heading(1, "5", "CAPÍTULO V: A festa") == "Capítulo cinco. A festa."
+    assert spoken_heading(1, "1", "Prólogo") == "Prólogo."
+    assert spoken_heading(1, "2", "Quem é você?") == "Quem é você?"
+    assert spoken_heading(2, "I", "") == "Parte segunda. Capítulo um."

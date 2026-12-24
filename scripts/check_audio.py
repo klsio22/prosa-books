@@ -11,7 +11,7 @@ the timing file gives the start and end of every sentence of the text. Sentences
 were not heard get times between their neighbours. The text is never changed.
 The script once also wrote a report of the differences; the owner dropped it on 2026-12-22,
 because nearly all of them were Whisper's own spelling (digits, hyphens, words that sound alike).
-With --progress, prints "@progresso <percent>" lines.
+With --progress, prints "@progress <percent>" lines.
 """
 
 import argparse
@@ -78,7 +78,7 @@ def transcribe(audio: Path, model_dir: Path, progress: bool) -> list[dict]:
         if progress and info.duration:
             pct = min(99, int(segment.end / info.duration * 100))
             if pct != last:
-                print(f"@progresso {pct}", flush=True)
+                print(f"@progress {pct}", flush=True)
                 last = pct
     return heard
 

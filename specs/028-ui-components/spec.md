@@ -1,6 +1,6 @@
 # 028: Shared UI components (buttons first)
 
-Status: IN PROGRESS (2026-12-22) on branch `feat/reader-interface`, uncommitted; T1 to T4 done, the owner reviews (T5).
+Status: IN PROGRESS (2026-12-23). T1 to T4 merged (PR 23); T6 built on branch `feat/add-book`; the owner reviews (T5).
 Depends on: 022 (Angular app), 025 (usability and accessibility), 027 (reader style)
 Where to run: `web/src/app/shared/` (components), every page that uses them
 
@@ -39,7 +39,8 @@ One shared component per repeated control, used everywhere, so a change to the l
 - [x] T3. Sonar: job bar output `cancel` renamed `cancelJob` (S7651); `role="status"` to `<output>`, popover menus `role="dialog"` to `<dialog popover>`, dock `role="region"` to `<section>`, `role="group"`/`role="radio"` to fieldsets and radio inputs (S6819). Kept on purpose: `tabindex="0"` on the reader text (a scrollable region must be reachable by keyboard, axe `scrollable-region-focusable`) and the click on a sentence without a key handler (making each sentence a tab stop would add hundreds of stops; the keyboard has the player and "Ouvir daqui" in the report).
 - [x] T4. Checks: build, Vitest, Playwright and axe.
 - [ ] T5. Owner review.
-- [ ] T6. Next shared pieces: popover menu window with its animation, side panel, status pill, panel card.
+- [x] T6. (`shared/menu.ts`, `side-panel.ts`, `status-pill.ts`, `card.ts`.) Next shared pieces: popover menu window with its animation, side panel, status pill, panel card.
 
 ## Log
 - 2026-12-22: T1 to T4 done (see the handoff task of this date). Vitest 59; `ng build` with no warnings; Playwright `.tmp/ux-check/ui.mjs` (library, theme menu, settings, reader, reader menu, keyboard choice, open player, audio menu) at 1920, 1366 light and dark, 390 px: axe no violations, no console errors; screenshots in `.tmp/ui-components/`. Also: the reader dock is 76rem wide (an open player and its buttons fit on one line), reader menus use `box-sizing: border-box` (the phone menu ran off the left edge), the shared text size is labeled "Tamanho do texto do site" (the reader menu showed two "Tamanho do texto" rows).
+- 2026-12-23: T6 done on `feat/add-book`. `[appMenu]` (popover window, `from` top or bottom, `--menu-top`, `--menu-bottom`), `[appSidePanel]` (`heading`, close button, grows out of its button), `app-status` (`tone` ok, info, warn, muted), `[appCard]`. The Tema menu of the app bar now animates like the reader's. Removed from `styles.css`: `.panel`, `.badge`, `.status` and its colors. Checks: `ng build` with no warnings, Vitest 72, Playwright and axe at 1920, 1366 light and dark, 390 px and reduced motion: no violations, focus returns to the button.

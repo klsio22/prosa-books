@@ -8,11 +8,12 @@ import { TextSize } from './shared/text-size';
 import { TextSizeService } from './core/text-size.service';
 import { ToastStack } from './shared/toast-stack';
 import { Button } from './shared/button';
+import { Menu } from './shared/menu';
 import { BookOpeningLayer } from './shared/book-opening';
 import { STRINGS } from './strings';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Button, ThemeToggle, TextSize, ToastStack, BookOpeningLayer],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Button, Menu, ThemeToggle, TextSize, ToastStack, BookOpeningLayer],
   selector: 'app-root',
   styleUrl: './app.css',
   host: { '[class.reader]': 'reader()' },

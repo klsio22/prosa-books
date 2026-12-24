@@ -14,7 +14,7 @@ export const KIND_LABEL: Record<BookKind, string> = {
 export const VOICES = [
   { id: 'pf_dora', name: 'Dora', description: 'Feminina' },
   { id: 'pm_alex', name: 'Alex', description: 'Masculina' },
-  { id: 'pm_santa', name: 'Santa', description: 'Masculina (usada no capítulo 1)' },
+  { id: 'pm_santa', name: 'Santa', description: 'Masculina' },
 ] as const;
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -23,7 +23,11 @@ export function partLabel(part: number): string {
   return `Parte ${ROMAN[part] ?? part}`;
 }
 
-export function chapterLabel(part: number, chapter: string): string {
+/** The printed title when the book has one (added from the page); numbers in older books. */
+export function chapterLabel(part: number, chapter: string, title = ''): string {
+  if (title) {
+    return part > 1 ? `${partLabel(part)}, ${title}` : title;
+  }
   return `${partLabel(part)}, capítulo ${chapter}`;
 }
 
