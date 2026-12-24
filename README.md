@@ -25,6 +25,26 @@ This repository does **not** contain books, PDFs, extracted text or audio of boo
 | Downloading the clean text of a book as an EPUB | working |
 | New app: Angular, FastAPI, PostgreSQL in Docker (`./run.sh`, `specs/016-app-architecture`) | working: bookcase, reader with read along, text review beside the PDF page, voices, narration queue |
 
+## Screenshots
+
+The interface is in Portuguese. The pictures use "Dom Casmurro" by Machado de Assis (public domain, from [Project Gutenberg](https://www.gutenberg.org/ebooks/55752)), narrated by Kokoro (voice `pm_santa`). No book of the owner appears in this repository.
+
+| Bookcase | Add a book: title, author and chapters to correct (PDF or EPUB) |
+|---|---|
+| ![The bookcase with one book, its cover and the chapters that already have audio](docs/screenshots/library.png) | ![The add book page with the chapters suggested from the EPUB contents](docs/screenshots/add-book.png) |
+
+| Reader with read along: the sentence being said is marked | A chapter being converted, with live progress |
+|---|---|
+| ![The reader with an open book, the player and a marked sentence](docs/screenshots/reader.png) | ![The reader with the narration progress bar above the player](docs/screenshots/converting.png) |
+
+| Download the clean text as an EPUB | Dark theme |
+|---|---|
+| ![The output panel of the book settings with the audio files and the EPUB download](docs/screenshots/export-epub.png) | ![The reader in the dark theme](docs/screenshots/reader-dark.png) |
+
+| On a phone: bookcase | On a phone: reader |
+|---|---|
+| ![The bookcase on a phone screen](docs/screenshots/phone-library.png) | ![The reader on a phone screen](docs/screenshots/phone-reader.png) |
+
 ## Requirements
 
 Linux and [Docker](https://docs.docker.com/engine/install/) with Compose v2. Everything else (Kokoro, tesseract, poppler, ffmpeg) is inside the app image, about 3 GB, and every script runs in it (`./run.sh script`, `./run.sh generate`).
@@ -51,6 +71,7 @@ books/                   (git ignored, copyright) book folders (BOOKS_HOST_DIR i
     │   └── <book>-full.mp3
     └── ocr/             raw OCR text, only for scanned books
 
+docs/screenshots/       pictures used in this README (made with a public domain book)
 scripts/                 text extraction, OCR, narration and joining scripts, documented in scripts/README.md
 specs/                   plans and record of what was done (start with specs/README.md)
 .claude/                 reference files for Claude Code

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { JobsService } from '../../core/jobs.service';
 import { Reader } from './reader';
 
 const BOOK = {
@@ -176,6 +177,57 @@ describe('Reader', () => {
     Object.defineProperty(audio, 'duration', { value: 600 });
     audio.dispatchEvent(new Event('loadedmetadata'));
     expect(audio.currentTime).toBe(125);
+  });
+
+  it('lifts the chapters button above the job bar while a job runs', async () => {
+    await TestBed.configureTestingModule({
+      imports: [Reader],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ slug: 'livro-teste' })) },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(Reader);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/books/livro-teste').flush(BOOK);
+    http.expectOne('/api/books/livro-teste/chapters').flush([chapter(1, true)]);
+    http.expectOne('/api/books/livro-teste/audio').flush([]);
+    http.expectOne('/api/books/livro-teste/reading').flush(null);
+    http.expectOne('/api/books/livro-teste/positions').flush([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.expectOne('/api/books/livro-teste/chapters/1/text').flush({ number: 1, text: 'Um texto.' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const fab = page.querySelector('.fab') as HTMLElement;
+    expect(fab.style.getPropertyValue('--lift')).toBe('0rem');
+    TestBed.inject(JobsService).jobs.set([
+      {
+        id: 1,
+        kind: 'narrate',
+        book: 'livro-teste',
+        chapters: [1],
+        voice: 'pm_santa',
+        status: 'running',
+        progress: 25,
+        message: 'Capítulo 1: parágrafo 2 de 8',
+        error: '',
+        cancelRequested: false,
+        createdAt: '2026-12-23T10:00:00Z',
+        finishedAt: null,
+      },
+    ]);
+    fixture.detectChanges();
+    expect(page.querySelector('app-job-bar')).toBeTruthy();
+    expect(fab.style.getPropertyValue('--lift')).toBe('4.75rem');
+    expect((page.querySelector('#chapters-panel') as HTMLElement).style.getPropertyValue('--lift')).toBe('4.75rem');
   });
 
   it('prepares read along for a chapter with audio and no timing', async () => {
