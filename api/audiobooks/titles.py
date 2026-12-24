@@ -26,6 +26,17 @@ def roman_to_int(roman: str) -> int:
     return total
 
 
+def int_to_roman(n: int) -> str:
+    """1 to 399 -> roman numeral."""
+    out = ""
+    for value, sign in (
+        (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"),
+    ):  # fmt: skip
+        out += sign * (n // value)
+        n %= value
+    return out
+
+
 def number_in_words(n: int) -> str:
     if 0 <= n < 20:
         return _UNITS[n]

@@ -185,6 +185,17 @@ describe('BookPage', () => {
     );
   });
 
+  it('downloads the text as an EPUB and says which chapters stay out', async () => {
+    const { page } = await render();
+    expect(page.querySelector('.epub a')?.getAttribute('href')).toBe('/api/books/livro-teste/export.epub');
+    expect(page.querySelector('.epub p')?.textContent).toContain('Entra 1 dos 3 capítulos');
+    expect(page.querySelector('.epub summary')?.textContent).toContain('2 capítulos sem texto ficam de fora');
+    expect([...page.querySelectorAll('.epub li')].map((li) => li.textContent?.trim())).toEqual([
+      'Parte I, capítulo II',
+      'Parte II, capítulo I',
+    ]);
+  });
+
   it('chooses a voice and keeps it in the book', async () => {
     const { page, fixture, http } = await render();
     // The book's saved voice is the one shown as chosen.

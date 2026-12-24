@@ -246,6 +246,13 @@ export const STRINGS = {
     smaller: 'Diminuir o texto',
     bigger: 'Aumentar o texto',
     noAudioYet: 'Nenhum capítulo tem áudio ainda.',
+    epubTitle: 'Texto em EPUB',
+    epubAll: 'Para ler em outro aplicativo ou aparelho, com capa e sumário. Entram todos os capítulos.',
+    epubPart: (withText: number, total: number) =>
+      `Para ler em outro aplicativo ou aparelho, com capa e sumário. ${withText === 1 ? 'Entra' : 'Entram'} ${withText} dos ${total} capítulos: só os que têm texto.`,
+    epubLeftOut: (n: number) => (n === 1 ? '1 capítulo sem texto fica de fora' : `${n} capítulos sem texto ficam de fora`),
+    epubNone: 'Nenhum capítulo tem texto ainda: extraia o texto no leitor.',
+    downloadEpub: 'Baixar em EPUB',
     play: 'Ouvir',
     download: 'Baixar',
     downloadBook: 'Baixar livro completo',

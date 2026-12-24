@@ -373,15 +373,32 @@ textarea {
   grid-template-columns: minmax(0, 60rem);
 }
 
-.removed {
+.removed,
+.epub {
   margin-top: 1rem;
 }
 
+.epub {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.epub h3,
+.epub p {
+  margin: 0 0 0.5rem;
+}
+
+.epub details {
+  margin-bottom: 0.75rem;
+}
+
+.epub summary,
 .removed summary {
   font-weight: 600;
   cursor: pointer;
 }
 
+.epub ul,
 .removed ul {
   max-height: 20rem;
   margin: 0;

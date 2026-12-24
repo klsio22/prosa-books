@@ -267,6 +267,26 @@
             </li>
           }
         </ol>
+        <!-- The text as a file (spec 018 D4). -->
+        <div class="epub">
+          <h3>{{ text.epubTitle }}</h3>
+          @if (epubUrl(); as url) {
+            <p>{{ withoutText().length ? text.epubPart(withText().length, d.chapters.length) : text.epubAll }}</p>
+            @if (withoutText().length) {
+              <details>
+                <summary>{{ text.epubLeftOut(withoutText().length) }}</summary>
+                <ul>
+                  @for (c of withoutText(); track c.number) {
+                    <li>{{ chapterLabel(c.part, c.chapter, c.title) }}</li>
+                  }
+                </ul>
+              </details>
+            }
+            <a appButton [href]="url" download>{{ text.downloadEpub }}</a>
+          } @else {
+            <p class="muted">{{ text.epubNone }}</p>
+          }
+        </div>
         <ng-template #player>
           @if (playing(); as now) {
             <div class="player">

@@ -92,6 +92,12 @@ export class BookPage {
   protected readonly withText = computed(() =>
     (this.data()?.chapters ?? []).filter((c) => c.hasText),
   );
+  /** Chapters that stay out of the EPUB. */
+  protected readonly withoutText = computed(() => (this.data()?.chapters ?? []).filter((c) => !c.hasText));
+  protected readonly epubUrl = computed(() => {
+    const d = this.data();
+    return d && this.withText().length ? this.api.epubUrl(d.book.slug) : null;
+  });
   protected readonly withAudio = computed(() =>
     (this.data()?.chapters ?? []).filter((c) => c.audioUrl),
   );

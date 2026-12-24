@@ -123,6 +123,11 @@ export class BooksService {
     return this.http.delete<void>(`/api/uploads/${encodeURIComponent(id)}`);
   }
 
+  /** The clean texts of the book as an EPUB, to download. */
+  epubUrl(slug: string): string {
+    return `/api/books/${encodeURIComponent(slug)}/export.epub`;
+  }
+
   uploadPageUrl(id: string, page: number): string {
     return `/api/uploads/${encodeURIComponent(id)}/pages/${page}.png`;
   }

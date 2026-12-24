@@ -29,7 +29,7 @@ Each spec is one task. Run them in order unless the table says otherwise.
 | 015-local-web-interface | Local web interface v1 (Python standard library, plain HTML) | REMOVED (2026-12-22), superseded by 016 | 009, 014 |
 | 016-app-architecture | Angular, FastAPI, PostgreSQL, Docker Compose started by `run.sh` | IN PROGRESS (2026-12-23), only the upload (022 T3) left; NVIDIA not now | nothing |
 | 017-text-from-digital-pdf | Chapter text straight from a PDF that has a text layer (`pdf_texto.py`, no OCR) | DONE (2026-12-21) | nothing |
-| 018-text-extractors-and-epub | One extractor per format (digital PDF, scanned PDF, EPUB), chapter suggestions, non narratable filter | IN PROGRESS (2026-12-23), PDF and EPUB done; OCR job and EPUB export left | 016, 017 |
+| 018-text-extractors-and-epub | One extractor per format (digital PDF, scanned PDF, EPUB), chapter suggestions, non narratable filter | IN PROGRESS (2026-12-23), PDF, EPUB and EPUB export done; OCR job left | 016, 017 |
 | 019-voice-choice | Pick one of the three pt-BR Kokoro voices per book, with samples | DONE (2026-12-22), saved per book; voice mixing later | 016, 022 |
 | 020-audio-check-subtitles-pauses | Sentence timing for read along (Whisper), pause marks; the audio check was dropped (D3) | IN PROGRESS (2026-12-22), timing built, check dropped, pause marks later | 016, 019 |
 | 021-repository-practices | `SECURITY.md`, `CONTRIBUTING.md`, CI, credits | IN PROGRESS (2026-12-21), license and security scans in CI done | 013, 016 |

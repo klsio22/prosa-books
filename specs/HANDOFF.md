@@ -10,7 +10,7 @@ Updated 2026-12-23 by Claude Opus 5.6 (branch `feat/add-book`, stage 2). Next ag
 > - Tick the task in its spec (`specs/NNN-slug/spec.md`) too.
 
 ## Now
-- **IN PROGRESS (2026-12-23, branch `feat/add-book` from `develop`, main checkout, stages 1 and 2 committed, not pushed).** Plan approved by the owner, one branch, PR into `develop` at the end, a stop for review after each stage: (1) small fixes, DONE; (2) add a book from the page, PDF with text and EPUB (specs 022 T3 and 018), delete a book, DONE; (3) NEXT: EPUB export from the settings page (018 D4); (4) scanned PDF: OCR in the job queue. Files taken: `api/audiobooks/*`, `scripts/*`, `web/src/app/features/{library,book}/*`, `web/src/app/shared/*`, `web/src/app/strings.ts`. The owner puts test EPUBs in `.tmp/add-book/`. Pause marks (020 T2, syntax accepted) are not in this branch.
+- **IN PROGRESS (2026-12-23, branch `feat/add-book` from `develop`, main checkout, stages 1 to 3 committed, not pushed).** Plan approved by the owner, one branch, PR into `develop` at the end, a stop for review after each stage: (1) small fixes, DONE; (2) add a book from the page, PDF with text and EPUB (specs 022 T3 and 018), delete a book, DONE; (3) EPUB export from the settings page (018 D4), DONE, the owner still has to try it after ./run.sh; (4) NEXT: scanned PDF: OCR in the job queue. Files taken: `api/audiobooks/*`, `scripts/*`, `web/src/app/features/{library,book}/*`, `web/src/app/shared/*`, `web/src/app/strings.ts`. The owner puts test EPUBs in `.tmp/add-book/`. Pause marks (020 T2, syntax accepted) are not in this branch.
 - Everything of `feat/reader-interface` (specs 020, 027, 028) is merged into `develop` (PR 23) and `main` (PR 24). The old folder `livros/` is gone.
 - Books mount (2026-12-23): `docker-compose.yml` uses the long bind syntax with `create_host_path: false`. The project is on an external disk; at boot Docker started the containers before it was mounted, created an empty `/path/to/disk` as root, and the disk was mounted as `disk1`. Now the containers fail instead: mount the disk and run `./run.sh`. Checked with a throwaway project (missing folder on create and on start: error, no folder created).
 - Browser checks: they must not press play or turn pages on the owner's book without putting the saved position back (table `playback_positions`).
@@ -29,6 +29,13 @@ Updated 2026-12-23 by Claude Opus 5.6 (branch `feat/add-book`, stage 2). Next ag
 - Do not touch: the owner's book files (only the spec 024 move, as planned and confirmed), the `audiobooks_models` volume, and the page images in `.tmp/interface/` and `.tmp/ocr/`. Worktrees of PRs 12 to 15 and their local branches were removed on 2026-12-22.
 
 ## Tasks
+
+### 2026-12-23 · 018 T6 · feat/add-book, stage 3: download a book as an EPUB · DONE · Claude Opus 5.6
+- Done: `GET /api/books/{slug}/export.epub` and "Baixar em EPUB" in the panel "Saída" of the settings page, with the list of chapters that stay out. Also fixed: on phones the top bar was 37 px too wide while it showed the database warning.
+- Files: `api/audiobooks/{exporting,main,naming,titles}.py`, `api/tests/test_exporting.py`, `web/src/app/features/book/*`, `web/src/app/{app.css,strings.ts}`, `web/src/app/core/books.service.ts`, docs.
+- Commits/branch: `feat/add-book`, the commits right after `c33852a`.
+- How I checked: pytest 208, Vitest 80, ruff clean, `ng build` with no warnings; "O Idiota" exported from the isolated library: 51 chapters equal to the texts, and `epub_text.py` reads the file back; Playwright `.tmp/ux-check/stage3.mjs` (light, dark, phone): axe no violations, no overflow. Files in `.tmp/add-book/stage3/`.
+- Missing: `epubcheck` was not run (needs Java). The owner has not tried the download yet: their app was built before it (they tried adding a real EPUB, a private book, 88 entries, on 2026-12-23: fine).
 
 ### 2026-12-23 · 018, 022 T3 · feat/add-book, stage 2: add a book (PDF with text, EPUB), delete a book · DONE (owner reviews) · Claude Opus 5.6
 - Done: page `/adicionar`, API `adding.py`, scripts `pdf_chapters.py`, `epub_text.py`, `text_filter.py`, `pdf_text.py` rewritten for other books, "Excluir livro", removed pieces shown in the review, EPUB books without page images in the settings page and the reader. Details in the logs of specs 018 and 022. No new dependency.

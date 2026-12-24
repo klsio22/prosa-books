@@ -18,6 +18,7 @@ from .config import Settings
 from .database import engine_for, migrate, session_factory
 from .db import database_ok
 from .deleting import router as deleting_router
+from .exporting import router as exporting_router
 from .jobs import router as jobs_router
 from .media import router as media_router
 from .positions import router as positions_router
@@ -129,6 +130,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(positions_router)
     app.include_router(reading_router)
     app.include_router(deleting_router)
+    app.include_router(exporting_router)
     app.include_router(reviews_router)
     app.include_router(checks_router)
 

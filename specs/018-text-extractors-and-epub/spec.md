@@ -1,6 +1,6 @@
 # 018: Text extractors by format (digital PDF, scanned PDF, EPUB)
 
-Status: IN PROGRESS (2026-12-23) on branch `feat/add-book`. PDF with text and EPUB work from the page (committed, the owner tries it with real EPUBs); left: OCR as a worker job (T4), EPUB export (T6).
+Status: IN PROGRESS (2026-12-23) on branch `feat/add-book`. PDF with text and EPUB work from the page (committed, the owner tries it with real EPUBs); EPUB export (T6) done; left: OCR as a worker job (T4).
 Depends on: 017 (digital PDF, DONE), 016 (the worker runs the extractors)
 Where to run: project root, in `scripts/`
 
@@ -49,7 +49,7 @@ every extractor ──► filter (non narratable) ──► chapter .txt
 - [x] T2. `scripts/epub_text.py` with the security limits and tests (including malicious zip fixtures made in the test).
 - [x] T3. (`scripts/pdf_chapters.py`.) Kind detection and chapter suggestions (EPUB navigation, PDF outline, title lines).
 - [ ] T4. OCR of scanned PDFs as a worker job. (PDF with text and EPUB take about 0.1 s per chapter, so the API runs them directly.)
-- [ ] T6. EPUB export (D4).
+- [x] T6. (`api/audiobooks/exporting.py`, panel "Saída" of the settings page.) EPUB export (D4).
 - [x] T5. Document in `scripts/README.md` (no `pypdf`: `pdftohtml` of poppler, already in the image, reads the outline).
 
 ## Risks
@@ -60,3 +60,4 @@ every extractor ──► filter (non narratable) ──► chapter .txt
 - 2026-12-21: spec created from the owner's request.
 - 2026-12-22: the digital PDF extractor (`pdf_texto.py`) is now called from the API for selected chapters (branch `feat/extract-and-save-text`); spoken titles follow the owner's rule (`audiobooks/titles.py`: "Capítulo dois.", "Parte segunda. Capítulo um."). Scanned PDF and EPUB extractors are still open.
 - 2026-12-23: T1 to T3 built on `feat/add-book`, no new dependency. `pdf_text.py` rewritten for other books (running headers and footers, page margins, blocks without indent, words cut at line ends, chapters that start inside a page, footnotes); all 50 chapters of "O Idiota" extract exactly as before, with nothing filtered out. `pdf_chapters.py` suggests its 50 chapters with the right pages (the last one goes to the end of the PDF, over the translator's notes: the owner corrects the page) plus the introduction. `epub_text.py`: contents from EPUB 3 or 2, parts, cover, notes; refuses DRM, zip bombs, names with `..`, XML entities. Known limits: PDFs in two columns, and chapters without a title line or outline (the page offers one entry for the whole book to split by hand).
+- 2026-12-23: T6 built, no new dependency: `GET /api/books/{slug}/export.epub` makes an EPUB 3 in memory (with `toc.ncx` for EPUB 2 readers): cover (the one kept with the book, or page 1 of the PDF), contents by part, one file per chapter with text. The first line said by the narrator is dropped when it is exactly the one the app wrote, because the printed title is already there. The settings page lists the chapters without text that stay out. Not run: `epubcheck` (needs Java, not on this machine).
