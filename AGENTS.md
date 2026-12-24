@@ -1,4 +1,4 @@
-# Local audiobooks (Kokoro)
+# Prosa Books (local audiobooks with Kokoro)
 
 Project to make free audiobooks on the user's computer from PDFs (OCR + Kokoro).
 
