@@ -1,8 +1,8 @@
 """Job worker (spec 016): one heavy job at a time, taken from PostgreSQL with SKIP LOCKED.
 
 A narration job copies the selected chapter texts to a temporary folder, runs
-scripts/texto_para_mp3_kokoro.py on it (chapters that already have an MP3 are skipped by
-the script), reads its paragraph progress, then joins the book MP3 with juntar_mp3.sh.
+scripts/narrate_kokoro.py on it (chapters that already have an MP3 are skipped by
+the script), reads its paragraph progress, then joins the book MP3 with join_mp3.sh.
 A job left "running" by a stopped worker goes back to the queue.
 """
 
@@ -117,9 +117,9 @@ def narrate(settings: Settings, factory: sessionmaker[Session], job: Job, stop: 
                 raise RuntimeError(f"Capítulo {n} sem texto.")
             shutil.copyfile(src, Path(tmp) / src.name)
         cmd = [
-            python, "-I", str(settings.scripts_dir / "texto_para_mp3_kokoro.py"), tmp,
-            "--saida", str(out_dir), "--voz", str(job.payload["voice"]),
-            "--velocidade", str(job.payload["speed"]), "--autor", author, "--livro", title, "--progresso",
+            python, "-I", str(settings.scripts_dir / "narrate_kokoro.py"), tmp,
+            "--output", str(out_dir), "--voice", str(job.payload["voice"]),
+            "--speed", str(job.payload["speed"]), "--author", author, "--book", title, "--progress",
         ]  # fmt: skip
         proc = subprocess.Popen(  # noqa: S603 (fixed script, argument list, no shell)
             cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True
@@ -137,7 +137,7 @@ def narrate(settings: Settings, factory: sessionmaker[Session], job: Job, stop: 
                 line = None
             if line is not None:
                 parts = line.split()
-                if parts[:1] == ["@progresso"] and len(parts) == 5:
+                if parts[:1] == ["@progress"] and len(parts) == 5:
                     i, total_ch, k, total_p = (int(p) for p in parts[1:])
                     progress = min(99, int(((i - 1) + k / max(total_p, 1)) / max(total_ch, 1) * 100))
                     message = f"Capítulo {chapters[i - 1]}: parágrafo {k} de {total_p}"
@@ -224,7 +224,7 @@ def check(settings: Settings, factory: sessionmaker[Session], job: Job, stop: th
                     line = lines.get(timeout=0.5)
                 except queue.Empty:
                     line = None
-                if line and line.startswith("@progresso "):
+                if line and line.startswith("@progress "):
                     pct = int(line.split()[1])
                 if time.monotonic() - last_beat >= 1.0:
                     last_beat = time.monotonic()

@@ -26,7 +26,7 @@ Fixing the audio automatically. Emotion or voice switching tags.
 ## Owner decisions
 - [x] D1. Speech recognizer (owner, 2026-12-22): Whisper through `faster-whisper`; the owner picks Small or Medium on the page, Medium by default. Models are downloaded by `./run.sh` (option C: once, into the `models` volume, pinned revisions checked by hash; `WHISPER_MODELS` in `.env` lists the sizes), so nobody downloads by hand and the app stays offline.
 - [x] D3. Audio check (owner, 2026-12-22): dropped. Nearly every difference it listed was Whisper's own spelling (digits for numbers, hyphens, words that sound alike, names), so the list did not help; Whisper stays only to time the sentences for read along. The report, its route, the `checkIssues` field, the report panel and the model picker were removed; the job keeps its name `check` (no database migration) and uses small, or medium when only medium is downloaded. A later idea, not planned: narration that writes the timing itself, so Whisper is needed only for older chapters.
-- [ ] D2. Pause mark syntax. Recommendation: `[pausa]` (1.2 s), `[pausa:N]` (N seconds, 0.1 to 10), `[respiro]` (0.4 s), each on its own line or inside a paragraph.
+- [x] D2. Pause mark syntax (owner accepted, 2026-12-23; built later): `[pausa]` (1.2 s), `[pausa:N]` (N seconds, 0.1 to 10), `[respiro]` (0.4 s), each on its own line or inside a paragraph.
 
 ## Proposal
 - Narration: split each paragraph into sentences, synthesize, keep the length of each piece and write `<chapter>.vtt` (WEBVTT, `HH:MM:SS.mmm --> HH:MM:SS.mmm`, one cue per sentence, numbered `paragraph.sentence`).

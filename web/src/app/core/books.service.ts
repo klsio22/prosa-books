@@ -25,8 +25,11 @@ export interface Chapter {
   number: number;
   part: number;
   chapter: string;
-  firstPage: number;
-  lastPage: number;
+  /** Printed title; empty in books made before spec 018. */
+  title?: string;
+  /** Pages of the PDF; null in an EPUB. */
+  firstPage: number | null;
+  lastPage: number | null;
   words: number | null;
   hasText: boolean;
   audioSeconds: number | null;
@@ -63,6 +66,35 @@ export interface ExtractResult {
   message: string;
 }
 
+/** A chapter suggested for a file being added (spec 022 T3). */
+export interface SuggestedChapter {
+  title: string;
+  part: number;
+  firstPage: number | null;
+  lastPage: number | null;
+  /** Entry of the table of contents, in an EPUB. */
+  item: number | null;
+  words: number | null;
+}
+
+/** A file sent to the server that is not a book yet. */
+export interface Upload {
+  id: string;
+  kind: BookKind;
+  title: string;
+  author: string;
+  pages: number;
+  origin: 'outline' | 'contents' | 'headings' | 'files' | 'none';
+  chapters: SuggestedChapter[];
+}
+
+export interface NewBook {
+  upload: string;
+  title: string;
+  author: string;
+  chapters: Omit<SuggestedChapter, 'words'>[];
+}
+
 /** Book data served by the API (spec 016). */
 @Injectable({ providedIn: 'root' })
 export class BooksService {
@@ -80,8 +112,38 @@ export class BooksService {
     return this.http.get<Chapter[]>(`/api/books/${encodeURIComponent(slug)}/chapters`);
   }
 
-  text(slug: string, chapter: number): Observable<{ number: number; text: string }> {
-    return this.http.get<{ number: number; text: string }>(
+  /** Send a PDF or EPUB: the body is the file itself. */
+  upload(file: File): Observable<Upload> {
+    return this.http.post<Upload>('/api/uploads', file, {
+      headers: { 'Content-Type': 'application/octet-stream' },
+    });
+  }
+
+  discardUpload(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/uploads/${encodeURIComponent(id)}`);
+  }
+
+  /** The clean texts of the book as an EPUB, to download. */
+  epubUrl(slug: string): string {
+    return `/api/books/${encodeURIComponent(slug)}/export.epub`;
+  }
+
+  uploadPageUrl(id: string, page: number): string {
+    return `/api/uploads/${encodeURIComponent(id)}/pages/${page}.png`;
+  }
+
+  create(book: NewBook): Observable<{ slug: string; chapters: number }> {
+    return this.http.post<{ slug: string; chapters: number }>('/api/books', book);
+  }
+
+  /** Delete the whole book: file, texts and audio. */
+  deleteBook(slug: string): Observable<void> {
+    return this.http.delete<void>(`/api/books/${encodeURIComponent(slug)}`);
+  }
+
+  /** removed: what the extractor left out of the text (footnotes, links). */
+  text(slug: string, chapter: number): Observable<{ number: number; text: string; removed?: string[] }> {
+    return this.http.get<{ number: number; text: string; removed?: string[] }>(
       `/api/books/${encodeURIComponent(slug)}/chapters/${chapter}/text`,
     );
   }

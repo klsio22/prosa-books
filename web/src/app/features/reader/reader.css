@@ -1,6 +1,7 @@
 /* Reader (spec 027): a reading app. Top bar, the book in the middle, the dock below; nothing on top of the book. */
 :host {
   --bar-h: 3.5rem;
+  --menu-top: calc(var(--bar-h) + 0.5rem);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100dvh;
@@ -49,35 +50,7 @@
   gap: 0.25rem;
 }
 
-/* ---------- Menus and side panels (popover API) ---------- */
-.menu {
-  position: fixed;
-  inset: auto;
-  box-sizing: border-box;
-  top: calc(var(--bar-h) + 0.5rem);
-  right: 1rem;
-  width: min(23rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - var(--bar-h) - 2rem);
-  overflow: auto;
-  margin: 0;
-  padding: 1rem 1.25rem;
-  color: var(--fg);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
-  opacity: 0;
-  transform: translateY(-0.5rem) scale(0.95);
-  transform-origin: top right;
-}
-
-.dock-menu {
-  top: auto;
-  bottom: 5rem;
-  transform: translateY(0.5rem) scale(0.95);
-  transform-origin: bottom right;
-}
-
+/* ---------- Inside the menus (the window itself is shared/menu.ts) ---------- */
 .menu-title {
   margin: 0 0 0.25rem;
   font-size: 1.125rem;
@@ -113,114 +86,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.side {
-  position: fixed;
-  inset: 0 0 0 auto;
-  width: min(26rem, 92vw);
-  height: 100dvh;
-  max-height: none;
-  margin: 0;
-  padding: 1rem 1.25rem 2rem;
-  overflow: auto;
-  color: var(--fg);
-  background: var(--panel);
-  border: 0;
-  border-left: 1px solid var(--line);
-  box-shadow: -12px 0 32px rgb(0 0 0 / 0.15);
-  opacity: 0;
-  transform: translateX(2rem);
-}
-
-.side::backdrop {
-  background-color: rgb(0 0 0 / 0);
-}
-
-/* Chapters: a small window that grows out of the chapters button, not a drawer on the far side. */
+/* Chapters: a small window that grows out of the chapters button (shared/side-panel.ts). */
 #chapters-panel {
-  inset: auto auto calc(5.25rem + 3rem + 0.75rem) 1rem;
-  box-sizing: border-box;
-  width: min(24rem, calc(100vw - 2rem));
-  height: auto;
+  bottom: calc(5.25rem + 3rem + 0.75rem);
   max-height: min(70dvh, calc(100dvh - var(--bar-h) - 10rem));
-  padding: 1rem 1.25rem 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  box-shadow:
-    0 18px 48px rgb(0 0 0 / 0.28),
-    0 2px 8px rgb(0 0 0 / 0.12);
-  transform: translateY(1rem) scale(0.4);
-  transform-origin: bottom left;
-}
-
-/* ---------- Popover animations: open grows in, close fades back (@starting-style, no script) ---------- */
-.menu,
-.side,
-.side::backdrop {
-  transition:
-    opacity 0.16s ease-in,
-    transform 0.16s ease-in,
-    background-color 0.16s ease-in,
-    overlay 0.16s allow-discrete,
-    display 0.16s allow-discrete;
-}
-
-.menu:popover-open,
-.side:popover-open,
-#chapters-panel:popover-open {
-  opacity: 1;
-  transform: none;
-  transition-duration: 0.24s;
-  transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-
-#chapters-panel:popover-open {
-  /* A small overshoot, like a window popping out of the button. */
-  transition-timing-function: ease-out, cubic-bezier(0.34, 1.25, 0.64, 1);
-}
-
-.side:popover-open::backdrop {
-  background-color: rgb(0 0 0 / 0.3);
-  transition-duration: 0.24s;
-}
-
-#chapters-panel:popover-open::backdrop {
-  background-color: rgb(0 0 0 / 0.15);
-}
-
-@starting-style {
-  .menu:popover-open {
-    opacity: 0;
-    transform: translateY(-0.5rem) scale(0.95);
-  }
-
-  .dock-menu:popover-open {
-    transform: translateY(0.5rem) scale(0.95);
-  }
-
-  .side:popover-open {
-    opacity: 0;
-    transform: translateX(2rem);
-  }
-
-  #chapters-panel:popover-open {
-    opacity: 0;
-    transform: translateY(1rem) scale(0.4);
-  }
-
-  .side:popover-open::backdrop,
-  #chapters-panel:popover-open::backdrop {
-    background-color: rgb(0 0 0 / 0);
-  }
-}
-
-.side-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.side-head h2 {
-  margin: 0;
 }
 
 .search {
@@ -242,7 +111,7 @@
   color: var(--accent);
 }
 
-.side ul {
+#chapters-panel ul {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -560,6 +429,7 @@
     display: block;
     height: auto;
     padding-bottom: 5rem;
+    --menu-bottom: 5.5rem;
   }
 
   .wide-only {
@@ -619,10 +489,6 @@
     transform-origin: bottom right;
   }
 
-  .dock-menu {
-    bottom: 5.5rem;
-  }
-
   /* Two rows at most: play on its own, the tools side by side below; the dock stays under the chapters button. */
   .audio-bar .app-btn {
     min-height: 2.5rem;
@@ -638,12 +504,5 @@
 @media (prefers-reduced-motion: reduce) {
   .sent {
     transition: none;
-  }
-
-  /* Menus and panels only fade, short; nothing grows, slides or shrinks (!important also beats the open and starting states). */
-  .menu,
-  .side {
-    transform: none !important;
-    transition-duration: 0.12s !important;
   }
 }

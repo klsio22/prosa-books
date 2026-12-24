@@ -11,12 +11,14 @@ from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
+from .adding import router as adding_router
 from .books import router as books_router
 from .checks import router as checks_router
 from .config import Settings
 from .database import engine_for, migrate, session_factory
 from .db import database_ok
 from .deleting import router as deleting_router
+from .exporting import router as exporting_router
 from .jobs import router as jobs_router
 from .media import router as media_router
 from .positions import router as positions_router
@@ -121,12 +123,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(books_router)
+    app.include_router(adding_router)
     app.include_router(media_router)
     app.include_router(writing_router)
     app.include_router(jobs_router)
     app.include_router(positions_router)
     app.include_router(reading_router)
     app.include_router(deleting_router)
+    app.include_router(exporting_router)
     app.include_router(reviews_router)
     app.include_router(checks_router)
 

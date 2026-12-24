@@ -12,7 +12,15 @@ x-app: &app
   volumes:
     # Book folders. The api writes chapter texts (text/, with backups) and the worker writes audio;
     # every path is checked to stay inside the book folder.
-    - ${BOOKS_HOST_DIR:-./books}:/app/books
+    # create_host_path: false: at boot Docker starts before an external disk is mounted. The short
+    # syntax would create an empty folder (as root) at the mount point, and the disk would then be
+    # mounted under another name ("disk1"). Without the folder the container fails instead: mount
+    # the disk and run ./run.sh.
+    - type: bind
+      source: ${BOOKS_HOST_DIR:-./books}
+      target: /app/books
+      bind:
+        create_host_path: false
     - models:/models
   depends_on:
     db:

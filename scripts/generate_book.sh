@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Gera o audiolivro: um MP3 por capítulo (Kokoro) e depois junta tudo em um MP3 só.
-# Uso: scripts/gerar_livro.sh <nome-do-livro ou pasta> [-v voz] [-s velocidade] [-a autor] [-l livro] [-j]
+# Uso: scripts/generate_book.sh <nome-do-livro ou pasta> [-v voz] [-s velocidade] [-a autor] [-l livro] [-j]
 # Retoma de onde parou: capítulos que já têm MP3 são pulados.
 
 set -euo pipefail
 
 uso() {
   cat <<'EOF'
-Uso: gerar_livro.sh <nome-do-livro ou pasta> [opções]
+Uso: generate_book.sh <nome-do-livro ou pasta> [opções]
 
 Lê books/<nome>/text/*.txt e gera:
   books/<nome>/audio/chapters/<capítulo>.mp3
@@ -83,14 +83,14 @@ if [ "$so_juntar" -ne 1 ]; then
     echo "Python do Kokoro não encontrado (KOKORO_PYTHON='$python_kokoro'). Rode pelo Docker: ./run.sh generate <livro>" >&2
     exit 1
   fi
-  args=("$texto" --saida "$capitulos" --voz "$voz" --velocidade "$velocidade")
-  [ -n "$autor" ] && args+=(--autor "$autor")
-  [ -n "$livro" ] && args+=(--livro "$livro")
-  "$python_kokoro" -I "$raiz/scripts/texto_para_mp3_kokoro.py" "${args[@]}"
+  args=("$texto" --output "$capitulos" --voice "$voz" --speed "$velocidade")
+  [ -n "$autor" ] && args+=(--author "$autor")
+  [ -n "$livro" ] && args+=(--book "$livro")
+  "$python_kokoro" -I "$raiz/scripts/narrate_kokoro.py" "${args[@]}"
 fi
 
 meta=()
 [ -n "$autor" ] && meta+=(-a "$autor")
 [ -n "$livro" ] && meta+=(-t "$livro" -l "$livro")
-"$raiz/scripts/juntar_mp3.sh" "$capitulos" "$completo" -f ${meta[@]+"${meta[@]}"}
+"$raiz/scripts/join_mp3.sh" "$capitulos" "$completo" -f ${meta[@]+"${meta[@]}"}
 echo "Pronto: $completo"

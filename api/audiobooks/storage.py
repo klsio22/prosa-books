@@ -9,6 +9,9 @@ Layout of one book, under BOOKS_DIR:
     <slug>/audio/chapters/chapterNN.timing.json   start and end of each sentence (read along)
     <slug>/audio/<slug>-full.mp3     the whole book
     <slug>/ocr/                      raw OCR text, only for scanned books
+    <slug>/text/removed/chapterNN.txt   what the extractor left out (footnotes, links), for the review
+    <slug>/cover.jpg or cover.png    cover of an EPUB (a PDF uses its first page)
+    .uploads/<id>/                   files being added, before they become a book (adding.py)
 
 Files live on the local disk now (`LocalBookStorage`). Routes and the worker ask this module
 for a `BookFolder` and never join folder names themselves, so a remote store (for example S3)
@@ -34,6 +37,9 @@ BACKUP_DIR = "backup"
 AUDIO_DIR = "audio"
 CHAPTERS_DIR = "chapters"
 OCR_DIR = "ocr"
+REMOVED_DIR = "removed"
+UPLOADS_DIR = ".uploads"
+COVER_FILES = {"cover.jpg": "image/jpeg", "cover.png": "image/png"}
 
 MAX_JSON_BYTES = 1_000_000
 
@@ -72,8 +78,12 @@ class ChapterEntry(BaseModel):
     number: int = Field(ge=1, le=999)
     part: int = Field(ge=1, le=99)
     chapter: str = Field(min_length=1, max_length=20)
-    firstPage: int = Field(ge=1)  # noqa: N815 (JSON field name shared with the front end)
-    lastPage: int = Field(ge=1)  # noqa: N815
+    # Printed title. Empty in books made before spec 018: their chapters are named by the numbers.
+    title: str = Field(default="", max_length=200)
+    # Pages of a PDF, or the entry of the table of contents of an EPUB (scripts/epub_text.py).
+    firstPage: int | None = Field(default=None, ge=1)  # noqa: N815 (JSON name shared with the front end)
+    lastPage: int | None = Field(default=None, ge=1)  # noqa: N815
+    item: int | None = Field(default=None, ge=0)
 
 
 class BookFile(BaseModel):
@@ -133,6 +143,17 @@ class BookFolder:
     def text_path(self, number: int) -> Path:
         return self.text_dir / chapter_text_name(number)
 
+    def removed_path(self, number: int) -> Path:
+        return self.text_dir / REMOVED_DIR / chapter_text_name(number)
+
+    def cover(self) -> tuple[Path, str] | None:
+        """(file, media type) of the cover kept with the book."""
+        for name, media in COVER_FILES.items():
+            path = self.existing(self.root / name)
+            if path is not None:
+                return path, media
+        return None
+
     def audio_path(self, number: int) -> Path:
         return self.chapters_audio_dir / chapter_audio_name(number)
 
@@ -166,7 +187,10 @@ class BookFolder:
         if target.is_symlink():
             raise ValueError("book.json is a symlink")
         tmp = target.with_suffix(".tmp")
-        tmp.write_text(json.dumps(meta.model_dump(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        data = meta.model_dump()
+        # Only what a chapter has: pages or an entry of an EPUB, and no title in older books.
+        data["chapters"] = [{k: v for k, v in c.items() if v not in (None, "")} for c in data["chapters"]]
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         os.replace(tmp, target)
 
     def source(self) -> Path | None:

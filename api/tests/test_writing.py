@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from audiobooks import writing
 from audiobooks.config import Settings
 from audiobooks.main import create_app
+from audiobooks.titles import spoken_title
 
 WRITE = {"X-Audiobooks": "1"}
 
@@ -35,7 +36,8 @@ def client(tmp_path: Path, web_dir: Path, monkeypatch):
 
     calls = []
 
-    def fake_extractor(request, pdf, first, last, out, title):
+    def fake_extractor(request, kind, source, entry, following, out, removed):
+        first, last, title = entry.firstPage, entry.lastPage, spoken_title(entry.part, entry.chapter)
         calls.append((first, last, title))
         if first == 999:
             return 1, "Quase nenhum texto nessas páginas."

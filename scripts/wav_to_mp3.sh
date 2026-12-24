@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Converte WAV em MP3 (voz, mono) para ouvir no celular.
-# Uso: scripts/wav_para_mp3.sh <arquivo.wav ou pasta> [-o saida] [-b 64k] [-t titulo] [-a autor] [-l album] [-f]
+# Uso: scripts/wav_to_mp3.sh <arquivo.wav ou pasta> [-o saida] [-b 64k] [-t titulo] [-a autor] [-l album] [-f]
 
 set -euo pipefail
 
 uso() {
   cat <<'EOF'
-Uso: wav_para_mp3.sh <arquivo.wav ou pasta> [opções]
+Uso: wav_to_mp3.sh <arquivo.wav ou pasta> [opções]
 
 Opções:
   -o SAIDA   arquivo .mp3 (para um WAV) ou pasta de saída (para uma pasta)

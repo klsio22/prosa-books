@@ -66,6 +66,8 @@ class Chapter(ChapterEntry):
 class ChapterText(BaseModel):
     number: int
     text: str
+    # What the extractor left out of the text (footnotes, links), shown in the review.
+    removed: list[str] = []
 
 
 router = APIRouter(prefix="/api")
@@ -217,7 +219,9 @@ def chapter_text(request: Request, slug: Slug, number: ChapterNumber) -> Chapter
     path = book.existing(book.text_path(number))
     if path is None or path.stat().st_size > MAX_TEXT_BYTES:
         raise HTTPException(status_code=404, detail="Not found.")
-    return ChapterText(number=number, text=path.read_text(encoding="utf-8"))
+    removed = book.existing(book.removed_path(number))
+    lines = removed.read_text(encoding="utf-8").splitlines()[:500] if removed else []
+    return ChapterText(number=number, text=path.read_text(encoding="utf-8"), removed=lines)
 
 
 @router.get("/books/{slug}/pages/{page}.png")
@@ -227,7 +231,10 @@ def page_image(request: Request, slug: Slug, page: PageNumber) -> FileResponse:
 
 @router.get("/books/{slug}/cover.png")
 def cover_image(request: Request, slug: Slug) -> FileResponse:
-    """The first page of the PDF, small, for the library shelf (spec 027)."""
+    """The cover kept with the book, or the first page of the PDF, for the library shelf (spec 027)."""
+    kept = book_folder(request, slug).cover()
+    if kept is not None:
+        return FileResponse(kept[0], media_type=kept[1])
     size = ["-scale-to-x", "-1", "-scale-to-y", str(COVER_HEIGHT)]
     return _render_page(request, slug, 1, f"cover-{COVER_HEIGHT}", size)
 
@@ -238,8 +245,16 @@ def _render_page(request: Request, slug: str, page: int, name: str, size: list[s
     pdf = book.source()
     if pdf is None or meta.kind == "epub" or (meta.pages and page > meta.pages):
         raise HTTPException(status_code=404, detail="Not found.")
-    # Work files only: rendered on demand into the container's temporary folder.
-    cache = Path(tempfile.gettempdir()) / "pages" / slug
+    return render_pdf_page(pdf, slug, page, name, size)
+
+
+def page_cache(name: str) -> Path:
+    """Work files only: pages rendered on demand into the container's temporary folder."""
+    return Path(tempfile.gettempdir()) / "pages" / name
+
+
+def render_pdf_page(pdf: Path, folder: str, page: int, name: str, size: list[str]) -> FileResponse:
+    cache = page_cache(folder)
     cache.mkdir(parents=True, exist_ok=True)
     target = cache / f"{name}.png"
     if not target.is_file():
@@ -261,6 +276,6 @@ def _render_page(request: Request, slug: str, page: int, name: str, size: list[s
             check=False,
         )
         if result.returncode != 0 or not target.is_file():
-            log.warning("pdftoppm failed for %s page %d (code %d)", slug, page, result.returncode)
+            log.warning("pdftoppm failed for %s page %d (code %d)", folder, page, result.returncode)
             raise HTTPException(status_code=404, detail="Not found.")
     return FileResponse(target, media_type="image/png")

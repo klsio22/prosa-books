@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the local audiobooks app with Docker Compose (spec 016).
 # Usage: ./run.sh [start|stop|logs|status|models]   (default: start; models: only download the models)
-#        ./run.sh generate <book> [options]   narrate a book in the container (scripts/gerar_livro.sh)
+#        ./run.sh generate <book> [options]   narrate a book in the container (scripts/generate_book.sh)
 #        ./run.sh script <name> [args]        run one of scripts/ in the container
 # Address: http://127.0.0.1:<AUDIOBOOKS_PORT>/  (only this computer can open it)
 
@@ -72,8 +72,8 @@ case "${1:-start}" in
   status) docker compose ps ;;
   generate)
     shift
-    [ "$#" -ge 1 ] || die "usage: ./run.sh generate <book> [options] (see scripts/gerar_livro.sh -h)"
-    docker compose run --rm --no-deps worker scripts/gerar_livro.sh "$@"
+    [ "$#" -ge 1 ] || die "usage: ./run.sh generate <book> [options] (see scripts/generate_book.sh -h)"
+    docker compose run --rm --no-deps worker scripts/generate_book.sh "$@"
     ;;
   script)
     shift

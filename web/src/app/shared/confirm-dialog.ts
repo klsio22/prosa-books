@@ -62,7 +62,7 @@ export class ConfirmDialog {
 
   protected readonly text = STRINGS.dialog;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  private readonly safe = viewChild.required<ElementRef<HTMLButtonElement>>('safe');
+  private readonly safe = viewChild.required('safe', { read: ElementRef<HTMLButtonElement> });
   private returnTo: HTMLElement | null = null;
 
   constructor() {

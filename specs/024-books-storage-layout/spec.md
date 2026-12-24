@@ -1,6 +1,6 @@
 # 024: Book storage layout in English, one storage layer, faster CI
 
-Status: IN PROGRESS (2026-12-22). Code, tests, CI and docs done in the worktree; the move of the owner's files (T7) waits for the owner. Branch `feat/books-storage-layout` (worktree `.claude/worktrees/feat-books-storage-layout`), PR into `develop`.
+Status: DONE (2026-12-22). The books are in `books/`, `livros/` is gone, merged into `develop` and `main`.
 Depends on: 016 (API, worker, Compose), 022 (book page), 023 (playback positions keyed by file name)
 Where to run: `api/`, `scripts/`, `docker-compose.yml`, `.env.example`, `.github/workflows/`, docs; the owner's `livros/` folder (git ignored) for the one time move
 
@@ -82,8 +82,8 @@ Where to run: `api/`, `scripts/`, `docker-compose.yml`, `.env.example`, `.github
 - [x] T4. `scripts/migrate_books_layout.py` with tests (dry run, apply, second run, refuse to overwrite) and Alembic `0003_english_audio_names`.
 - [x] T5. CI split (`ci.yml`, `image.yml`).
 - [x] T6. Docs: `README.md`, `scripts/README.md`, `AGENTS.md` (book folders section), `CONTRIBUTING.md`, `specs/README.md`.
-- [ ] T7. Run the move on the owner's `livros/o-idiota/` (dry run first, shown to the owner), set `.env`, confirm and delete the leftovers (D2), rebuild with `./run.sh`, check the acceptance criteria on the real page.
-- [ ] T8. Handoff entry; PR into `develop`.
+- [x] T7. Run the move on the owner's `livros/o-idiota/` (dry run first, shown to the owner), set `.env`, confirm and delete the leftovers (D2), rebuild with `./run.sh`, check the acceptance criteria on the real page.
+- [x] T8. Handoff entry; PR into `develop`.
 
 ## Log
 - 2026-12-22: built in the worktree. `api/audiobooks/storage.py` (`BookFolder`, `LocalBookStorage`, `BookStorage` protocol, `BookFile` model for `book.json`); `books.py`, `media.py`, `writing.py`, `worker.py`, `jobs.py`, `positions.py` use it; Alembic `0003_english_audio_names`; `scripts/migrate_books_layout.py`; `gerar_livro.sh` paths; CI split into `ci.yml` and `image.yml`; docs. pytest 128 passed (with PostgreSQL), Vitest 37 passed, including storage traversal and symlink cases, the move script (dry run, apply, second run, refuse to overwrite, symlinks) and the position rename. Dry run on the owner's `livros/o-idiota/`: 7 files plus `book.json`; `antigo/` (4 files) stays for deletion.

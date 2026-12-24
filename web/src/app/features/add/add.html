@@ -1,0 +1,244 @@
+<app-back-link class="back" [label]="back" />
+<h1>{{ text.title }}</h1>
+
+@if (upload(); as file) {
+  @if (file.kind === 'pdf-scan') {
+    <section appCard>
+      <p role="alert">{{ text.scan }}</p>
+      <button type="button" appButton variant="primary" (click)="another()">{{ text.another }}</button>
+    </section>
+  } @else {
+    <form class="form" (submit)="$event.preventDefault(); save()">
+      <section appCard aria-labelledby="data">
+        <div class="card-head">
+          <h2 id="data">{{ text.data }}</h2>
+          <app-status tone="info">{{ kindLabel[file.kind] }}</app-status>
+          <span class="spacer"></span>
+          <button type="button" appButton size="sm" [disabled]="saving()" (click)="another()">{{ text.another }}</button>
+        </div>
+        <div class="data">
+          <label>
+            {{ text.bookTitle }}
+            <input
+              type="text"
+              name="title"
+              maxlength="300"
+              required
+              [value]="title()"
+              [disabled]="saving()"
+              (input)="title.set($any($event.target).value)"
+            />
+          </label>
+          <label>
+            {{ text.author }}
+            <input
+              type="text"
+              name="author"
+              maxlength="300"
+              [value]="author()"
+              [disabled]="saving()"
+              (input)="author.set($any($event.target).value)"
+            />
+          </label>
+        </div>
+      </section>
+
+      <section appCard aria-labelledby="chapters">
+        <h2 id="chapters">{{ text.chapters }} <span class="muted">({{ rows().length }})</span></h2>
+        <p>{{ text.origin[file.origin] }} {{ text.spoken }}</p>
+        <div class="columns" [class.with-page]="!!pageUrl()">
+          <div class="list">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col" class="n">#</th>
+                  <th scope="col">{{ text.colTitle }}</th>
+                  <th scope="col">{{ text.colPart }}</th>
+                  @if (file.kind === 'epub') {
+                    <th scope="col">{{ text.colWords }}</th>
+                  } @else {
+                    <th scope="col">{{ text.colFirst }}</th>
+                    <th scope="col">{{ text.colLast }}</th>
+                  }
+                  <th scope="col">
+                    <span class="sr-only">{{ text.remove }}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.id; let i = $index) {
+                  <tr [class.bad]="file.kind !== 'epub' && !goodPages(row, file.pages)">
+                    <td class="n">{{ i + 1 }}</td>
+                    <td class="t">
+                      <input
+                        type="text"
+                        maxlength="200"
+                        [attr.aria-label]="text.field(text.colTitle, i + 1)"
+                        [value]="row.title"
+                        [disabled]="saving()"
+                        (focus)="show(row.firstPage)"
+                        (input)="setTitle(row, $event)"
+                      />
+                    </td>
+                    <td [attr.data-label]="text.colPart">
+                      <input
+                        type="number"
+                        min="1"
+                        max="99"
+                        [attr.aria-label]="text.field(text.colPart, i + 1)"
+                        [value]="row.part"
+                        [disabled]="saving()"
+                        (input)="setNumber(row, 'part', $event)"
+                      />
+                    </td>
+                    @if (file.kind === 'epub') {
+                      <td class="n" [attr.data-label]="text.colWords">{{ row.words }}</td>
+                    } @else {
+                      <td [attr.data-label]="text.colFirst">
+                        <input
+                          type="number"
+                          min="1"
+                          [max]="file.pages"
+                          [attr.aria-label]="text.field(text.colFirst, i + 1)"
+                          [value]="row.firstPage"
+                          [disabled]="saving()"
+                          (focus)="show(row.firstPage)"
+                          (input)="setNumber(row, 'firstPage', $event)"
+                        />
+                      </td>
+                      <td [attr.data-label]="text.colLast">
+                        <input
+                          type="number"
+                          min="1"
+                          [max]="file.pages"
+                          [attr.aria-label]="text.field(text.colLast, i + 1)"
+                          [value]="row.lastPage"
+                          [disabled]="saving()"
+                          (focus)="show(row.lastPage)"
+                          (input)="setNumber(row, 'lastPage', $event)"
+                        />
+                      </td>
+                    }
+                    <td class="x">
+                      <button
+                        type="button"
+                        appButton
+                        variant="ghost"
+                        size="sm"
+                        icon
+                        [title]="text.remove"
+                        [attr.aria-label]="text.removeLabel(row.title, i + 1)"
+                        [disabled]="saving()"
+                        (click)="remove(row)"
+                      >
+                        ✕
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (file.kind !== 'epub') {
+              <button type="button" appButton size="sm" class="more" [disabled]="saving()" (click)="addChapter()">
+                + {{ text.addChapter }}
+              </button>
+            }
+          </div>
+
+          @if (pageUrl(); as src) {
+            <div class="preview" role="group" [attr.aria-label]="text.preview">
+              <img [src]="src" [alt]="text.previewAlt(page())" />
+              <div class="page-nav">
+                <button
+                  type="button"
+                  appButton
+                  size="sm"
+                  icon
+                  [disabled]="page() <= 1"
+                  [attr.aria-label]="pageText.prevPage"
+                  (click)="show(page() - 1)"
+                >
+                  ‹
+                </button>
+                <label>
+                  <span class="sr-only">{{ text.goTo }}</span>
+                  <input
+                    type="number"
+                    min="1"
+                    [max]="file.pages"
+                    [value]="page()"
+                    (change)="show($any($event.target).valueAsNumber)"
+                  />
+                  / {{ file.pages }}
+                </label>
+                <button
+                  type="button"
+                  appButton
+                  size="sm"
+                  icon
+                  [disabled]="page() >= file.pages"
+                  [attr.aria-label]="pageText.nextPage"
+                  (click)="show(page() + 1)"
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <div class="save">
+        <button
+          type="submit"
+          appButton
+          variant="primary"
+          size="lg"
+          [disabled]="!!problem() || saving()"
+          [attr.aria-describedby]="problem() ? 'problem' : null"
+        >
+          {{ saving() ? text.saving : text.save }}
+        </button>
+        <output>
+          @if (progress(); as p) {
+            {{ text.extracting(p.done, p.total) }}
+            <progress [value]="p.done" [max]="p.total" aria-hidden="true"></progress>
+          } @else if (problem()) {
+            <span id="problem">{{ problem() }}</span>
+          }
+        </output>
+      </div>
+    </form>
+  }
+} @else {
+  <p>{{ text.intro }}</p>
+  <section
+    appCard
+    class="drop"
+    [class.over]="dragging()"
+    (dragover)="$event.preventDefault(); dragging.set(true)"
+    (dragleave)="dragging.set(false)"
+    (drop)="dropped($event)"
+  >
+    @if (sending(); as name) {
+      <output>{{ text.sending(name) }}</output>
+      <progress [attr.aria-label]="text.sending(name)"></progress>
+    } @else {
+      <input
+        #picker
+        type="file"
+        class="sr-only"
+        tabindex="-1"
+        accept=".pdf,.epub,application/pdf,application/epub+zip"
+        aria-hidden="true"
+        (change)="chosen($event)"
+      />
+      <button type="button" appButton variant="primary" size="lg" (click)="picker.click()">{{ text.choose }}</button>
+      <p>{{ text.drop }}</p>
+      <p class="muted">{{ text.limit }}</p>
+    }
+  </section>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+}

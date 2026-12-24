@@ -26,6 +26,17 @@ def roman_to_int(roman: str) -> int:
     return total
 
 
+def int_to_roman(n: int) -> str:
+    """1 to 399 -> roman numeral."""
+    out = ""
+    for value, sign in (
+        (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"),
+    ):  # fmt: skip
+        out += sign * (n // value)
+        n %= value
+    return out
+
+
 def number_in_words(n: int) -> str:
     if 0 <= n < 20:
         return _UNITS[n]
@@ -36,10 +47,24 @@ def number_in_words(n: int) -> str:
     return str(n)
 
 
-def spoken_title(part: int, chapter_roman: str) -> str:
-    number = roman_to_int(chapter_roman)
-    chapter = f"Capítulo {number_in_words(number)}."
+def spoken_title(part: int, chapter: str) -> str:
+    number = int(chapter) if chapter.isdecimal() else roman_to_int(chapter)
+    spoken = f"Capítulo {number_in_words(number)}."
     if part > 1 and number == 1:
         ordinal = _PART_ORDINALS.get(part, str(part))
-        return f"Parte {ordinal}. {chapter}"
-    return chapter
+        return f"Parte {ordinal}. {spoken}"
+    return spoken
+
+
+_NUMBERED = re.compile(r"^cap[ií]tulo\s+([IVXLC]{1,8}|\d{1,3})\b[\s.:\u2013\u2014-]*(.*)$", re.IGNORECASE)
+
+
+def spoken_heading(part: int, chapter: str, title: str) -> str:
+    """First line read aloud. "Capítulo V: A festa" -> "Capítulo cinco. A festa."; other titles as printed."""
+    if not title.strip():
+        return spoken_title(part, chapter)
+    match = _NUMBERED.match(title.strip())
+    rest = match.group(2) if match else title.strip()
+    if rest and rest[-1] not in ".!?…":
+        rest += "."
+    return " ".join(filter(None, (spoken_title(part, match.group(1).upper()) if match else "", rest)))
