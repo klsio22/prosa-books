@@ -109,6 +109,16 @@ The progress is printed in the terminal. It needs `KOKORO_PYTHON` (set in the im
 Options: `-v` voice, `-s` speed, `-a` author, `-l` book title, `-j` only join the chapters that exist.
 Text folder: `<books folder>/<book>/text/` with `chapter01.txt`, `chapter02.txt`... (leading zeros). Output: `<book>/audio/chapters/` and `<book>/audio/<book>-full.mp3`.
 
+### `migrate_project_volumes.sh` (Bash, Docker)
+Copies the Docker volumes `db-data` (database) and `models` (voices) of an old project name to the new one, once. `./run.sh` calls it by itself after the project was renamed from `audiobooks` to `prosa-books` (2026-12-24).
+
+```bash
+scripts/migrate_project_volumes.sh --check audiobooks prosa-books   # exit 0 when there is something to copy
+scripts/migrate_project_volumes.sh audiobooks prosa-books prosa-books-app:local
+```
+
+The old volumes are never changed or deleted, and a new volume that already exists is never overwritten. It refuses to run while the old project has running containers (the database must not be in use). If a copy fails, the incomplete new volume is removed and the next run tries again. The copy runs as root in a throwaway container with no network, only to keep the owners of the files (the database user). It checks that both volumes have the same number of entries.
+
 ### `migrate_books_layout.py` (Python, no extra packages)
 Moves book folders from the old Portuguese layout (`livros/<slug>/` with `livro.json`, `capitulos.json`, `texto/`, `audio/capitulos/`, `-completo.mp3`) to the English one of spec 024 (`books/<slug>/` with `book.json`, `source/`, `text/`, `audio/chapters/`, `-full.mp3`). Run it on the host, from the project root, with the app stopped:
 ```bash
