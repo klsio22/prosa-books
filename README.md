@@ -1,4 +1,4 @@
-# Local audiobooks
+# Prosa Books
 
 Turn a book in PDF into an audiobook (MP3), for free, on your own computer. After the voice models are downloaded, nothing is sent to the internet.
 
@@ -81,6 +81,8 @@ specs/                   plans and record of what was done (start with specs/REA
 ## Basic run
 
 The app: `./run.sh` builds the image (the first time takes several minutes), starts the containers and prints the address, `http://127.0.0.1:8765/` (only this computer can reach it). From the page you can extract chapter texts from the PDF, review them beside the page, choose a voice, narrate chapters through a job queue with live progress, and play or download the result (spec 022). Stop it with `./run.sh stop`.
+
+Coming from the old name (until 2026-12-24 the project was called Audiolivros, with the Docker project `audiobooks`): the first `./run.sh` stops the old containers, copies the database and the models to the volumes of the new name (`prosa-books_db-data`, `prosa-books_models`) and starts the new app. It refuses to do this while a narration is running. The `books/` folder is not touched, and the old volumes stay until you delete them (`docker volume rm audiobooks_db-data audiobooks_models`). Details: `scripts/migrate_project_volumes.sh` in [scripts/README.md](scripts/README.md).
 
 Settings in `.env`: `BOOKS_HOST_DIR` is the folder with the book folders (`./books`). Book folders made before spec 024 (`livros/`, Portuguese names) are moved with `python3 -I scripts/migrate_books_layout.py livros books` (shows the plan) and then `--apply` (moves; nothing is generated again). Models: the first `./run.sh` downloads Kokoro and the Whisper models listed in `WHISPER_MODELS` (`small,medium` by default, about 2.3 GB in all) into the `models` volume, at pinned revisions checked by hash; later runs download nothing and the app works offline. `./run.sh models` only downloads. `FETCH_NETWORK` picks the Docker network for that download (`host` on machines whose Docker has no default bridge). Voice samples are made once, offline, with `docker compose run --rm worker python -m audiobooks.samples`.
 

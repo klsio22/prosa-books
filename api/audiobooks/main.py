@@ -83,7 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # No /docs or /redoc: their pages load scripts from a CDN. The schema stays available.
     app = FastAPI(
-        title="Audiobooks",
+        title="Prosa Books",
         version=__version__,
         docs_url=None,
         redoc_url=None,
