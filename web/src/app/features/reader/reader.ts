@@ -284,6 +284,9 @@ export class Reader {
   protected readonly speed = signal(1);
   private voiceFor = '';
   protected readonly listening = signal(false);
+  /** The chapters button and its window rise above the job bar, which sits on top of the dock. */
+  protected readonly lift = computed(() => (this.activeJob() ? '4.75rem' : '0rem'));
+
   protected readonly activeJob = computed(() => {
     const slug = this.data()?.book.slug;
     return this.jobsApi.jobs().find((j) => j.book === slug && (j.status === 'queued' || j.status === 'running')) ?? null;

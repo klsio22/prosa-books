@@ -241,10 +241,10 @@
   </main>
 
   <!-- Chapters: floating button and side panel, like the Apple Books table of contents. -->
-  <button type="button" appButton variant="primary" size="lg" class="fab" popovertarget="chapters-panel">
+  <button type="button" appButton variant="primary" size="lg" class="fab" popovertarget="chapters-panel" [style.--lift]="lift()">
     ☰ {{ text.chapters }}
   </button>
-  <aside id="chapters-panel" #panel popover appSidePanel [heading]="text.chapters">
+  <aside id="chapters-panel" #panel popover appSidePanel [heading]="text.chapters" [style.--lift]="lift()">
     <input
       type="search"
       class="search"
