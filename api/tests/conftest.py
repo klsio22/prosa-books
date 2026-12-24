@@ -12,7 +12,7 @@ from audiobooks.main import create_app
 def web_dir(tmp_path: Path) -> Path:
     root = tmp_path / "web"
     root.mkdir()
-    (root / "index.html").write_text("<!doctype html><title>Audiolivros</title>", encoding="utf-8")
+    (root / "index.html").write_text("<!doctype html><title>Prosa Books</title>", encoding="utf-8")
     (root / "main-ABC.js").write_text("console.log('ok')", encoding="utf-8")
     # A file outside the web folder, to prove it cannot be read.
     (tmp_path / "secret.txt").write_text("do not serve", encoding="utf-8")

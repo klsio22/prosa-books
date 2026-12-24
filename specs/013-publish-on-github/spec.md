@@ -1,6 +1,6 @@
 # 013: Prepare the project to be opened on GitHub
 
-Status: IN PROGRESS (2026-12-21). Repository created and pushed as PRIVATE (`klsio22/audios-books`). License MIT (D1). Still open: making it public. Owner (2026-12-22): stays private until the app is more refined; this is the last item of the backlog.
+Status: IN PROGRESS (2026-12-21). Repository created and pushed as PRIVATE (`klsio22/audios-books`, renamed to `klsio22/prosa-books` on 2026-12-24). License MIT (D1). Still open: making it public. Owner (2026-12-22): stays private until the app is more refined; this is the last item of the backlog.
 Depends on: nothing to plan; execute only when the owner asks
 Where to run: project root
 
@@ -65,3 +65,4 @@ Creating the GitHub repository, branch, commit and PR.
 - 2026-12-21: spec created, no execution. Root `README.md` created.
 - 2026-12-21: the agent made the first 6 commits at the owner's request (owner identity, no AI trailer); the owner created the private repository `klsio22/audios-books` and pushed `main`. Open: D1 (license, recommendation MIT), T2 (review docs before opening), T3 (LICENSE).
 - 2026-12-21: private vulnerability reporting is not available on a private repository (checked in the GitHub Docs); moved to the public checklist above.
+- 2026-12-24: the project was renamed to Prosa Books (owner's choice): repository `klsio22/prosa-books` (same repository, still private, old links redirect when logged in), Docker project `prosa-books`, page title and brand "Prosa Books". See the handoff task of this date.

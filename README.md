@@ -1,4 +1,4 @@
-# Local audiobooks
+# Prosa Books
 
 Turn a book in PDF into an audiobook (MP3), for free, on your own computer. After the voice models are downloaded, nothing is sent to the internet.
 
@@ -24,6 +24,26 @@ This repository does **not** contain books, PDFs, extracted text or audio of boo
 | Adding a book from the page: PDF with text, EPUB without DRM | working |
 | Downloading the clean text of a book as an EPUB | working |
 | New app: Angular, FastAPI, PostgreSQL in Docker (`./run.sh`, `specs/016-app-architecture`) | working: bookcase, reader with read along, text review beside the PDF page, voices, narration queue |
+
+## Screenshots
+
+The interface is in Portuguese. The pictures use "Dom Casmurro" by Machado de Assis (public domain, from [Project Gutenberg](https://www.gutenberg.org/ebooks/55752)), narrated by Kokoro (voice `pm_santa`). No book of the owner appears in this repository.
+
+| Bookcase | Add a book: title, author and chapters to correct (PDF or EPUB) |
+|---|---|
+| ![The bookcase with one book, its cover and the chapters that already have audio](docs/screenshots/library.png) | ![The add book page with the chapters suggested from the EPUB contents](docs/screenshots/add-book.png) |
+
+| Reader with read along: the sentence being said is marked | A chapter being converted, with live progress |
+|---|---|
+| ![The reader with an open book, the player and a marked sentence](docs/screenshots/reader.png) | ![The reader with the narration progress bar above the player](docs/screenshots/converting.png) |
+
+| Download the clean text as an EPUB | Dark theme |
+|---|---|
+| ![The output panel of the book settings with the audio files and the EPUB download](docs/screenshots/export-epub.png) | ![The reader in the dark theme](docs/screenshots/reader-dark.png) |
+
+| On a phone: bookcase | On a phone: reader |
+|---|---|
+| ![The bookcase on a phone screen](docs/screenshots/phone-library.png) | ![The reader on a phone screen](docs/screenshots/phone-reader.png) |
 
 ## Requirements
 
@@ -51,6 +71,7 @@ books/                   (git ignored, copyright) book folders (BOOKS_HOST_DIR i
     │   └── <book>-full.mp3
     └── ocr/             raw OCR text, only for scanned books
 
+docs/screenshots/       pictures used in this README (made with a public domain book)
 scripts/                 text extraction, OCR, narration and joining scripts, documented in scripts/README.md
 specs/                   plans and record of what was done (start with specs/README.md)
 .claude/                 reference files for Claude Code
@@ -60,6 +81,8 @@ specs/                   plans and record of what was done (start with specs/REA
 ## Basic run
 
 The app: `./run.sh` builds the image (the first time takes several minutes), starts the containers and prints the address, `http://127.0.0.1:8765/` (only this computer can reach it). From the page you can extract chapter texts from the PDF, review them beside the page, choose a voice, narrate chapters through a job queue with live progress, and play or download the result (spec 022). Stop it with `./run.sh stop`.
+
+Coming from the old name (until 2026-12-24 the project was called Audiolivros, with the Docker project `audiobooks`): the first `./run.sh` stops the old containers, copies the database and the models to the volumes of the new name (`prosa-books_db-data`, `prosa-books_models`) and starts the new app. It refuses to do this while a narration is running. The `books/` folder is not touched, and the old volumes stay until you delete them (`docker volume rm audiobooks_db-data audiobooks_models`). Details: `scripts/migrate_project_volumes.sh` in [scripts/README.md](scripts/README.md).
 
 Settings in `.env`: `BOOKS_HOST_DIR` is the folder with the book folders (`./books`). Book folders made before spec 024 (`livros/`, Portuguese names) are moved with `python3 -I scripts/migrate_books_layout.py livros books` (shows the plan) and then `--apply` (moves; nothing is generated again). Models: the first `./run.sh` downloads Kokoro and the Whisper models listed in `WHISPER_MODELS` (`small,medium` by default, about 2.3 GB in all) into the `models` volume, at pinned revisions checked by hash; later runs download nothing and the app works offline. `./run.sh models` only downloads. `FETCH_NETWORK` picks the Docker network for that download (`host` on machines whose Docker has no default bridge). Voice samples are made once, offline, with `docker compose run --rm worker python -m audiobooks.samples`.
 

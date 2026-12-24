@@ -88,8 +88,8 @@
 
 /* Chapters: a small window that grows out of the chapters button (shared/side-panel.ts). */
 #chapters-panel {
-  bottom: calc(5.25rem + 3rem + 0.75rem);
-  max-height: min(70dvh, calc(100dvh - var(--bar-h) - 10rem));
+  bottom: calc(5.25rem + var(--lift, 0rem) + 3rem + 0.75rem);
+  max-height: min(70dvh, calc(100dvh - var(--bar-h) - 10rem - var(--lift, 0rem)));
 }
 
 .search {
@@ -332,7 +332,7 @@
 .fab {
   position: fixed;
   left: 1rem;
-  bottom: 5.25rem;
+  bottom: calc(5.25rem + var(--lift, 0rem));
   z-index: 5;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
 }
@@ -478,14 +478,14 @@
     /* Above the dock, on the right where the thumb is. */
     left: auto;
     right: 0.75rem;
-    bottom: 7.5rem;
+    bottom: calc(7.5rem + var(--lift, 0rem));
   }
 
   #chapters-panel {
     /* Above the button, on the right, growing out of it. */
-    inset: auto 0.75rem calc(7.5rem + 3rem + 0.75rem) auto;
+    inset: auto 0.75rem calc(7.5rem + var(--lift, 0rem) + 3rem + 0.75rem) auto;
     width: min(24rem, calc(100vw - 1.5rem));
-    max-height: calc(100dvh - var(--bar-h) - 12rem);
+    max-height: calc(100dvh - var(--bar-h) - 12rem - var(--lift, 0rem));
     transform-origin: bottom right;
   }
 

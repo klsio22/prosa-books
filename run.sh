@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the local audiobooks app with Docker Compose (spec 016).
+# Starts the Prosa Books app (local audiobooks) with Docker Compose (spec 016).
 # Usage: ./run.sh [start|stop|logs|status|models]   (default: start; models: only download the models)
 #        ./run.sh generate <book> [options]   narrate a book in the container (scripts/generate_book.sh)
 #        ./run.sh script <name> [args]        run one of scripts/ in the container
@@ -33,6 +33,12 @@ url="http://127.0.0.1:${port}/"
 # Created here so the folder belongs to you, not to root.
 mkdir -p books
 
+# Same name as `name:` in docker-compose.yml. Until 2026-12-24 the project was called "audiobooks".
+project="$(sed -n 's/^name: *//p' docker-compose.yml | head -n 1)"
+[ -n "$project" ] || die "no project name in docker-compose.yml."
+image="${project}-app:local"
+old_project="audiobooks"
+
 env_value() { sed -n "s/^$1=\(.*\)$/\1/p" .env | tail -n 1; }
 
 # Models (spec 020): Kokoro and the Whisper sizes in WHISPER_MODELS, downloaded once into the
@@ -43,16 +49,29 @@ fetch_models() {
   # Missing line: both sizes. An empty value (WHISPER_MODELS=) means no Whisper model.
   if grep -q '^WHISPER_MODELS=' .env; then whisper="$(env_value WHISPER_MODELS)"; else whisper="small,medium"; fi
   network="$(env_value FETCH_NETWORK)"
-  docker volume create audiobooks_models >/dev/null
-  docker run --rm --network "${network:-bridge}" -v audiobooks_models:/models \
+  docker volume create --label "com.docker.compose.project=${project}" --label com.docker.compose.volume=models "${project}_models" >/dev/null
+  docker run --rm --network "${network:-bridge}" -v "${project}_models:/models" \
     --cap-drop ALL --security-opt no-new-privileges:true \
-    audiobooks-app:local python -m audiobooks.fetch_models --whisper "$whisper" \
+    "$image" python -m audiobooks.fetch_models --whisper "$whisper" \
     || die "could not get the models. Check the internet connection (FETCH_NETWORK in .env) and run ./run.sh again."
+}
+
+# One time, when the old project still has data: moves the database and the models to the volumes of
+# the new name (scripts/migrate_project_volumes.sh). The old volumes and the books folder stay as they are.
+migrate_old_project() {
+  scripts/migrate_project_volumes.sh --check "$old_project" "$project" || return 0
+  echo "Moving the data of the old project '$old_project' to '$project' (once; the old volumes stay until you delete them)."
+  if curl -fsS "${url}api/jobs" 2>/dev/null | grep -qE '"status":"(queued|running)"'; then
+    die "a narration is in progress. Wait for it to finish (or cancel it) and run ./run.sh again."
+  fi
+  docker compose -p "$old_project" down
+  scripts/migrate_project_volumes.sh "$old_project" "$project" "$image"
 }
 
 case "${1:-start}" in
   start)
     docker compose build
+    migrate_old_project
     fetch_models
     docker compose up -d
     printf "Waiting for the app"
@@ -88,6 +107,6 @@ case "${1:-start}" in
       docker compose run --rm --no-deps worker "scripts/$name" "$@"
     fi
     ;;
-  models) docker compose build && fetch_models ;;
+  models) docker compose build && migrate_old_project && fetch_models ;;
   *) die "unknown command '$1'. Use: start, stop, logs, status, models, generate or script." ;;
 esac

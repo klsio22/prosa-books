@@ -1,8 +1,8 @@
-# Local audiobooks (spec 016). Start with ./run.sh; values come from .env.
-name: audiobooks
+# Prosa Books (spec 016). Start with ./run.sh; values come from .env.
+name: prosa-books
 
 x-app: &app
-  image: audiobooks-app:local
+  image: prosa-books-app:local
   user: "${APP_UID:-1000}:${APP_GID:-1000}"
   environment:
     DATABASE_URL: "postgresql://audiobooks:${POSTGRES_PASSWORD:?run ./run.sh to create .env}@db:5432/audiobooks"

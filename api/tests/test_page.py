@@ -9,7 +9,7 @@ from audiobooks.main import create_app
 def test_root_serves_index(client):
     r = client.get("/")
     assert r.status_code == 200
-    assert "Audiolivros" in r.text
+    assert "Prosa Books" in r.text
 
 
 def test_static_file(client):
@@ -21,7 +21,7 @@ def test_static_file(client):
 def test_angular_route_falls_back_to_index(client):
     r = client.get("/books/o-idiota")
     assert r.status_code == 200
-    assert "Audiolivros" in r.text
+    assert "Prosa Books" in r.text
 
 
 def test_unknown_api_path_is_json_404_not_the_page(client):
