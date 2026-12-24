@@ -10,7 +10,7 @@ Updated 2026-12-23 by Claude Opus 5.6 (branch `feat/add-book`, stage 2). Next ag
 > - Tick the task in its spec (`specs/NNN-slug/spec.md`) too.
 
 ## Now
-- **IN PROGRESS (2026-12-23, branch `feat/add-book` from `develop`, main checkout, stages 1 to 3 committed, not pushed).** Plan approved by the owner, one branch, PR into `develop` at the end, a stop for review after each stage: (1) small fixes, DONE; (2) add a book from the page, PDF with text and EPUB (specs 022 T3 and 018), delete a book, DONE; (3) EPUB export from the settings page (018 D4), DONE, the owner still has to try it after ./run.sh; (4) NEXT: scanned PDF: OCR in the job queue. Files taken: `api/audiobooks/*`, `scripts/*`, `web/src/app/features/{library,book}/*`, `web/src/app/shared/*`, `web/src/app/strings.ts`. The owner puts test EPUBs in `.tmp/add-book/`. Pause marks (020 T2, syntax accepted) are not in this branch.
+- **IN PROGRESS (2026-12-23, branch `feat/add-book` from `develop`, main checkout, stages 1 to 3 done, PR into `develop` opened at the owner's request on 2026-12-23).** Plan approved by the owner, one branch, PR into `develop` at the end, a stop for review after each stage: (1) small fixes, DONE; (2) add a book from the page, PDF with text and EPUB (specs 022 T3 and 018), delete a book, DONE; (3) EPUB export from the settings page (018 D4), DONE, the owner still has to try it after ./run.sh; (4) scanned PDF: OCR in the job queue, NOT in this PR, later on its own branch. Also left: chapters titled only with a number ("1") should be read "Capítulo um.", and the real names of the parts ("Parte 4: A descoberta") should be kept (both seen in a private book). NEXT (owner, 2026-12-23): rename the project and make the repository public, for the portfolio (spec 013). New spec 029 (queue of chapters to convert), planned, not started; D3 and D4 still open. Files taken: `api/audiobooks/*`, `scripts/*`, `web/src/app/features/{library,book}/*`, `web/src/app/shared/*`, `web/src/app/strings.ts`. The owner puts test EPUBs in `.tmp/add-book/`. Pause marks (020 T2, syntax accepted) are not in this branch.
 - Everything of `feat/reader-interface` (specs 020, 027, 028) is merged into `develop` (PR 23) and `main` (PR 24). The old folder `livros/` is gone.
 - Books mount (2026-12-23): `docker-compose.yml` uses the long bind syntax with `create_host_path: false`. The project is on an external disk; at boot Docker started the containers before it was mounted, created an empty `/path/to/disk` as root, and the disk was mounted as `disk1`. Now the containers fail instead: mount the disk and run `./run.sh`. Checked with a throwaway project (missing folder on create and on start: error, no folder created).
 - Browser checks: they must not press play or turn pages on the owner's book without putting the saved position back (table `playback_positions`).
@@ -29,6 +29,11 @@ Updated 2026-12-23 by Claude Opus 5.6 (branch `feat/add-book`, stage 2). Next ag
 - Do not touch: the owner's book files (only the spec 024 move, as planned and confirmed), the `audiobooks_models` volume, and the page images in `.tmp/interface/` and `.tmp/ocr/`. Worktrees of PRs 12 to 15 and their local branches were removed on 2026-12-22.
 
 ## Tasks
+
+### 2026-12-23 · 029 · spec for the queue of chapters to convert · DONE (spec only, no code) · Claude Opus 5.6
+- Done: `specs/029-conversion-queue/spec.md` from the owner's request, with real conversion times; line in the index.
+- Commits/branch: `feat/add-book`, goes in its PR into `develop`.
+- Missing: the owner answers D3 and D4. Build it on its own branch.
 
 ### 2026-12-23 · 018 T6 · feat/add-book, stage 3: download a book as an EPUB · DONE · Claude Opus 5.6
 - Done: `GET /api/books/{slug}/export.epub` and "Baixar em EPUB" in the panel "Saída" of the settings page, with the list of chapters that stay out. Also fixed: on phones the top bar was 37 px too wide while it showed the database warning.

@@ -40,6 +40,7 @@ Each spec is one task. Run them in order unless the table says otherwise.
 | 026-mark-as-reviewed | Mark a chapter text as reviewed (database, tied to the text by its hash) | DONE (2026-12-22), owner to try it | 022, 023, 025 |
 | 027-reader-interface-redesign | Reader style interface (Apple Books reference): top bar, chapter panel, "Aa" menu, player bar | IN PROGRESS (2026-12-23), merged, owner tries it | 022, 025, 026 |
 | 028-ui-components | Shared UI components: one button (`appButton`), back link, choice group, stepper; cascade layers | IN PROGRESS (2026-12-23), T6 on `feat/add-book` | 022, 025, 027 |
+| 029-conversion-queue | Queue of chapters to convert: many at once, also while another is converting; one by one in order, percentage and time left, cancel, go on after a restart | PLANNED (2026-12-23) | 016, 027, 028 |
 
 The `execucao.en.md` files in the spec folders are old English checklists from before the specs were translated. They are redundant now.
 
