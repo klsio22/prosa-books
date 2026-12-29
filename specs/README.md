@@ -24,7 +24,7 @@ Each spec is one task. Run them in order unless the table says otherwise.
 | 010-wav-to-mp3-script | Script to convert WAV to MP3 | DONE (2026-12-21) | nothing |
 | 011-test-kokoro | Test Kokoro as a voice alternative | DONE (2026-12-21) | 003 |
 | 012-generate-whole-book | Chapter by chapter, then join into one MP3 | DONE (2026-12-21) | 004, 010, 011 |
-| 013-publish-on-github | Repository on GitHub (private now; public later) | IN PROGRESS (2026-12-21), private repo pushed, license MIT | nothing |
+| 013-publish-on-github | Repository on GitHub (private now; public later) | IN PROGRESS (2026-12-29), docs and clean install checked; history cleanup and public settings remain | nothing |
 | 014-engines-in-project | Engines inside the project | DONE (2026-12-22), replaced by the Docker image (016) | 002, 003, 011, 012 |
 | 015-local-web-interface | Local web interface v1 (Python standard library, plain HTML) | REMOVED (2026-12-22), superseded by 016 | 009, 014 |
 | 016-app-architecture | Angular, FastAPI, PostgreSQL, Docker Compose started by `run.sh` | IN PROGRESS (2026-12-23), only the upload (022 T3) left; NVIDIA not now | nothing |
@@ -40,7 +40,7 @@ Each spec is one task. Run them in order unless the table says otherwise.
 | 026-mark-as-reviewed | Mark a chapter text as reviewed (database, tied to the text by its hash) | DONE (2026-12-22), owner to try it | 022, 023, 025 |
 | 027-reader-interface-redesign | Reader style interface (Apple Books reference): top bar, chapter panel, "Aa" menu, player bar | IN PROGRESS (2026-12-23), merged, owner tries it | 022, 025, 026 |
 | 028-ui-components | Shared UI components: one button (`appButton`), back link, choice group, stepper; cascade layers | IN PROGRESS (2026-12-23), T6 on `feat/add-book` | 022, 025, 027 |
-| 029-conversion-queue | Queue of chapters to convert: many at once, also while another is converting; one by one in order, percentage and time left, cancel, go on after a restart | PLANNED (2026-12-23) | 016, 027, 028 |
+| 029-conversion-queue | Queue of chapters to convert: many at once, also while another is converting; one by one in order, percentage and time left, cancel, go on after a restart | PLANNED (2026-12-24) | 016, 027, 028 |
 
 The `execucao.en.md` files in the spec folders are old English checklists from before the specs were translated. They are redundant now.
 
