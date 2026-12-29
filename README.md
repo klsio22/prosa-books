@@ -1,9 +1,11 @@
 # Prosa Books
 
-Turn a book in PDF into an audiobook (MP3), for free, on your own computer. After the voice models are downloaded, nothing is sent to the internet.
+Turn a book from a PDF or EPUB into an audiobook (MP3), for free, on your own computer. After the voice models are downloaded, nothing is sent to the internet.
 
 ```
-PDF → page images → OCR → clean text (one .txt per chapter)
+Digital PDF or EPUB → chapter text
+Scanned PDF → OCR → chapter text
+    → clean text (one .txt per chapter)
     → synthetic voice (Kokoro) → one MP3 per chapter → one MP3 for the whole book
 ```
 

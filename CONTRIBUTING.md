@@ -39,7 +39,7 @@ pip install --require-hashes -r requirements/api.txt -r requirements/dev.txt
 docker build --target app -t prosa-books-app:local .
 ```
 
-The same checks run on every pull request (`.github/workflows/ci.yml`), plus gitleaks on the whole history and a Trivy scan of the image (HIGH or CRITICAL issues with a fix fail the build). End to end tests come with the Angular panels (spec 022).
+The same checks run on every pull request (`.github/workflows/ci.yml`), plus gitleaks on the whole history and a Trivy scan of the image (HIGH or CRITICAL issues with a fix fail the build). The CI runs API and web unit tests; browser end-to-end tests are not currently part of CI.
 
 ## Adding a dependency
 
