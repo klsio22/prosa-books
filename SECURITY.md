@@ -45,5 +45,3 @@ This is a personal project maintained by one person, without a bug bounty. Repor
 - **Models:** only models from pinned, known sources are loaded. Model files can contain code that runs when they are loaded, so do not add models from unknown places.
 - **Docker:** the containers run as a normal user, not as root. The database has no published port. The database password lives in `.env`, which git ignores.
 - **Dependencies:** versions are checked for known vulnerabilities before they are added (see `scripts/ENGINES.md`).
-
-The current first version of the interface (before the Docker setup of [spec 016](specs/016-app-architecture/spec.md)) is a local Python server that already follows the same rules: only `127.0.0.1`, only allowed `Host` values, JSON only for changes, and every path checked to stay inside `livros/`.

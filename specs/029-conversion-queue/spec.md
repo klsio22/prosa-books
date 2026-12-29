@@ -1,6 +1,6 @@
 # 029: Queue of chapters to convert to audio
 
-Status: PLANNED (2026-12-23). The owner explained the idea (D1, D2, D5, D6); not started.
+Status: PLANNED (2026-12-24). The owner explained the idea (D1, D2, D5, D6); implementation not started.
 Depends on: 016 (job queue and worker), 027 (reader), 028 (shared components)
 Where to run: `api/audiobooks/`, `web/src/app/features/reader/`, `web/src/app/shared/`
 
@@ -8,8 +8,8 @@ Where to run: `api/audiobooks/`, `web/src/app/features/reader/`, `web/src/app/sh
 - Owner request (2026-12-23): chapters to convert should wait in a queue.
 - Today the reader sends one chapter at a time ("Gerar o áudio deste capítulo"). While a book has a job queued or running, the button is disabled ("Espere a narração atual terminar") and `POST /api/jobs` answers 409 "This book already has a job in progress." (`api/audiobooks/jobs.py`).
 - What already exists: the `jobs` table, a worker that runs one job at a time in order of arrival (`claim` in `worker.py`), live progress (SSE), cancel, and jobs going back to the queue after an interruption. `POST /api/jobs` already accepts up to 200 chapters in one job, and two different books can already wait in line.
-- So a whole book means coming back to the page for every chapter: 88 entries in a private book.
-- Measured on the owner's computer (table `jobs`, voice `pm_santa`, speed 1): chapter 2, 24 min 00 s of work for 22 min 04 s of audio; chapter 3, 14 min 55 s for 27 min 43 s; chapter 4, 16 min 55 s for 29 min 30 s. Chapters 3 and 4 together: about 1.8 s of audio per second of work, about 318 words per minute of work. At that pace a private book (167,684 words) takes about 9 h, so it runs overnight.
+- A whole book means coming back to the page for every chapter.
+- Narrating a full-length book on a CPU can take several hours. Time estimates vary by book and computer.
 - What a restart does today: the job goes back to the queue (at once when the worker stops cleanly, after 3 minutes without a heartbeat when the computer is cut off). Finished chapters are skipped. The chapter that was being made starts again from its first paragraph, because `narrate_kokoro.py` keeps the whole chapter in memory and writes it only at the end. No broken MP3 is left in its place: it is written to `chapterNN.parcial.mp3` and renamed when complete.
 
 ## Goal
@@ -66,9 +66,10 @@ Converting two chapters at the same time (one already uses the processor), sched
 - [ ] T7. Time left in the bar and in the queue panel, with a screenshot for the owner to approve the look.
 
 ## Risks
-- A long queue made with the wrong spoken title or voice wastes hours. In a private book the chapters are titled only "1", "2": the narrator says "1." and not "Capítulo um.". Fix that before queueing the whole book.
+- A long queue made with the wrong spoken title or voice wastes hours. When a source names chapters only by numbers, the narrator may read only the number. Fix that before queueing the whole book.
 - The computer going to sleep stops the work; the queue goes on when it wakes up, but the night is lost. The page should say that the computer must stay on.
 
 ## Log
-- 2026-12-23: spec created from the owner's request, with the times of the jobs already run.
+- 2026-12-23: spec created from the owner's request.
 - 2026-12-23: the owner explained the order (one by one, order of arrival), asked for the percentage, for a time estimate if it fits the page, for a way to cancel, and to go on after a restart if possible. Checked in the code: the queue already survives a restart; going on in the middle of a chapter is new work (T5).
+- 2026-12-24: removed a private book title and its specific measurements from this public-facing spec. Queue behavior and acceptance criteria are unchanged.
